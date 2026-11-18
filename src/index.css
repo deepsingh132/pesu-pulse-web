@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-base: #07080a;
+  --color-surface: #0e1014;
+  --color-elevated: #14171d;
+  --color-line: #22262f;
+  --color-ink: #e9ecf2;
+  --color-muted: #8b93a5;
+  /* 5.0:1 on elevated cards — WCAG AA for the small caption text it is used for */
+  --color-dim: #7f8797;
+  --color-lime: #c9f56d;
+  /* Text on white needs a darker green than the lime button surface. */
+  --color-lime-ink: #c9f56d;
+  --color-amber: #f5c451;
+  --color-danger: #ff7d72;
+  --color-sky: #7cc7ff;
+  --color-present-surface: #10170b;
+  --color-absent-surface: #1a130a;
+
+  /* Semantic layout tokens. Dark values match the original theme exactly. */
+  --color-sidebar: #0e101499;
+  --color-sidebar-line: #22262f;
+  --color-hover: #14171d;
+  --color-hover-subtle: #14171d99;
+  --color-chip: #14171d;
+  --color-skeleton: #14171d;
+  --color-nav-active-bg: #14171d;
+  --color-nav-active-text: #e9ecf2;
+  --color-nav-active-icon: #c9f56d;
+  --color-nav-active-ring: #ffffff0a;
+  --color-on-primary: #0b1106;
+  --color-primary-hover: #d8ff8c;
+
+  --color-track: #22262fb3;
+  --color-stat-track: #14171d;
+  --color-chart-track: #22262f;
+  --color-track-marker: #ffffff73;
+  --color-day-active-bg: #c9f56d33;
+  --color-day-active-ring: #c9f56d66;
+
+  --color-success: #c9f56d;
+  --color-success-bg: #c9f56d1a;
+  --color-success-border: #c9f56d40;
+  --color-success-border-strong: #c9f56d66;
+  --color-info: #7cc7ff;
+  --color-info-bg: #7cc7ff1a;
+  --color-info-border: #7cc7ff40;
+  --color-warning: #f5c451;
+  --color-warning-bg: #f5c4511a;
+  --color-warning-border: #f5c45140;
+  --color-warning-border-strong: #f5c45166;
+  --color-danger-bg: #ff7d721a;
+  --color-danger-border: #ff7d7240;
+
+  --color-brand-glow: #c9f56dcc;
+  --color-accent-glow: #c9f56da6;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
