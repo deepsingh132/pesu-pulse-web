@@ -67,3 +67,184 @@ body,
   min-height: 100%;
 }
 
+/* Light theme: crisp neutral canvases, white cards and deep olive-lime accents.
+   Secondary/tertiary text is tuned slightly darker than the reference palette
+   so small metadata still clears WCAG AA on the neutral canvas. */
+html[data-theme="light"] {
+  --color-base: #f5f6f7;
+  --color-surface: #ffffff;
+  --color-elevated: #ffffff;
+  --color-line: #e5e8ec;
+  --color-ink: #20272e;
+  --color-muted: #5e6a76;
+  --color-dim: #64707c;
+  --color-lime: #4d790b;
+  --color-lime-ink: #4d790b;
+  --color-amber: #96600c;
+  --color-sky: #246fa5;
+  --color-present-surface: #f0f7e4;
+  --color-absent-surface: #fff2dc;
+
+  --color-sidebar: #fafbfc;
+  --color-sidebar-line: #e3e7eb;
+  --color-hover: #f1f3f5;
+  --color-hover-subtle: #f1f3f5;
+  --color-chip: #f1f3f5;
+  --color-skeleton: #eef0f2;
+  --color-nav-active-bg: #eef3e6;
+  --color-nav-active-text: #4d790b;
+  --color-nav-active-icon: #4d790b;
+  --color-nav-active-ring: #4d790b14;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #3f6607;
+
+  --color-track: #ddf4a7;
+  --color-stat-track: #ddf4a7;
+  --color-chart-track: #ddf4a7;
+  --color-track-marker: #ffffff;
+  --color-day-active-bg: #eef3e6;
+  --color-day-active-ring: #c6dea0;
+
+  --color-success: #47720c;
+  --color-success-bg: #eaf4db;
+  --color-success-border: #c6dea0;
+  --color-success-border-strong: #c6dea0;
+  --color-info: #246fa5;
+  --color-info-bg: #e8f2fc;
+  --color-info-border: #b9d8ef;
+  --color-warning: #96600c;
+  --color-warning-bg: #fff2dc;
+  --color-warning-border: #e8ce9c;
+  --color-warning-border-strong: #e8ce9c;
+  --color-danger: #b84040;
+  --color-danger-bg: #fcebec;
+  --color-danger-border: #e7bdbf;
+
+  --color-brand-glow: #4d790b2e;
+  --color-accent-glow: #4d790b33;
+  --shadow-card: 0 1px 3px rgba(25, 35, 45, 0.04);
+  --shadow-floating: 0 8px 24px rgba(25, 35, 45, 0.09);
+}
+
+html[data-theme="light"] .text-lime {
+  color: var(--color-lime-ink);
+}
+
+html[data-theme="light"] .hover\:text-lime:hover {
+  color: var(--color-lime-ink);
+}
+
+/* Preserve the crisp dark-mode hover strength while giving light surfaces a
+   neutral hover wash instead of white-on-white. */
+html[data-theme="light"] :where(
+  .hover\:bg-elevated:hover,
+  .hover\:bg-elevated\/40:hover,
+  .hover\:bg-elevated\/50:hover,
+  .hover\:bg-elevated\/60:hover
+) {
+  background-color: var(--color-hover);
+}
+
+html[data-theme="light"] .today-hero {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(238, 243, 230, 0.7),
+    rgba(255, 255, 255, 0) 55%,
+    rgba(232, 242, 252, 0.55)
+  );
+}
+
+html[data-theme="light"] .sidebar-promo {
+  border-color: var(--color-line);
+  background-color: var(--color-surface);
+}
+
+html[data-theme="light"] .sidebar-promo:hover {
+  background-color: var(--color-hover);
+}
+
+html[data-theme="light"] .attendance-check-card {
+  border-color: var(--color-warning-border);
+  background-color: var(--color-warning-bg);
+}
+
+html[data-theme="light"] .notification-info {
+  border-color: var(--color-info-border);
+  background-color: var(--color-info-bg);
+}
+
+html[data-theme="light"] .notification-info-icon {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+html[data-theme="light"] .panel {
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme="light"] .pulse-dialog {
+  box-shadow: var(--shadow-floating);
+}
+
+html[data-theme="light"] ::selection {
+  background: #ddf4a7;
+  color: #20272e;
+}
+
+/* Phase 5 collectible accents. The lime token is the app's single primary
+   accent, so every existing button, ring and highlight follows these values. */
+html[data-accent="sunset"] {
+  --color-lime: #ffb86b;
+  --color-lime-ink: #ffb86b;
+}
+html[data-accent="ocean"] {
+  --color-lime: #79d7ff;
+  --color-lime-ink: #79d7ff;
+}
+html[data-accent="violet"] {
+  --color-lime: #c9a7ff;
+  --color-lime-ink: #c9a7ff;
+}
+html[data-accent="rose"] {
+  --color-lime: #ff9ec7;
+  --color-lime-ink: #ff9ec7;
+}
+
+html[data-theme="light"][data-accent="sunset"] {
+  --color-lime: #f0a35e;
+  --color-lime-ink: #8a4200;
+  --color-on-primary: #241407;
+  --color-primary-hover: #d98a3a;
+}
+html[data-theme="light"][data-accent="ocean"] {
+  --color-lime: #6cc7e8;
+  --color-lime-ink: #00627f;
+  --color-on-primary: #04212c;
+  --color-primary-hover: #4bb8db;
+}
+html[data-theme="light"][data-accent="violet"] {
+  --color-lime: #b79bff;
+  --color-lime-ink: #5f3694;
+  --color-on-primary: #160c2a;
+  --color-primary-hover: #9c7af0;
+}
+html[data-theme="light"][data-accent="rose"] {
+  --color-lime: #f58ab6;
+  --color-lime-ink: #96194f;
+  --color-on-primary: #260a17;
+  --color-primary-hover: #e873a5;
+}
+
+html[data-theme="light"][data-accent="sunset"] .text-lime {
+  color: var(--color-lime-ink);
+}
+html[data-theme="light"][data-accent="ocean"] .text-lime {
+  color: var(--color-lime-ink);
+}
+html[data-theme="light"][data-accent="violet"] .text-lime {
+  color: var(--color-lime-ink);
+}
+html[data-theme="light"][data-accent="rose"] .text-lime {
+  color: var(--color-lime-ink);
+}
+
