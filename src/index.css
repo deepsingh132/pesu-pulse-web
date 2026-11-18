@@ -248,3 +248,131 @@ html[data-theme="light"][data-accent="rose"] .text-lime {
   color: var(--color-lime-ink);
 }
 
+/* Text size and reduced-motion preferences from Settings → Accessibility. */
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+html[data-text-size="xlarge"] {
+  font-size: 125%;
+}
+
+/* A single visible focus treatment for every keyboard-reachable control.
+   Inputs keep their own ring, but still get an outline so focus is never
+   conveyed by a border colour alone. */
+:where(a, button, summary, [role="button"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-lime-ink);
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-lime-ink);
+  outline-offset: 1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.skip-link {
+  position: fixed;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 0.5rem;
+  background: var(--color-lime);
+  color: var(--color-on-primary);
+  padding: 0.6rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: transform 120ms ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--color-lime-ink);
+  outline-offset: 2px;
+}
+
+body {
+  background-color: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-lime) 35%, transparent);
+  color: var(--color-ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}
+
+@utility panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  /* grid/flex children default to min-width:auto, which lets a wide child
+     (a table, a ring, a long code) push the whole page sideways on phones */
+  min-width: 0;
+}
+
+html,
+body {
+  /* last-resort guard: a single stray element must never produce a
+     horizontally scrollable page on mobile */
+  overflow-x: clip;
+}
+
+.knob {
+  appearance: none;
+  height: 1.5rem;
+  width: 2.75rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  position: relative;
+  transition: background 150ms ease;
+  cursor: pointer;
+  flex: none;
+}
+.knob:checked {
+  background: var(--color-lime);
+}
+.knob::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 1.125rem;
+  width: 1.125rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms ease;
+}
+.knob:checked::after {
+  transform: translateX(1.25rem);
+}
+
