@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PESU Pulse">
+  <rect width="64" height="64" rx="14" fill="#08090b"/>
+  <rect x="10.24" y="10.24" width="43.52" height="43.52" rx="10.45" fill="#c9f56d"/>
+  <path d="M18.1 32.9H25.9L29.8 24.6L34.6 40.7L38.5 32.9H45.9"
+        fill="none" stroke="#0b1106" stroke-width="3.7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
