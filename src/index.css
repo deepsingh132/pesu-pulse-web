@@ -376,3 +376,188 @@ body {
   transform: translateX(1.25rem);
 }
 
+/* Section noticeboard: cork grain, paper slips, pushpins and tape.
+   Everything decorative is layered behind real text; tilts stay under 1.5deg
+   so long notices remain easy to read. */
+.cork-board {
+  background-color: #2b2016;
+  background-image:
+    radial-gradient(circle at 25% 35%, rgba(255, 224, 178, 0.09) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 65%, rgba(0, 0, 0, 0.32) 0 1px, transparent 2px),
+    radial-gradient(circle at 50% 85%, rgba(255, 214, 160, 0.07) 0 1px, transparent 2px),
+    linear-gradient(135deg, #3d2b1c 0%, #2a1f15 46%, #38271a 100%);
+  background-size:
+    23px 23px,
+    17px 17px,
+    31px 31px,
+    100% 100%;
+}
+
+.notice-paper {
+  background-color: #fbf6ea;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(250, 244, 232, 0) 38%
+  );
+  border: 1px solid #d9cdb6;
+  color: #2f2a22;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0%;
+  box-shadow:
+    0 14px 26px -16px rgba(0, 0, 0, 0.85),
+    0 2px 0 rgba(255, 255, 255, 0.5) inset;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .notice-paper {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .notice-paper:hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow:
+      0 20px 32px -18px rgba(0, 0, 0, 0.9),
+      0 2px 0 rgba(255, 255, 255, 0.5) inset;
+  }
+}
+
+.notice-pin {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  height: 18px;
+  width: 18px;
+  margin-left: -9px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 45%, var(--pin, #c9f56d) 0 62%, rgba(0, 0, 0, 0.5) 100%);
+  box-shadow:
+    0 4px 7px -2px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.35) inset;
+}
+
+.notice-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  height: 12px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+}
+
+.notice-tape {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  height: 20px;
+  width: 62px;
+  transform: rotate(-5deg);
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(247, 236, 202, 0.72),
+    rgba(232, 218, 180, 0.55)
+  );
+  border-left: 1px dashed rgba(255, 255, 255, 0.45);
+  border-right: 1px dashed rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 5px -3px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise {
+  animation: rise 260ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .live-dot {
+    animation: none;
+  }
+}
+
+/* Honour the OS setting and the in-app preference. Essential indicators
+   (a static spinner, progress values) still render, they just stop moving. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduce-motion="true"] .rise,
+html[data-reduce-motion="true"] .live-dot {
+  animation: none !important;
+}
+
+/* Minimum touch target for icon-only controls (WCAG 2.5.8 and Android/
+   TalkBack comfort). Text buttons can stay visually compact. */
+@utility tap-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Icon-only controls on touch screens get a full 44×44 target even when the
+   visual chrome stays compact. Desktop keeps the denser layout. */
+@media (pointer: coarse) {
+  button[aria-label] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Keep tooltips inside the viewport on phones. Desktop keeps the anchored
+   bubble beside the trigger. */
+@media (max-width: 639px) {
+  .pulse-tooltip {
+    position: fixed !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    top: auto !important;
+    bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  .pulse-tooltip-arrow {
+    display: none !important;
+  }
+}
+
