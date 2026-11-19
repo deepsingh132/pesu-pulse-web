@@ -349,3 +349,132 @@ export interface SettingsPayload {
   last_sync_error: string | null;
 }
 
+export interface Dashboard {
+  generated_at: string;
+  profile: {
+    name: string;
+    srn: string | null;
+    class_name: string | null;
+    branch: string | null;
+    program: string | null;
+    section: string | null;
+    photo: string | null;
+    email: string;
+  };
+  link: {
+    linked: boolean;
+      last_login_at: string | null;
+    last_sync_at: string | null;
+    last_sync_ok: boolean | null;
+    last_sync_error: string | null;
+    syncing: boolean;
+  };
+  settings: {
+    target_pct: number;
+    alert_threshold: number;
+    digest_enabled: boolean;
+    digest_time: string;
+    instant_alerts: boolean;
+    notify_absent?: boolean;
+    notify_present?: boolean;
+    sync_interval_minutes: number;
+    timezone: string;
+    features: Record<FeatureKey, boolean>;
+    dashboard_order: string[];
+    sem_end_date: string | null;
+    selected_batch_class_id: number | null;
+  };
+  semesters: Semester[];
+  overall: Overall;
+  subjects: Subject[];
+  today: Today;
+  trend: TrendPoint[];
+  exams: Exam[];
+  alerts: Alert[];
+  calendar: CalendarItem[];
+}
+
+export interface LectureRecord {
+  date: string;
+  start_time: string;
+  end_time: string;
+  status: "present" | "absent";
+}
+
+export interface SubjectHistory {
+  subject_code: string;
+  records: LectureRecord[];
+  daily: TrendPoint[];
+}
+
+export interface IsaGroup {
+  assessment: string;
+  subjects: {
+    subject_code: string;
+    subject_name: string;
+    marks: string | null;
+    max_marks: number | null;
+    cutoff_marks: number | null;
+    batch_class_id: number;
+  }[];
+}
+
+export interface ResultsPayload {
+  isa: IsaGroup[];
+  esa: {
+    subject_code: string;
+    subject_name: string | null;
+    grade: string | null;
+    semester: string | null;
+  }[];
+  grades: {
+    batch_class_id: number;
+    semester: number;
+    sgpa: string | null;
+    cgpa: string | null;
+    subjects: {
+      subject_code: string;
+      subject_name: string;
+      grade: string;
+      credits: number;
+      earned_credit: number;
+    }[];
+  }[];
+}
+
+export interface TimetableDay {
+  day: number;
+  classes: {
+    subject_code: string;
+    subject_name: string;
+    room: string;
+    start_time: string;
+    end_time: string;
+    slot_order: number;
+  }[];
+}
+
+export interface SyncResult {
+  ok: boolean;
+  subjects: number;
+  lectures: number;
+  new_absences: number;
+}
+
+export type InviteStatus = "active" | "used" | "expired" | "revoked";
+
+export interface InviteCode {
+  id: number;
+  code: string;
+  label: string;
+  kind: "personal";
+  created_by?: number | null;
+  created_at: string | null;
+  expires_at: string | null;
+  max_uses: number;
+  used_count: number;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  status: InviteStatus;
+}
+
