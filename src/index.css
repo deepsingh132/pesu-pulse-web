@@ -898,3 +898,182 @@ html[data-reduce-motion="true"] .jago-body--cheer .jago-body-breathe {
 }
 .jago-body--eat .jago-body-trunk {
   animation: jago-body-trunk-eat 0.48s ease-in-out 8;
+}
+.jago-body--trumpet .jago-body-head {
+  animation: jago-body-trumpet-head 0.8s ease-in-out 3;
+}
+.jago-body--trumpet .jago-body-trunk {
+  animation: jago-body-trumpet-trunk 0.8s ease-in-out 3;
+}
+.jago-body--trumpet .jago-body-sound {
+  animation: jago-body-sound 0.8s ease-in-out 3;
+}
+.jago-body--look .jago-body-head {
+  animation: jago-body-look 2.2s ease-in-out 2;
+}
+.jago-body--look .jago-body-ear-left {
+  animation: jago-body-ear-left 1.4s ease-in-out 2;
+}
+.jago-body--look .jago-body-ear-right {
+  animation: jago-body-ear-right 1.4s ease-in-out 0.2s 2;
+}
+@keyframes jago-body-eat {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-2deg) translateY(1px); }
+}
+@keyframes jago-body-cane {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-5deg) translateY(-2px); }
+}
+@keyframes jago-body-trunk-eat {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes jago-body-trumpet-head {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-7deg) translateY(-1px); }
+  70% { transform: rotate(-4deg); }
+}
+@keyframes jago-body-trumpet-trunk {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  40% { transform: rotate(-8deg) scaleY(1.08); }
+  70% { transform: rotate(-3deg) scaleY(1.03); }
+}
+@keyframes jago-body-sound {
+  0%, 100% { opacity: 0; transform: scale(0.9); }
+  30%, 65% { opacity: 1; transform: scale(1); }
+}
+@keyframes jago-body-look {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 35% { transform: rotate(-7deg); }
+  60%, 75% { transform: rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jago-body--eat .jago-body-head,
+  .jago-body--eat .jago-body-cane,
+  .jago-body--eat .jago-body-trunk,
+  .jago-body--trumpet .jago-body-head,
+  .jago-body--trumpet .jago-body-trunk,
+  .jago-body--trumpet .jago-body-sound,
+  .jago-body--look .jago-body-head,
+  .jago-body--look .jago-body-ear {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .jago-body--eat .jago-body-head,
+html[data-reduce-motion="true"] .jago-body--eat .jago-body-cane,
+html[data-reduce-motion="true"] .jago-body--eat .jago-body-trunk,
+html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-head,
+html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-trunk,
+html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-sound,
+html[data-reduce-motion="true"] .jago-body--look .jago-body-head,
+html[data-reduce-motion="true"] .jago-body--look .jago-body-ear {
+  animation: none !important;
+}
+
+
+/* Jago's unprompted thought bubbles. */
+.jago-thought {
+  transform-origin: bottom right;
+  animation: jago-thought-in 220ms ease-out;
+}
+@keyframes jago-thought-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jago-thought { animation: none !important; }
+}
+html[data-reduce-motion="true"] .jago-thought {
+  animation: none !important;
+}
+
+
+.card-html img {
+  max-height: 22rem;
+  max-width: 100%;
+  border-radius: 0.5rem;
+  object-fit: contain;
+}
+
+.card-html audio {
+  margin-top: 0.5rem;
+  width: 100%;
+}
+
+.card-html p {
+  margin: 0.25rem 0;
+}
+
+.card-html ul,
+.card-html ol {
+  margin: 0.25rem 0 0.25rem 1.15rem;
+}
+
+.card-html ul {
+  list-style: disc;
+}
+
+.card-html ol {
+  list-style: decimal;
+}
+
+.card-html code,
+.card-html pre {
+  border-radius: 0.35rem;
+  background: rgba(127, 127, 127, 0.12);
+  padding: 0.1rem 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.9em;
+}
+
+.card-html pre {
+  overflow-x: auto;
+  padding: 0.5rem;
+}
+
+.card-html hr {
+  margin: 0.5rem 0;
+  border-color: rgba(127, 127, 127, 0.25);
+}
+
+/* Founder-only ultimate badge: a slow, warm aura. The badge itself is still
+   visible to everyone; this only animates on the owner's own profile. */
+.ultimate-badge-glow {
+  filter: drop-shadow(0 0 12px rgba(255, 215, 64, 0.75))
+    drop-shadow(0 0 30px rgba(255, 170, 0, 0.42));
+}
+.ultimate-badge-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ultimate-badge-pulse 3.4s ease-in-out infinite;
+}
+@keyframes ultimate-badge-pulse {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ultimate-badge-aura {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Founder-only title chip. The title itself is never sent to other users. */
+.founder-title {
+  border-color: rgba(201, 245, 109, 0.55);
+  background: linear-gradient(
+    120deg,
+    rgba(201, 245, 109, 0.18),
+    rgba(245, 196, 81, 0.16)
+  );
+  box-shadow: 0 0 16px rgba(201, 245, 109, 0.28);
+  letter-spacing: 0.02em;
+}
