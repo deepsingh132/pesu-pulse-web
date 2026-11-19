@@ -120,3 +120,131 @@ export interface TodayItem {
   meta?: Record<string, unknown>;
 }
 
+export interface AttendanceMarked {
+  lecture_id: number;
+  subject_code: string;
+  subject_name: string;
+  room: string;
+  start_time: string;
+  end_time: string;
+  status: "present" | "absent";
+  marked_at: string | null;
+  href: string;
+}
+
+export interface BunkPlanItem {
+  subject_code: string;
+  subject_name: string;
+  room: string;
+  start_time: string;
+  end_time: string;
+  standard: string;
+  safe_to_miss: boolean;
+  projected_if_missed: number;
+  projected_if_attended: number;
+  target_pct: number;
+  message: string;
+}
+
+export interface AttendanceCheck {
+  kind: "attendance_check";
+  subject_code: string;
+  subject_name: string;
+  room: string;
+  start_time: string;
+  end_time: string;
+  minutes_since_end: number;
+  title: string;
+  subtitle: string;
+  href: string;
+  tone: TodayTone;
+}
+
+export interface UpdateItem {
+  id: string;
+  kind: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  tone: TodayTone;
+  when: string | null;
+}
+
+export interface PushDeviceStatus {
+  id: number | string;
+  label: string;
+  service: string;
+  transport?: "web" | "fcm";
+  current: boolean;
+  created_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  last_error_at: string | null;
+}
+
+export interface PushStatus {
+  web_push: boolean;
+  fcm?: boolean;
+  devices: number;
+  web_devices?: number;
+  android_devices?: number;
+  last_subscribed_at: string | null;
+  items: PushDeviceStatus[];
+}
+
+export interface UpdatesPayload {
+  count: number;
+  unread?: number;
+  items: UpdateItem[];
+  since: string | null;
+  seen_at: string | null;
+}
+
+export interface TodayBrief {
+  generated_at: string;
+  date: string;
+  greeting: string;
+  name: string;
+  linked: boolean;
+  is_holiday: boolean;
+  holiday: { name: string; type: string } | null;
+  current_class: TodayClassBrief | null;
+  next_class: TodayClassBrief | null;
+  attendance: {
+    overall: Overall;
+    risk_subjects: {
+      subject_code: string;
+      subject_name: string;
+      percentage: number;
+      must_attend: number;
+    }[];
+    message: string;
+  };
+  counts: {
+    assignments_today: number;
+    assignments_week: number;
+    assignments_overdue: number;
+    flashcards_due: number;
+    flashcard_drafts: number;
+    flashcard_decks: number;
+    unread_chat: number;
+    notices_today: number;
+    exams_today: number;
+  };
+  agenda: TodayItem[];
+  pulse: TodayItem[];
+  nothing_urgent: boolean;
+  attendance_marked: AttendanceMarked | null;
+  bunk_plan: BunkPlanItem[];
+  bunk_headline: string | null;
+  attendance_check: AttendanceCheck[];
+  updates: UpdatesPayload;
+}
+
+export interface TrendPoint {
+  date: string;
+  attended: number;
+  total: number;
+  percentage: number;
+}
+
