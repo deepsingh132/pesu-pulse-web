@@ -93,3 +93,61 @@ export const RISK_LABEL: Record<RiskStatus, string> = {
   critical: "Below target",
 };
 
+export const CLASS_STATUS: Record<
+  ClassStatus,
+  { label: string; symbol: string; color: string; dot: string }
+> = {
+  attended: {
+    label: "Marked present",
+    symbol: "✓",
+    color: "text-lime",
+    dot: "bg-lime",
+  },
+  bunked: {
+    label: "Marked absent",
+    symbol: "✕",
+    color: "text-danger",
+    dot: "bg-danger",
+  },
+  ongoing: { label: "In class", symbol: "●", color: "text-amber", dot: "bg-amber" },
+  upcoming: { label: "Upcoming", symbol: "○", color: "text-muted", dot: "bg-dim" },
+  not_marked: {
+    label: "Awaiting mark",
+    symbol: "⚠",
+    color: "text-amber",
+    dot: "bg-amber",
+  },
+  unmarked: {
+    label: "Not marked",
+    symbol: "⚠",
+    color: "text-amber",
+    dot: "bg-amber",
+  },
+  completed: {
+    label: "Not marked",
+    symbol: "⚠",
+    color: "text-amber",
+    dot: "bg-amber",
+  },
+};
+
+export function initials(name: string | null | undefined): string {
+  if (!name) return "P";
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+export function weekdayShort(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", { weekday: "short" });
+}
+
+export function monthDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
