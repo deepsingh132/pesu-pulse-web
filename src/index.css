@@ -699,3 +699,202 @@ html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
   animation: none !important;
 }
 
+/* Full-body Jago (floating companion). */
+.jago-body .jago-body-breathe,
+.jago-body .jago-body-head,
+.jago-body .jago-body-ear,
+.jago-body .jago-body-tail,
+.jago-body .jago-body-leg,
+.jago-body .jago-body-arm,
+.jago-body .jago-body-eyes,
+.jago-body .jago-body-trunk,
+.jago-body .jago-body-shadow {
+  transform-box: fill-box;
+}
+.jago-body .jago-body-breathe { transform-origin: 50% 100%; }
+.jago-body .jago-body-head { transform-origin: 50% 100%; }
+.jago-body .jago-body-ear-left { transform-origin: 100% 50%; }
+.jago-body .jago-body-ear-right { transform-origin: 0% 50%; }
+.jago-body .jago-body-tail { transform-origin: 0% 50%; }
+.jago-body .jago-body-arm-left { transform-origin: 50% 8%; }
+.jago-body .jago-body-arm-right { transform-origin: 50% 8%; }
+.jago-body .jago-body-leg-left,
+.jago-body .jago-body-leg-right { transform-origin: 50% 0%; }
+.jago-body .jago-body-trunk { transform-origin: 50% 0%; }
+.jago-body .jago-body-eyes { transform-origin: 50% 50%; }
+
+.jago-body--animated .jago-body-breathe {
+  animation: jago-body-breathe 4.2s ease-in-out infinite;
+}
+.jago-body--animated .jago-body-head {
+  animation: jago-body-head 6.4s ease-in-out infinite;
+}
+.jago-body--animated .jago-body-ear-left {
+  animation: jago-body-ear-left 7.1s ease-in-out infinite;
+}
+.jago-body--animated .jago-body-ear-right {
+  animation: jago-body-ear-right 7.1s ease-in-out 0.4s infinite;
+}
+.jago-body--animated .jago-body-tail {
+  animation: jago-body-tail 3.8s ease-in-out infinite;
+}
+.jago-body--animated .jago-body-eyes {
+  animation: jago-body-blink 6.8s ease-in-out infinite;
+}
+.jago-body--animated .jago-body-trunk {
+  animation: jago-body-trunk 5.7s ease-in-out infinite;
+}
+
+.jago-body--wave .jago-body-arm-right {
+  animation: jago-body-wave 0.42s ease-in-out 5;
+}
+.jago-body--jump .jago-body-breathe {
+  animation: jago-body-jump 0.75s ease-in-out 3;
+}
+.jago-body--jump .jago-body-shadow {
+  animation: jago-body-shadow 0.75s ease-in-out 3;
+}
+.jago-body--walk .jago-body-leg-left {
+  animation: jago-body-step 0.48s ease-in-out 5 alternate;
+}
+.jago-body--walk .jago-body-leg-right {
+  animation: jago-body-step 0.48s ease-in-out 5 alternate-reverse;
+}
+.jago-body--walk .jago-body-breathe {
+  animation: jago-body-walk-bob 0.48s ease-in-out 5 alternate;
+}
+.jago-body--walk .jago-body-arm-left {
+  animation: jago-body-arm-swing 0.48s ease-in-out 5 alternate-reverse;
+}
+.jago-body--walk .jago-body-arm-right {
+  animation: jago-body-arm-swing 0.48s ease-in-out 5 alternate;
+}
+.jago-body--cheer .jago-body-arm-left {
+  animation: jago-body-cheer-left 0.55s ease-in-out 4;
+}
+.jago-body--cheer .jago-body-arm-right {
+  animation: jago-body-cheer-right 0.55s ease-in-out 4;
+}
+.jago-body--cheer .jago-body-breathe {
+  animation: jago-body-jump 0.55s ease-in-out 4;
+}
+
+@keyframes jago-body-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-1.5px) scaleY(1.012); }
+}
+@keyframes jago-body-head {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes jago-body-ear-left {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-6deg); }
+  96% { transform: rotate(2deg); }
+}
+@keyframes jago-body-ear-right {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(6deg); }
+  96% { transform: rotate(-2deg); }
+}
+@keyframes jago-body-tail {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes jago-body-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.1); }
+}
+@keyframes jago-body-trunk {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes jago-body-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-62deg); }
+  65% { transform: rotate(-48deg); }
+}
+@keyframes jago-body-jump {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  70% { transform: translateY(-3px); }
+}
+@keyframes jago-body-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.14; }
+  40% { transform: scaleX(0.78); opacity: 0.08; }
+}
+@keyframes jago-body-step {
+  0% { transform: rotate(-13deg); }
+  100% { transform: rotate(13deg); }
+}
+@keyframes jago-body-walk-bob {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-2px); }
+}
+@keyframes jago-body-arm-swing {
+  0% { transform: rotate(-14deg); }
+  100% { transform: rotate(14deg); }
+}
+@keyframes jago-body-cheer-left {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(122deg); }
+  70% { transform: rotate(135deg); }
+}
+@keyframes jago-body-cheer-right {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-122deg); }
+  70% { transform: rotate(-135deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jago-body--animated .jago-body-breathe,
+  .jago-body--animated .jago-body-head,
+  .jago-body--animated .jago-body-ear,
+  .jago-body--animated .jago-body-tail,
+  .jago-body--animated .jago-body-eyes,
+  .jago-body--animated .jago-body-trunk,
+  .jago-body--wave .jago-body-arm-right,
+  .jago-body--jump .jago-body-breathe,
+  .jago-body--jump .jago-body-shadow,
+  .jago-body--walk .jago-body-leg,
+  .jago-body--walk .jago-body-breathe,
+  .jago-body--walk .jago-body-arm,
+  .jago-body--cheer .jago-body-arm,
+  .jago-body--cheer .jago-body-breathe {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-breathe,
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-head,
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-ear,
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-tail,
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-eyes,
+html[data-reduce-motion="true"] .jago-body--animated .jago-body-trunk,
+html[data-reduce-motion="true"] .jago-body--wave .jago-body-arm-right,
+html[data-reduce-motion="true"] .jago-body--jump .jago-body-breathe,
+html[data-reduce-motion="true"] .jago-body--jump .jago-body-shadow,
+html[data-reduce-motion="true"] .jago-body--walk .jago-body-leg,
+html[data-reduce-motion="true"] .jago-body--walk .jago-body-breathe,
+html[data-reduce-motion="true"] .jago-body--walk .jago-body-arm,
+html[data-reduce-motion="true"] .jago-body--cheer .jago-body-arm,
+html[data-reduce-motion="true"] .jago-body--cheer .jago-body-breathe {
+  animation: none !important;
+}
+
+/* Jago's full-body personality: eating sugarcane, trumpet, looking around. */
+.jago-body .jago-body-cane {
+  transform-box: fill-box;
+  transform-origin: 70% 30%;
+}
+.jago-body .jago-body-sound {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.jago-body--eat .jago-body-head {
+  animation: jago-body-eat 0.48s ease-in-out 8;
+}
+.jago-body--eat .jago-body-cane {
+  animation: jago-body-cane 0.48s ease-in-out 8;
+}
+.jago-body--eat .jago-body-trunk {
+  animation: jago-body-trunk-eat 0.48s ease-in-out 8;
