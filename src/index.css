@@ -561,3 +561,141 @@ html[data-reduce-motion="true"] .live-dot {
   }
 }
 
+/* --- mobile ergonomics ------------------------------------------------- */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iOS Safari zooms the whole page when a focused field is under 16px */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* horizontal scroll areas (timetable, attendance table) should feel native */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Top-layer dialogs: avoids mobile WebViews dropping a fixed overlay
+   layer while a form control inside the dialog is interacted with. */
+dialog.pulse-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+
+/* Jago's idle and reaction animations. They are pure transform/opacity so the
+   mascot stays cheap on low-end phones. Reduced-motion preferences and the
+   in-app Reduced motion toggle both disable everything. */
+.jago .jago-bob,
+.jago .jago-ear,
+.jago .jago-eyes,
+.jago .jago-trunk,
+.jago .jago-arm {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.jago--animated .jago-bob {
+  animation: jago-bob 4.6s ease-in-out infinite;
+}
+.jago--animated .jago-ear-left {
+  animation: jago-ear-left 6.2s ease-in-out infinite;
+}
+.jago--animated .jago-ear-right {
+  animation: jago-ear-right 6.2s ease-in-out 0.3s infinite;
+}
+.jago--animated .jago-eyes {
+  animation: jago-blink 6.5s ease-in-out infinite;
+}
+.jago--animated .jago-trunk {
+  animation: jago-trunk 5.4s ease-in-out infinite;
+}
+.jago--wave .jago-arm {
+  animation: jago-wave 1.1s ease-in-out 2;
+}
+.jago--bounce .jago-bob {
+  animation: jago-bounce 1s ease-in-out 2;
+}
+.jago--ear .jago-ear-left {
+  animation: jago-ear-flap 0.7s ease-in-out 3;
+}
+.jago--ear .jago-ear-right {
+  animation: jago-ear-flap 0.7s ease-in-out 0.12s 3;
+}
+.jago--trunk .jago-trunk {
+  animation: jago-trunk-wave 0.9s ease-in-out 3;
+}
+@keyframes jago-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes jago-ear-left {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-7deg); }
+  96% { transform: rotate(2deg); }
+}
+@keyframes jago-ear-right {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(7deg); }
+  96% { transform: rotate(-2deg); }
+}
+@keyframes jago-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.12); }
+}
+@keyframes jago-trunk {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes jago-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-18deg); }
+  65% { transform: rotate(12deg); }
+}
+@keyframes jago-bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-8px); }
+  70% { transform: translateY(-2px); }
+}
+@keyframes jago-ear-flap {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(12deg); }
+}
+@keyframes jago-trunk-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-8deg); }
+  70% { transform: rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jago--animated .jago-bob,
+  .jago--animated .jago-ear,
+  .jago--animated .jago-eyes,
+  .jago--animated .jago-trunk,
+  .jago--animated .jago-arm,
+  .jago--wave .jago-arm,
+  .jago--bounce .jago-bob,
+  .jago--ear .jago-ear,
+  .jago--trunk .jago-trunk {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .jago--animated .jago-bob,
+html[data-reduce-motion="true"] .jago--animated .jago-ear,
+html[data-reduce-motion="true"] .jago--animated .jago-eyes,
+html[data-reduce-motion="true"] .jago--animated .jago-trunk,
+html[data-reduce-motion="true"] .jago--animated .jago-arm,
+html[data-reduce-motion="true"] .jago--wave .jago-arm,
+html[data-reduce-motion="true"] .jago--bounce .jago-bob,
+html[data-reduce-motion="true"] .jago--ear .jago-ear,
+html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
+  animation: none !important;
+}
+
