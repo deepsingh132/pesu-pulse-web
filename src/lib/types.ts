@@ -248,3 +248,104 @@ export interface TrendPoint {
   percentage: number;
 }
 
+export interface Exam {
+  subject_code: string;
+  subject_name: string;
+  assessment: string;
+  terminal: string;
+  room: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_today: boolean;
+  source?: "timetable" | "seating";
+  source_title?: string | null;
+  source_date?: string | null;
+}
+
+export interface Alert {
+  kind: string;
+  subject_code: string | null;
+  message: string;
+  created_at: string | null;
+}
+
+export interface CalendarItem {
+  name: string;
+  type: string;
+  description: string | null;
+  start: string | null;
+  end: string | null;
+  is_holiday: boolean;
+}
+
+export interface Semester {
+  batch_class_id: number;
+  class_name: string;
+  order: number;
+  selected: boolean;
+}
+
+export interface NotificationPrefs {
+  push_enabled: boolean;
+  attendance: boolean;
+  assignments: boolean;
+  marks: boolean;
+  results: boolean;
+  seating: boolean;
+  materials: boolean;
+  class_reminders: boolean;
+  flashcards: boolean;
+  notices: boolean;
+  chat: boolean;
+  quiet_start: string;
+  quiet_end: string;
+  daily_cap: number;
+  exam_week: boolean;
+}
+
+export interface SettingsPayload {
+  target_pct: number;
+  alert_threshold: number;
+  features: Record<FeatureKey, boolean>;
+  dashboard_order: string[];
+  notification_prefs: NotificationPrefs;
+  digest_enabled: boolean;
+  digest_time: string;
+  instant_alerts: boolean;
+  notify_absent: boolean;
+  notify_present: boolean;
+  notify_assignments: boolean;
+  share_directory: boolean;
+  share_attendance: boolean;
+  chat_enabled: boolean;
+  chat_privacy: "everyone" | "course" | "section" | "nobody";
+  photo_privacy: "everyone" | "course" | "section" | "nobody";
+  profile_bio: string;
+  profile_visibility: "everyone" | "course" | "section" | "nobody";
+  profile_show_achievements: boolean;
+  profile_show_stats: boolean;
+  gamification_enabled: boolean;
+  profile_frame: string;
+  theme_accent: string;
+  jago_cosmetic: string;
+  profile_title: string;
+  leaderboard_opt_in: boolean;
+  leaderboard_display: "name" | "alias";
+  leaderboard_alias: string;
+  ai_tutor_enabled: boolean;
+  onboarding_completed: boolean;
+  sync_interval_minutes: number;
+  timezone: string;
+  sem_end_date: string | null;
+  selected_batch_class_id: number | null;
+  email: string;
+  email_configured: boolean;
+  last_email_date?: string | null;
+  last_absence_email_date?: string | null;
+  last_email_kind?: string;
+  semesters: Semester[];
+  last_sync_at: string | null;
+  last_sync_ok: boolean | null;
+  last_sync_error: string | null;
+}
+
