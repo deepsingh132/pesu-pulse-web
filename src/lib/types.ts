@@ -1160,3 +1160,103 @@ export interface ISAMockPaperSummary {
   updated_at?: string | null;
 }
 
+export interface DeckInspection {
+  format: "anki" | "zip" | "csv" | "isa";
+  filename: string;
+  card_count: number;
+  media_count: number;
+  media_cards: number;
+  paper_count: number;
+  papers: ISAMockPaperSummary[];
+  suggested_title: string;
+  subject_code: string;
+  subject_title: string;
+  isa: number | null;
+  decks: { title: string; cards: number }[];
+  warnings: string[];
+}
+
+export interface FlashcardImportResult {
+  decks: { id: number; title: string; cards: number }[];
+  created: number;
+  updated: number;
+  media_cards: number;
+  media_saved: number;
+  media_skipped: number;
+  format: "anki" | "zip" | "csv" | "isa";
+  paper_count?: number;
+  papers_imported?: number;
+  papers_updated?: number;
+  papers?: ISAMockPaperSummary[];
+  warnings?: string[];
+}
+
+export interface StudyBuddyPattern {
+  total_marks: number;
+  duration_minutes: number;
+  mcq: {
+    count: number;
+    total: number;
+    one_mark: { count: number; marks: number; total: number };
+    two_mark: { count: number; marks: number; total: number };
+  };
+  theory: { count: number; marks: number; total: number };
+}
+
+export interface StudyBuddyPaperSummary extends ISAMockPaperSummary {
+  id: number;
+  subject_id: number;
+  subject_code: string;
+  subject_title: string;
+  unit_titles: string[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface StudyBuddySubject {
+  subject_id: number;
+  subject_code: string;
+  subject_title: string;
+  decks: number;
+  cards: number;
+  mcq_cards: number;
+  theory_cards: number;
+  ready: boolean;
+  papers?: StudyBuddyPaperSummary[];
+  paper_count?: number;
+}
+
+export interface StudyBuddyOverview {
+  pattern: StudyBuddyPattern;
+  subjects: StudyBuddySubject[];
+}
+
+export interface StudyBuddySource {
+  deck_id: number;
+  deck_title: string;
+  kind: string;
+  source_ref: string;
+}
+
+export interface StudyBuddyMcq {
+  id: string;
+  card_id: number;
+  question: string;
+  answer: string;
+  marks: number;
+  options: string[];
+  correct_index: number;
+  explanation?: string;
+  source: StudyBuddySource;
+}
+
+export interface StudyBuddyTheory {
+  id: string;
+  card_id: number;
+  question: string;
+  answer: string;
+  marks: number;
+  keywords: string[];
+  source: StudyBuddySource;
+}
+
