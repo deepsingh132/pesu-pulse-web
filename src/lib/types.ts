@@ -1712,3 +1712,49 @@ export interface RewardUpcoming {
   cosmetics: RewardCosmetic[];
 }
 
+export interface RewardsPayload {
+  enabled: boolean;
+  timezone: string;
+  wallet: {
+    streak_freezes: number;
+    max_streak_freezes: number;
+    freezes_used: number;
+    chests_claimed: number;
+  };
+  weekly: {
+    week_start: string;
+    week_end: string;
+    reviews: number;
+    active_days: number;
+    reviews_target: number;
+    active_days_target: number;
+    goal_met: boolean;
+    goal_bonus_xp: number;
+    eligible: boolean;
+    claimed: boolean;
+    claimed_at: string | null;
+    chest_number: number;
+    reward: RewardChestReward;
+    next_reward: RewardChestReward;
+  };
+  next_chest_number: number;
+  upcoming: RewardUpcoming[];
+  frames: RewardFrame[];
+  themes: RewardTheme[];
+  jago: RewardJago[];
+  titles: RewardTitle[];
+  equipped: {
+    frame: string;
+    theme: string;
+    jago: string;
+    title: string;
+  };
+  active_title: string | null;
+  disclosure: string;
+}
+
+export interface RewardsClaimPayload extends RewardsPayload {
+  already_claimed: boolean;
+  chest_number: number;
+  reward: RewardChestReward;
+}
