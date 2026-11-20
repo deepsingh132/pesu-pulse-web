@@ -853,3 +853,113 @@ export interface MaterialBookmark {
   updated_at: string | null;
 }
 
+export interface PdfAnnotation {
+  id: number;
+  doc_id: string;
+  source: string;
+  title: string;
+  page: number;
+  kind: "highlight" | "note" | "draw";
+  color: string;
+  rects: number[][];
+  points: number[][];
+  body: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface PdfAnnotationsPayload {
+  annotations: PdfAnnotation[];
+  total: number;
+}
+
+export interface MaterialSearchHit {
+  id: number;
+  doc_id: string;
+  source: string;
+  title: string;
+  subject_code: string;
+  subject_title: string;
+  class_no: string;
+  kind: string;
+  page: number;
+  page_count: number;
+  snippet: string;
+  href: string;
+}
+
+export interface MaterialUnit {
+  coursecontent_id: number;
+  title: string;
+}
+
+export interface MaterialSyllabusSection {
+  title: string;
+  body: string;
+}
+
+export interface MaterialClass {
+  unit_id: string;
+  subject_id: number;
+  coursecontent_id: number;
+  class_no: string;
+  type: number;
+  title: string;
+  meta: string[];
+}
+
+export type MaterialKind = "slides" | "notes" | "qb" | "qa" | "mcqs";
+
+export interface MaterialFile {
+  doc_id: string;
+  title: string;
+  source: "slide" | "course";
+}
+
+export interface MaterialQuestion {
+  question: string;
+  options: { text: string; correct: boolean }[];
+}
+
+export type FlashcardKind =
+  | "slides"
+  | "notes"
+  | "qa"
+  | "qb"
+  | "mcqs"
+  | "manual"
+  | "anki"
+  | "imported";
+export type FlashcardStatus = "draft" | "active" | "suspended";
+export type FlashcardRating = "again" | "hard" | "good" | "easy";
+
+export interface FlashcardDeck {
+  id: number;
+  title: string;
+  subject_id: number;
+  subject_code: string;
+  subject_title: string;
+  coursecontent_id: number;
+  class_no: string;
+  class_title: string;
+  kind: FlashcardKind;
+  source_doc_id: string;
+  source: "slide" | "course" | "manual" | "anki" | "csv" | "shared";
+  description: string;
+  anki_deck_id: string;
+  source_filename: string;
+  imported_at: string | null;
+  card_count: number;
+  draft_count: number;
+  due_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+  is_shared?: boolean;
+  share_scope?: "private" | "section" | "course" | "link";
+  shared_course_key?: string;
+  share_token?: string;
+  share_url?: string;
+  shared_at?: string | null;
+  can_share?: boolean;
+}
+
