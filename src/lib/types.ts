@@ -727,3 +727,129 @@ export interface ClubDetail {
   can_manage: boolean;
 }
 
+export interface ClubListPayload {
+  clubs: Club[];
+  topics: ClubTopic[];
+  joined_count: number;
+}
+
+export type ChatReceiptState = "sending" | "sent" | "delivered" | "read";
+
+export interface ChatReceipt {
+  message_id: number;
+  state: Exclude<ChatReceiptState, "sending">;
+  read_count: number;
+  delivered_count: number;
+}
+
+export interface ChatWallpaper {
+  style: "theme" | "solid" | "gradient";
+  color: string;
+  color2: string;
+  doodle: "class" | "jago" | "study" | "none";
+  doodle_color: string;
+}
+
+export interface ChatReplyPreview {
+  id: number;
+  body: string;
+  kind: "text" | "gif";
+  deleted: boolean;
+  author_id: number;
+  author_name: string;
+  is_mine: boolean;
+}
+
+export interface ChatMessage {
+  id: number;
+  body: string;
+  kind: "text" | "gif";
+  deleted: boolean;
+  author_id: number;
+  author_name: string;
+  author_photo?: string | null;
+  created_at: string | null;
+  is_mine: boolean;
+  reply_to?: ChatReplyPreview | null;
+  receipt?: ChatReceiptState | null;
+  read_count?: number;
+  delivered_count?: number;
+}
+
+export interface SearchItem {
+  title: string;
+  subtitle: string;
+  href: string;
+  kind: string;
+  external?: boolean;
+}
+
+export interface SearchGroup {
+  key: string;
+  label: string;
+  items: SearchItem[];
+}
+
+export interface SearchPayload {
+  query: string;
+  groups: SearchGroup[];
+}
+
+export interface AssignmentFile {
+  name: string;
+  file_id: string;
+  url: string;
+}
+
+export interface AssignmentSubmission {
+  assignment_id: number;
+  status: "submitted" | "not_submitted" | "resubmission" | "unknown";
+  raw_status: string;
+  status_value?: number | null;
+  files: AssignmentFile[];
+  fetched_at: string | null;
+  cached: boolean;
+  stale: boolean;
+  throttled?: boolean;
+  error?: string | null;
+}
+
+export interface AssignmentItem {
+  id: number;
+  title: string;
+  type: string;
+  subject: string;
+  start: string | null;
+  due: string | null;
+  status: string;
+  evaluation_status: string;
+  marks: string | null;
+  max_marks: string | null;
+  first_seen_at: string | null;
+  submission: AssignmentSubmission | null;
+}
+
+export interface MaterialSubject {
+  subject_id: number;
+  code: string;
+  title: string;
+  type: string;
+  status: string;
+}
+
+export interface MaterialBookmark {
+  id: number;
+  label: string;
+  href: string;
+  kind: string;
+  subject_id: number;
+  coursecontent_id: number;
+  class_no: string;
+  doc_id: string;
+  source: string;
+  page: number;
+  pages: number;
+  annotation_count: number;
+  updated_at: string | null;
+}
+
