@@ -1041,3 +1041,122 @@ export interface StreakPayload {
   days: StreakDay[];
 }
 
+export interface GamificationProgress {
+  enabled: boolean;
+  timezone: string;
+  today: string;
+  xp: {
+    total: number;
+    level: number;
+    level_start: number;
+    next_level: number;
+    next_level_xp: number;
+    into_level: number;
+    level_span: number;
+    remaining: number;
+    progress: number;
+    today: number;
+    week: number;
+    rules: {
+      daily_login: number;
+      first_review: number;
+      card_review: number;
+      card_review_daily_cap: number;
+      daily_goal: number;
+    };
+    milestones: {
+      days: number;
+      xp: number;
+      awarded: boolean;
+    }[];
+    curve: {
+      level: number;
+      xp: number;
+    }[];
+  };
+  goals: {
+    daily: {
+      cards: number;
+      reviewed: number;
+      met: boolean;
+      xp: number;
+    };
+    weekly: {
+      cards: number;
+      reviewed: number;
+      met: boolean;
+      week_start: string;
+      week_end: string;
+      days_active: number;
+      days_goal_met: number;
+    };
+  };
+  streak: {
+    current: number;
+    best: number;
+  };
+}
+
+export interface FlashcardWeakDeck {
+  id: number;
+  title: string;
+  subject_code: string;
+  subject_title: string;
+  due: number;
+  cards: number;
+  lapses: number;
+  ease: number;
+}
+
+export interface FlashcardAnalytics {
+  totals: {
+    cards: number;
+    active: number;
+    due: number;
+    new: number;
+    learning: number;
+    review: number;
+    suspended: number;
+  };
+  forecast: { date: string; due: number }[];
+  reviews_14d: { date: string; count: number }[];
+  retention_30d: {
+    reviews: number;
+    again: number;
+    rate: number | null;
+  };
+  leeches: {
+    id: number;
+    deck_id: number;
+    deck_title: string;
+    front: string;
+    lapses: number;
+    ease: number;
+  }[];
+}
+
+export interface FlashcardSummary {
+  decks: number;
+  due: number;
+  drafts: number;
+  reviewed_today: number;
+  reviewed_week: number;
+  active_days: number;
+  weak_decks: FlashcardWeakDeck[];
+}
+
+export interface ISAMockPaperSummary {
+  id?: number;
+  title: string;
+  set: string;
+  isa: number;
+  subject_code?: string;
+  subject_title?: string;
+  question_count: number;
+  total_marks: number;
+  duration_minutes: number;
+  unit_titles?: string[];
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
