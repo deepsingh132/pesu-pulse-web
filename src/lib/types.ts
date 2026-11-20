@@ -1260,3 +1260,107 @@ export interface StudyBuddyTheory {
   source: StudyBuddySource;
 }
 
+export interface StudyBuddyPaper {
+  ready: boolean;
+  subject: {
+    subject_id: number;
+    subject_code: string;
+    subject_title: string;
+  };
+  isa: number;
+  unit_titles: string[];
+  warning?: string | null;
+  pattern: StudyBuddyPattern;
+  mcq: StudyBuddyMcq[];
+  theory: StudyBuddyTheory[];
+  source_counts: {
+    decks: number;
+    mcq_cards: number;
+    theory_cards: number;
+    portal_mcqs?: number;
+    free_mcq_marks?: number;
+    ai_paper?: number;
+  };
+  paper_id?: number;
+  paper_title?: string;
+  paper_set?: string;
+  shortage?: {
+    mcq?: number;
+    theory?: number;
+    available_mcq?: number;
+    available_theory?: number;
+    reason: string;
+  };
+}
+
+
+export interface MaterialRunStatus {
+  id?: number;
+  scope?: string;
+  subject_id?: number;
+  coursecontent_id?: number;
+  subject_code?: string;
+  isa?: number;
+  indexed_total?: number;
+  state: "idle" | "queued" | "running" | "done" | "partial" | "failed";
+  total: number;
+  done: number;
+  indexed: number;
+  skipped: number;
+  current: string;
+  error: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+}
+
+export interface SharedItem {
+  id: number;
+  kind: "link" | "file";
+  title: string;
+  url: string;
+  text: string;
+  filename: string;
+  mime: string;
+  size: number;
+  created_at: string | null;
+}
+
+export interface AchievementBadge {
+  key: string;
+  title: string;
+  description: string;
+  tier: "common" | "uncommon" | "rare" | "epic";
+  xp: number;
+  metric: string;
+  target: number;
+  title_reward: string | null;
+  earned: boolean;
+  awarded_at: string | null;
+  progress: {
+    current: number;
+    target: number;
+    raw: number;
+  };
+}
+
+export interface AchievementChallenge {
+  id: number;
+  key: string;
+  title: string;
+  description: string;
+  period: "daily" | "weekly" | "one_off";
+  progress: number;
+  target: number;
+  xp: number;
+  completed: boolean;
+  claimed: boolean;
+  claimable: boolean;
+  expired: boolean;
+  period_start: string;
+  period_end: string;
+  expires_at: string;
+  claim_by: string;
+  completed_at: string | null;
+  claimed_at: string | null;
+}
+
