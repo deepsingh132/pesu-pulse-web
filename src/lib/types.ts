@@ -963,3 +963,81 @@ export interface FlashcardDeck {
   can_share?: boolean;
 }
 
+export interface Flashcard {
+  id: number;
+  deck_id: number;
+  front: string;
+  back: string;
+  front_html?: string;
+  back_html?: string;
+  card_type: string;
+  source_ref: string;
+  guid: string;
+  anki_ord: number;
+  note_type: string;
+  tags: string;
+  status: FlashcardStatus;
+  due_at: string | null;
+  interval_days: number;
+  ease_factor: number;
+  repetitions: number;
+  lapses: number;
+  last_reviewed_at: string | null;
+  last_rating: FlashcardRating | null;
+  fsrs_state?: number | null;
+  fsrs_step?: number | null;
+  ai_flag: boolean;
+  ai_note: string;
+  ai_checked_at: string | null;
+  deck_title?: string;
+}
+
+export interface StreakDay {
+  date: string;
+  reviews: number;
+  goal_met: boolean;
+  logged_in: boolean;
+  repaired: boolean;
+  frozen: boolean;
+  has_activity: boolean;
+}
+
+export interface StreakPayload {
+  enabled: boolean;
+  timezone: string;
+  joined: string;
+  today: string;
+  next_rollover: string;
+  study: {
+    current: number;
+    best: number;
+    last_date: string | null;
+    today_secured: boolean;
+  };
+  login: {
+    current: number;
+    best: number;
+    last_date: string | null;
+    today_secured: boolean;
+  };
+  goal: {
+    cards: number;
+    reviewed_today: number;
+    met: boolean;
+  };
+  repairs: {
+    available: number;
+    max: number;
+    progress: number;
+    per_streak: number;
+    repaired_dates: string[];
+  };
+  freezes: {
+    available: number;
+    max: number;
+    used: number;
+    frozen_dates: string[];
+  };
+  days: StreakDay[];
+}
+
