@@ -1611,3 +1611,104 @@ export interface DuelPreview {
 export type LeaderboardScope = "section" | "course" | "global";
 export type LeaderboardWindow = "weekly" | "all_time";
 
+export interface LeaderboardScopeOption {
+  key: LeaderboardScope;
+  label: string;
+  detail: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  display: string;
+  anonymous: boolean;
+  points: number;
+  active_days: number;
+  reviews: number;
+  earliest_achievement: string | null;
+  is_me: boolean;
+  in_top?: boolean;
+}
+
+export interface LeaderboardPayload {
+  enabled: boolean;
+  scope: LeaderboardScope;
+  scope_label: string;
+  available_scopes: LeaderboardScopeOption[];
+  window: LeaderboardWindow;
+  period: { start: string; end: string; label: string };
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+  total: number;
+  updated_at: string | null;
+  next_refresh_at: string | null;
+  cached: boolean;
+  opted_in: boolean;
+  display_mode: "name" | "alias";
+  alias: string;
+  rules: {
+    public_limit: number;
+    snapshot_ttl_seconds: number;
+    tie_breakers: string[];
+  };
+}
+
+export type RewardKind = "frame" | "theme" | "jago" | "title";
+
+export interface RewardCosmetic {
+  kind: RewardKind;
+  key: string;
+  label: string;
+  description: string;
+  source: string;
+}
+
+export interface RewardFrame {
+  key: string;
+  label: string;
+  description: string;
+  source: string;
+  owned: boolean;
+}
+
+export interface RewardTheme {
+  key: string;
+  label: string;
+  description: string;
+  source: string;
+  owned: boolean;
+}
+
+export interface RewardJago {
+  key: string;
+  label: string;
+  description: string;
+  source: string;
+  owned: boolean;
+}
+
+export interface RewardTitle {
+  key: string;
+  label: string;
+  description: string;
+  source: string;
+  badge_key?: string;
+  exclusive?: boolean;
+  owned: boolean;
+}
+
+export interface RewardChestReward {
+  chest_number: number;
+  week_start?: string;
+  week_end?: string;
+  xp: number;
+  goal_bonus_xp?: number;
+  freeze_tokens: number;
+  token_overflow_xp?: number;
+  cosmetics: RewardCosmetic[];
+}
+
+export interface RewardUpcoming {
+  chest_number: number;
+  cosmetics: RewardCosmetic[];
+}
+
