@@ -478,3 +478,125 @@ export interface InviteCode {
   status: InviteStatus;
 }
 
+export interface PersonalInvitePayload {
+  invite: InviteCode;
+  share_url: string;
+}
+
+export interface SectionMember {
+  id: number;
+  name: string;
+  display_name: string;
+  srn: string | null;
+  photo: string | null;
+  is_self: boolean;
+  linked: boolean;
+  last_sync_at: string | null;
+  last_seen_at: string | null;
+  online: boolean;
+  blocked_by_me?: boolean;
+  blocked?: boolean;
+  can_message?: boolean;
+  attendance: {
+    percentage: number;
+    attended: number;
+    total: number;
+  } | null;
+}
+
+export interface CoursePerson {
+  id: number;
+  name: string;
+  display_name: string;
+  srn: string;
+  section: string;
+  photo: string | null;
+  online: boolean;
+  last_seen_at: string | null;
+  thread_id: number | null;
+  can_message: boolean;
+  blocked: boolean;
+  privacy: "course" | "everyone";
+}
+
+export interface CourseDirectoryPayload {
+  eligible: boolean;
+  course: string;
+  people: CoursePerson[];
+  reason: string | null;
+}
+
+export interface SectionLeaderEntry {
+  rank: number;
+  id: number;
+  name: string;
+  is_self: boolean;
+  percentage: number;
+  attended: number;
+  total: number;
+}
+
+export interface SectionLeaderboard {
+  entries: SectionLeaderEntry[];
+  sharing: number;
+  you_share: boolean;
+}
+
+export interface SectionNotice {
+  id: number;
+  body: string;
+  created_at: string | null;
+  author_id: number;
+  author_name: string;
+  is_mine: boolean;
+  is_official?: boolean;
+  pinned?: boolean;
+  can_delete: boolean;
+}
+
+export interface SectionPollOption {
+  id: number;
+  text: string;
+  votes: number;
+}
+
+export interface SectionPoll {
+  id: number;
+  question: string;
+  created_at: string | null;
+  closes_at: string | null;
+  closed: boolean;
+  author_id: number;
+  author_name: string;
+  is_mine: boolean;
+  can_manage: boolean;
+  total_votes: number;
+  my_vote: number | null;
+  options: SectionPollOption[];
+}
+
+export interface SectionPost {
+  id: number;
+  kind: "lost_found" | "study_group";
+  title: string;
+  body: string;
+  contact: string;
+  status: "open" | "resolved";
+  created_at: string | null;
+  author_id: number;
+  author_name: string;
+  is_mine: boolean;
+  can_edit: boolean;
+}
+
+export interface SectionDoubtAnswer {
+  id: number;
+  body: string;
+  anonymous: boolean;
+  author_name: string;
+  verified: boolean;
+  can_verify: boolean;
+  can_delete: boolean;
+  created_at: string | null;
+}
+
