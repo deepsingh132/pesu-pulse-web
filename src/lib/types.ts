@@ -1364,3 +1364,125 @@ export interface AchievementChallenge {
   claimed_at: string | null;
 }
 
+export interface AchievementsPayload {
+  enabled: boolean;
+  timezone: string;
+  profile_frame: string;
+  active_title: string | null;
+  privileged: boolean;
+  is_owner: boolean;
+  summary: {
+    level: number;
+    total_xp: number;
+    badges_earned: number;
+    badges_total: number;
+    current_streak: number;
+    best_streak: number;
+    claimable_challenges: number;
+    total_reviews: number;
+    imported_decks: number;
+    media_decks: number;
+    mock_attempts: number;
+    finished_decks: number;
+    tagged_decks: number;
+  };
+  badges: AchievementBadge[];
+  challenges: AchievementChallenge[];
+  titles: string[];
+  exclusive_titles: string[];
+}
+
+
+export interface PulseProfileBadge {
+  key: string;
+  title: string;
+  description: string;
+  tier: "common" | "uncommon" | "rare" | "epic";
+  xp: number;
+  title_reward: string | null;
+  awarded_at: string | null;
+}
+
+export interface PulseProfile {
+  id: number;
+  name: string;
+  display_name: string;
+  photo: string | null;
+  frame: string;
+  bio: string;
+  class_name: string | null;
+  branch: string | null;
+  program: string | null;
+  section: string | null;
+  joined_at: string | null;
+  is_self: boolean;
+  is_owner: boolean;
+  frame_glow: boolean;
+  visibility: "everyone" | "course" | "section" | "nobody";
+  stats: {
+    level: number;
+    total_xp: number;
+    badges_earned: number;
+    current_streak: number;
+    best_streak: number;
+    total_reviews: number;
+    imported_decks: number;
+    media_decks: number;
+    mock_attempts: number;
+  } | null;
+  badges: PulseProfileBadge[] | null;
+  titles: string[] | null;
+  active_title: string | null;
+  exclusive_titles: string[];
+}
+
+export type DuelStatus =
+  | "pending"
+  | "active"
+  | "finished"
+  | "declined"
+  | "cancelled"
+  | "expired";
+
+export type DuelResult = "win" | "loss" | "draw" | null;
+
+export interface DuelPlayer {
+  id: number;
+  name: string;
+  photo: string | null;
+  score: number;
+  connected?: boolean;
+}
+
+export interface DuelQuestionState {
+  index: number;
+  prompt: string;
+  options: string[];
+  deadline_at: string;
+  next_at: string;
+  seconds_left: number;
+  my_answer: number | null;
+  opponent_answered: boolean;
+  both_answered: boolean;
+  correct_index: number | null;
+}
+
+export interface DuelLastQuestion {
+  index: number;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+  my_answer: number | null;
+  opponent_answer: number | null;
+  my_correct: boolean;
+  opponent_correct: boolean;
+}
+
+export interface DuelRules {
+  question_count: number;
+  seconds_per_question: number;
+  complete_xp: number;
+  win_xp: number;
+  daily_xp_cap: number;
+}
+
