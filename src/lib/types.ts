@@ -600,3 +600,130 @@ export interface SectionDoubtAnswer {
   created_at: string | null;
 }
 
+export interface SectionDoubt {
+  id: number;
+  body: string;
+  anonymous: boolean;
+  author_name: string;
+  is_mine: boolean;
+  can_delete: boolean;
+  created_at: string | null;
+  upvotes: number;
+  upvoted: boolean;
+  answers: SectionDoubtAnswer[];
+}
+
+export interface SharedDeck {
+  id: number;
+  title: string;
+  subject_code: string;
+  subject_title: string;
+  card_count: number;
+  author_name: string;
+  is_mine: boolean;
+  share_scope?: "section" | "course" | "link";
+  shared_at: string | null;
+}
+
+export interface SectionPulse {
+  week_start: string | null;
+  counts: {
+    notices: number;
+    polls: number;
+    lost_found: number;
+    study_groups: number;
+    doubts: number;
+    shared_decks: number;
+  };
+  deadlines: {
+    title: string;
+    subject: string;
+    due: string;
+    count: number;
+  }[];
+  leaders: SectionLeaderEntry[];
+  active_discussions: number;
+  shared_decks: number;
+}
+
+export interface SectionPayload {
+  section: {
+    branch: string | null;
+    program: string | null;
+    section: string | null;
+    class_name: string | null;
+    label: string;
+  } | null;
+  members: SectionMember[];
+  leaderboard: SectionLeaderboard;
+  total?: number;
+  reason: string | null;
+}
+
+export interface ChatThread {
+  id: number;
+  kind: "dm" | "section" | "club";
+  title: string;
+  subtitle: string;
+  photo: string | null;
+  unread: number;
+  last_message: string;
+  last_message_at: string | null;
+  last_id: number;
+  online: boolean | null;
+  last_seen_at: string | null;
+  peer_id: number | null;
+  club_id: number | null;
+  request_status: "active" | "pending" | "declined";
+  requested_by_me: boolean;
+  can_accept: boolean;
+  can_send: boolean;
+  blocked_by_me: boolean;
+  blocked: boolean;
+}
+
+export interface BlockedUser {
+  id: number;
+  name: string;
+  srn: string;
+  photo: string | null;
+  blocked_at: string | null;
+}
+
+export interface ClubTopic {
+  key: string;
+  label: string;
+}
+
+export interface Club {
+  id: number;
+  name: string;
+  topic: string;
+  topic_label: string;
+  description: string;
+  owner_id: number;
+  thread_id: number | null;
+  member_count: number;
+  joined: boolean;
+  unread: number;
+  created_at: string | null;
+  last_activity_at: string | null;
+}
+
+export interface ClubMember {
+  id: number;
+  name: string;
+  srn: string;
+  photo: string | null;
+  role: "owner" | "member";
+  online: boolean;
+  last_seen_at: string | null;
+}
+
+export interface ClubDetail {
+  club: Club;
+  members: ClubMember[];
+  joined: boolean;
+  can_manage: boolean;
+}
+
