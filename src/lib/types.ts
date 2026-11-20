@@ -1486,3 +1486,128 @@ export interface DuelRules {
   daily_xp_cap: number;
 }
 
+export interface DuelPauseState {
+  state: "none" | "requested" | "paused";
+  requested_by: number | null;
+  requested_by_me: boolean;
+  seconds: number;
+  requested_at: string | null;
+  request_expires_at: string | null;
+  paused_at: string | null;
+  paused_until: string | null;
+  remaining_seconds: number;
+  total_paused_seconds: number;
+  pauses_left: number;
+  can_request: boolean;
+  can_respond: boolean;
+  options: number[];
+  max_total_seconds: number;
+}
+
+export interface DuelState {
+  enabled: boolean;
+  id: number;
+  code: string;
+  join_url: string;
+  status: DuelStatus;
+  deck_title: string;
+  total_questions: number;
+  seconds_per_question: number;
+  current_index: number;
+  score: { mine: number; opponent: number };
+  me: DuelPlayer;
+  opponent: DuelPlayer | null;
+  is_host: boolean;
+  is_guest: boolean;
+  winner_id: number | null;
+  result: DuelResult;
+  end_reason: string;
+  question: DuelQuestionState | null;
+  pause: DuelPauseState;
+  last: DuelLastQuestion | null;
+  answered_count: number;
+  xp_earned: number;
+  rematch_of_id: number | null;
+  can_rematch: boolean;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  expires_at: string | null;
+  server_now?: string | null;
+  rules: DuelRules;
+}
+
+export interface DuelSummary {
+  id: number;
+  status: DuelStatus;
+  deck_title: string;
+  opponent: DuelPlayer | null;
+  my_score: number;
+  opponent_score: number;
+  result: DuelResult;
+  winner_id: number | null;
+  end_reason: string;
+  rematch_of_id: number | null;
+  can_rematch: boolean;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  expires_at: string | null;
+  join_url: string;
+  code: string;
+}
+
+export interface DuelListPayload {
+  enabled: boolean;
+  record: {
+    played: number;
+    wins: number;
+    losses: number;
+    draws: number;
+  };
+  xp_today: number;
+  invites: DuelSummary[];
+  outgoing: DuelSummary[];
+  active: DuelSummary[];
+  history: DuelSummary[];
+  rules: DuelRules;
+}
+
+export interface DuelDeck {
+  id: number;
+  title: string;
+  subject_code: string;
+  subject_title: string;
+  active_count: number;
+  is_mine: boolean;
+  author_name: string;
+  share_scope: string;
+  playable: boolean;
+  reason: string;
+}
+
+export interface DuelDecksPayload {
+  enabled: boolean;
+  decks: DuelDeck[];
+  rules: DuelRules;
+}
+
+export interface DuelPreview {
+  code: string;
+  host: {
+    id: number;
+    name: string;
+    photo: string | null;
+  };
+  deck_title: string;
+  total_questions: number;
+  seconds_per_question: number;
+  is_host: boolean;
+  is_guest: boolean;
+  expires_at: string | null;
+  rules: DuelRules;
+}
+
+export type LeaderboardScope = "section" | "course" | "global";
+export type LeaderboardWindow = "weekly" | "all_time";
+
