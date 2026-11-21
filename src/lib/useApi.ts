@@ -107,3 +107,30 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}) {
     [],
   );
 
+  useEffect(() => {
+    if (!path) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
+    // Hidden tabs must not keep polling. The effect re-runs on visibility and
+    // refreshes immediately so the first visible paint is current.
+    if (!visible) return;
+    const cached = readPrefetched<T>(path);
+    if (cached) {
+      // Paint the prefetched snapshot immediately; refresh quietly only when it
+      // is old enough that the background check matters.
+      setData(cached.data);
+      setError(null);
+      setLoading(false);
+      if (Date.now() - cached.at > 2000) void load(true);
+    } else {
+      void load();
+    }
+    if (!effectivePoll) return;
+    const timer = window.setInterval(() => void load(true), effectivePoll);
+    return () => window.clearInterval(timer);
+  }, [path, load, effectivePoll, visible]);
+
+  return { data, error, loading, refetch: load, setData };
+}
