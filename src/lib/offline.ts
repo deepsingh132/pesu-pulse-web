@@ -236,3 +236,86 @@ export async function queueRequest(
   return true;
 }
 
+async function pendingRequests(): Promise<QueuedRequest[]> {
+  return (
+    (await tx<QueuedRequest[]>(QUEUE, "readonly", (store) => store.getAll())) ?? []
+  );
+}
+
+export async function refreshPendingCount(): Promise<void> {
+  const rows = await pendingRequests();
+  setState({ pending: rows.length });
+}
+
+let flushing = false;
+
+export async function flushQueue(): Promise<void> {
+  if (flushing) return;
+  const rows = await pendingRequests();
+  if (!rows.length) {
+    setState({ pending: 0, syncing: false });
+    return;
+  }
+  flushing = true;
+  setState({ syncing: true });
+  try {
+    for (const row of rows) {
+      if (!row.id) continue;
+      try {
+        const response = await fetch(`/api${row.path}`, {
+          method: row.method,
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: row.body === undefined ? undefined : JSON.stringify(row.body),
+        });
+        if (response.status === 401) break;
+        if (response.ok || (response.status >= 400 && response.status < 500)) {
+          await tx(QUEUE, "readwrite", (store) => store.delete(row.id!));
+          setState({
+            online: true,
+            pending: Math.max(0, state.pending - 1),
+          });
+        }
+      } catch {
+        setState({ online: false });
+        break;
+      }
+    }
+  } finally {
+    flushing = false;
+    setState({ syncing: false });
+    await refreshPendingCount();
+  }
+}
+
+export function markOnline(): void {
+  setState({ online: true });
+}
+
+export function markFresh(): void {
+  setState({ online: true, usingCache: false, cachedAt: null });
+}
+
+export function markOffline(cachedAt: number | null = null): void {
+  setState({
+    online: false,
+    usingCache: cachedAt !== null,
+    cachedAt,
+  });
+}
+
+export function useCachedSnapshot(savedAt: number): void {
+  setState({ usingCache: true, cachedAt: savedAt });
+}
+
+if (typeof window !== "undefined") {
+  const onOnline = () => {
+    markOnline();
+    void flushQueue();
+  };
+  const onOffline = () => markOffline();
+  window.addEventListener("online", onOnline);
+  window.addEventListener("offline", onOffline);
+  void refreshPendingCount();
+  void flushQueue();
+}
