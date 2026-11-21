@@ -111,3 +111,128 @@ function openDb(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
+function tx<T>(
+  store: string,
+  mode: IDBTransactionMode,
+  run: (object: IDBObjectStore) => IDBRequest<T>,
+): Promise<T | null> {
+  return openDb().then(
+    (db) =>
+      new Promise((resolve) => {
+        if (!db) {
+          resolve(null);
+          return;
+        }
+        try {
+          const transaction = db.transaction(store, mode);
+          const request = run(transaction.objectStore(store));
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => resolve(null);
+          transaction.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      }),
+  );
+}
+
+export async function cacheResponse(path: string, data: unknown): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (/^\/(auth\/login|auth\/register|auth\/logout)/.test(path)) {
+    return;
+  }
+  let serialised: string;
+  try {
+    serialised = JSON.stringify(data);
+  } catch {
+    return;
+  }
+  if (serialised.length > MAX_ENTRY_BYTES) return;
+  await tx(RESPONSES, "readwrite", (store) =>
+    store.put({ key: keyFor(path), data, savedAt: Date.now() }),
+  );
+}
+
+export async function readCached<T>(
+  path: string,
+): Promise<{ data: T; savedAt: number } | null> {
+  const row = await tx<{ key: string; data: T; savedAt: number }>(
+    RESPONSES,
+    "readonly",
+    (store) => store.get(keyFor(path)),
+  );
+  if (!row) return null;
+  return { data: row.data, savedAt: row.savedAt };
+}
+
+export async function scopeOffline(userId: number | string): Promise<void> {
+  if (typeof window === "undefined") return;
+  let previous: string | null = null;
+  try {
+    previous = window.localStorage.getItem(OWNER_KEY);
+    if (previous === String(userId)) return;
+    window.localStorage.setItem(OWNER_KEY, String(userId));
+  } catch {
+    return;
+  }
+  const db = await openDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const transaction = db.transaction([RESPONSES, QUEUE], "readwrite");
+      transaction.objectStore(RESPONSES).clear();
+      transaction.objectStore(QUEUE).clear();
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => resolve();
+      transaction.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  setState({ pending: 0, usingCache: false, cachedAt: null });
+}
+
+export async function clearOfflineData(): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const transaction = db.transaction([RESPONSES, QUEUE], "readwrite");
+      transaction.objectStore(RESPONSES).clear();
+      transaction.objectStore(QUEUE).clear();
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => resolve();
+      transaction.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  setState({ pending: 0, usingCache: false, cachedAt: null });
+}
+
+interface QueuedRequest {
+  id?: number;
+  path: string;
+  method: string;
+  body?: unknown;
+  createdAt: number;
+}
+
+export function canQueue(path: string, method: string): boolean {
+  return method === "POST" && /^\/flashcards\/cards\/\d+\/review$/.test(path);
+}
+
+export async function queueRequest(
+  path: string,
+  method: string,
+  body: unknown,
+): Promise<boolean> {
+  if (!canQueue(path, method)) return false;
+  const saved = await tx<IDBValidKey>(QUEUE, "readwrite", (store) =>
+    store.add({ path, method, body, createdAt: Date.now() } satisfies QueuedRequest),
+  );
+  if (saved == null) return false;
+  setState({ pending: state.pending + 1, online: false });
+  return true;
+}
+
