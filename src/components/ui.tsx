@@ -126,3 +126,117 @@ const TONES = {
   muted: "bg-elevated text-muted border-line",
 } as const;
 
+export function Badge({
+  children,
+  tone = "muted",
+  className,
+}: {
+  children: ReactNode;
+  tone?: keyof typeof TONES;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight",
+        TONES[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={cx(
+        "flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-transparent px-3 py-2.5 transition hover:border-line/80 hover:bg-elevated/60",
+        disabled && "cursor-not-allowed opacity-60",
+      )}
+    >
+      <span>
+        <span className="block text-sm font-medium text-ink">{label}</span>
+        {description ? (
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+            {description}
+          </span>
+        ) : null}
+      </span>
+      <input
+        type="checkbox"
+        className="knob mt-1"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
+}
+
+export function ProgressBar({
+  value,
+  target,
+  color = "var(--color-lime)",
+  className,
+  label = "Progress",
+}: {
+  value: number;
+  target?: number | null;
+  color?: string;
+  className?: string;
+  label?: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped)}
+      aria-valuetext={`${clamped.toFixed(1)}%${
+        target != null ? `, target ${target}%` : ""
+      }`}
+      className={cx(
+        "relative h-1.5 w-full overflow-hidden rounded-full bg-track",
+        className,
+      )}
+    >
+      <div
+        className="h-full rounded-full transition-[width] duration-500"
+        style={{ width: `${clamped}%`, background: color }}
+      />
+      {target != null ? (
+        <span
+          aria-hidden="true"
+          className="absolute top-0 h-full w-px bg-track-marker"
+          style={{ left: `${Math.max(0, Math.min(100, target))}%` }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cx("animate-pulse rounded-lg bg-skeleton", className)}
+    />
+  );
+}
+
