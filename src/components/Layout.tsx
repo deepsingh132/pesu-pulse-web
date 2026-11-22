@@ -194,3 +194,128 @@ function Brand() {
   );
 }
 
+export function Layout() {
+  const { user, logout } = useAuth();
+  const localFrame = useProfileFrame();
+  const platform = user?.platform_features ?? {};
+  const gamificationOn = user?.gamification_enabled ?? true;
+  const showDuels = gamificationOn && (platform.duels ?? true);
+  const showLeaderboards = gamificationOn && (platform.leaderboards ?? false);
+  const showRewards = gamificationOn && (platform.rewards ?? false);
+  const cosmeticsOn = gamificationOn && showRewards;
+  const profileFrame = (
+    cosmeticsOn ? (user?.profile_frame ?? localFrame) : "none"
+  ) as ProfileFrameKey;
+  const { states: discoveryStates } = useDiscovery();
+  const { start: startPlatformTour } = usePlatformTour();
+  const { data: chatData } = useApi<{ threads: ChatThread[] }>("/chat/threads", {
+    pollMs: 30_000,
+  });
+  const { data: updatesData, refetch: refetchUpdates } = useApi<{
+    count: number;
+  }>("/updates/count", { pollMs: 60_000 });
+  const updatesCount = updatesData?.count ?? 0;
+  const unread = (chatData?.threads ?? [])
+    .filter((thread) => thread.kind !== "club")
+    .reduce((total, thread) => total + thread.unread, 0);
+  const clubUnread = (chatData?.threads ?? [])
+    .filter((thread) => thread.kind === "club")
+    .reduce((total, thread) => total + thread.unread, 0);
+  const location = useLocation();
+  const isChatPage = location.pathname === "/chat";
+  const embedded =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("embed");
+  const hasNewFeature = (to: string) =>
+    (NAV_FEATURES[to] ?? []).some((key) => {
+      const state = discoveryStates[key];
+      return !state?.seen_at && !state?.dismissed_at && !state?.completed_at;
+    });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const firstRoute = useRef(true);
+  const pageTitle =
+    PAGE_TITLES.find(
+      ([prefix]) =>
+        location.pathname === prefix ||
+        location.pathname.startsWith(`${prefix}/`),
+    )?.[1] ?? "Today";
+
+  useEffect(() => {
+    document.title =
+      pageTitle === "Today" ? "PESU Pulse" : `${pageTitle} · PESU Pulse`;
+  }, [pageTitle]);
+
+  // Move focus to the page so screen readers announce the new route instead of
+  // leaving focus on a nav link.
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (embedded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+      // "/" opens search from anywhere except a text field, matching the
+      // convention students already expect from docs and mail apps.
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT"
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setPaletteOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [embedded]);
+
+  // If permission was granted on a previous visit, make sure this browser is
+  // still registered for background Web Push (installed PWA, desktop browser).
+  const pushSyncAt = useRef(0);
+  useEffect(() => {
+    if (!user || embedded || notificationState() !== "granted") return;
+    const sync = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - pushSyncAt.current < 60_000) return;
+      pushSyncAt.current = Date.now();
+      void ensureChatPushSubscription();
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, [user, embedded]);
+
+  useEffect(() => {
+    const onSeen = () => void refetchUpdates(true);
+    window.addEventListener("pesu:updates-seen", onSeen);
+    return () => window.removeEventListener("pesu:updates-seen", onSeen);
+  }, [refetchUpdates]);
+
+  const navItems = [NAV[0], NOTIFICATIONS_NAV, ...NAV.slice(1)].filter((item) => {
+    if (item.to === "/duels") return showDuels;
+    if (item.to === "/leaderboards") return showLeaderboards;
+    if (item.to === "/rewards") return showRewards;
+    return true;
+  });
+
