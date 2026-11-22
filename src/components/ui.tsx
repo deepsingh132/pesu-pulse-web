@@ -357,3 +357,100 @@ export function Modal({
     };
   }, []);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onCancel = (event: Event) => {
+      event.preventDefault();
+      closeRef.current();
+    };
+    const onClick = (event: MouseEvent) => {
+      // Clicking the native backdrop targets the dialog itself; clicks inside
+      // the panel target its children.
+      if (event.target === dialog) closeRef.current();
+    };
+    dialog.addEventListener("cancel", onCancel);
+    dialog.addEventListener("click", onClick);
+    return () => {
+      dialog.removeEventListener("cancel", onCancel);
+      dialog.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  const embedded =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("embed");
+
+  const dialog = (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
+      className={cx(
+        "pulse-dialog m-auto max-h-[85%] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl",
+        embedded && "mb-20",
+        wide ? "max-w-3xl" : "max-w-lg",
+      )}
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <div>
+          <h3 id={titleId} className="text-base font-semibold text-ink">
+            {title}
+          </h3>
+          {subtitle ? (
+            <p id={subtitleId} className="mt-0.5 text-xs text-muted">
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => closeRef.current()}
+          aria-label="Close dialog"
+          className="tap-target -m-2 flex items-center justify-center rounded-lg p-2 text-muted transition hover:bg-elevated hover:text-ink"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      <div className="px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:pb-4">
+        {children}
+      </div>
+    </dialog>
+  );
+
+  return typeof document === "undefined"
+    ? dialog
+    : createPortal(dialog, document.body);
+}
+
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
+        {label}
+      </span>
+      {children}
+      {hint ? <span className="mt-1 block text-xs text-dim">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...props}
+      className={cx(
+        "w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none transition placeholder:text-dim focus:border-lime/60 focus:ring-2 focus:ring-lime/10",
+        props.className,
+      )}
+    />
+  );
+}
