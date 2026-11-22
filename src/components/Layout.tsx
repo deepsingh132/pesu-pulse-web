@@ -116,3 +116,81 @@ const PAGE_TITLES: Array<[string, string]> = [
   ["/invite", "Invite classmates"],
 ];
 
+function UserAvatar({
+  photo,
+  name,
+  className,
+  frame = "none",
+  frameGlow = false,
+}: {
+  photo: string | null | undefined;
+  name: string;
+  className: string;
+  frame?: ProfileFrameKey;
+  frameGlow?: boolean;
+}) {
+  const [broken, setBroken] = useState(false);
+  const inner =
+    photo && !broken ? (
+      <img
+        src={photo}
+        alt=""
+        onError={() => setBroken(true)}
+        className="size-full rounded-full border border-line object-cover"
+      />
+    ) : (
+      <span className="flex size-full items-center justify-center rounded-full bg-chip font-semibold text-ink">
+        {initials(name)}
+      </span>
+    );
+  if (frame !== "none") {
+    return (
+      <span className={`relative inline-flex shrink-0 ${className}`}>
+        <span className="absolute inset-[21%] overflow-hidden rounded-full">
+          {inner}
+        </span>
+        <ProfileFrame
+          variant={frame}
+          className="absolute inset-0 size-full"
+          glow={frameGlow}
+        />
+      </span>
+    );
+  }
+  if (photo && !broken) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        onError={() => setBroken(true)}
+        className={`shrink-0 rounded-full border border-line object-cover ${className}`}
+      />
+    );
+  }
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full bg-chip font-semibold text-ink ${className}`}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary shadow-[0_0_24px_-6px_var(--color-brand-glow)]">
+        <Activity aria-hidden="true" className="size-5" strokeWidth={2.5} />
+      </span>
+      <span className="leading-tight">
+        <span className="block text-sm font-semibold tracking-tight text-ink">
+          PESU Pulse
+        </span>
+        <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
+          your class, in sync
+        </span>
+      </span>
+    </div>
+  );
+}
+
