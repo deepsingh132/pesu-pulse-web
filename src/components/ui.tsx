@@ -240,3 +240,120 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon?: ReactNode;
+  title: string;
+  body?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      {icon ? (
+        <div className="mb-3 flex size-10 items-center justify-center rounded-xl border border-line bg-elevated text-muted">
+          {icon}
+        </div>
+      ) : null}
+      <p className="text-sm font-medium text-ink">{title}</p>
+      {body ? (
+        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted">{body}</p>
+      ) : null}
+      {action ? <div className="mt-4">{action}</div> : null}
+    </div>
+  );
+}
+
+/** An error with a concrete next step, never just a dead end. */
+export function ErrorState({
+  title,
+  body,
+  onRetry,
+  retryLabel = "Try again",
+}: {
+  title: string;
+  body?: string | null;
+  onRetry?: () => void;
+  retryLabel?: string;
+}) {
+  return (
+    <div role="alert">
+      <EmptyState
+        icon={<TriangleAlert className="size-4" />}
+        title={title}
+        body={
+          body
+            ? `${body} Check your connection, then try again. If it keeps happening, open Settings → Session & privacy.`
+            : "Check your connection, then try again. If it keeps happening, open Settings → Session & privacy."
+        }
+        action={
+          onRetry ? (
+            <Button variant="secondary" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          ) : undefined
+        }
+      />
+    </div>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  wide,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const subtitleId = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open) {
+      if (!dialog.open) {
+        const trigger = document.activeElement;
+        restoreFocusRef.current =
+          trigger instanceof HTMLElement ? trigger : null;
+        dialog.showModal();
+      }
+      document.body.style.overflow = "hidden";
+    } else {
+      if (dialog.open) dialog.close();
+      document.body.style.overflow = "";
+      const trigger = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (trigger?.isConnected) trigger.focus();
+    }
+    return () => {
+      if (!open) document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  // Some callers unmount the dialog as soon as it closes (for example the
+  // attendance drawer clears its subject). Restore focus on unmount too.
+  useEffect(() => {
+    return () => {
+      const trigger = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (trigger?.isConnected) trigger.focus();
+      document.body.style.overflow = "";
+    };
+  }, []);
+
