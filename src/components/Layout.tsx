@@ -579,3 +579,71 @@ export function Layout() {
         </div>
       </main>
 
+      {/* mobile bottom nav */}
+      <nav
+        aria-label="Main"
+        data-tour="mobile-nav"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        <div className="grid grid-cols-8">
+          {MOBILE_NAV.map(({ to, short, icon: Icon }) => {
+            const badge =
+              to === "/chat"
+                ? unread
+                : to === "/clubs"
+                  ? clubUnread
+                  : to === "/" || to === "/notifications"
+                    ? updatesCount
+                    : 0;
+            const mobileActive =
+              location.pathname === to ||
+              (to !== "/" && location.pathname.startsWith(`${to}/`));
+            return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                cx(
+                  "flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-[10px] transition",
+                  isActive ? "text-lime" : "text-dim",
+                )
+              }
+            >
+              <span className="relative">
+                <Icon className="size-5" aria-hidden="true" />
+                {hasNewFeature(to) && !mobileActive && badge === 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-1 -top-0.5 size-1.5 rounded-full bg-sky"
+                  />
+                ) : null}
+                {to === "/chat" && unread > 0 ? (
+                  <span aria-hidden="true" className="absolute -right-2 -top-1 min-w-3 rounded-full bg-lime px-1 text-[8px] font-bold leading-3 text-on-primary">
+                    {unread}
+                  </span>
+                ) : to === "/clubs" && clubUnread > 0 ? (
+                  <span aria-hidden="true" className="absolute -right-2 -top-1 min-w-3 rounded-full bg-amber px-1 text-[8px] font-bold leading-3 text-surface">
+                    {clubUnread}
+                  </span>
+                ) : to === "/" && updatesCount > 0 ? (
+                  <span aria-hidden="true" className="absolute -right-2 -top-1 min-w-3 rounded-full bg-sky px-1 text-[8px] font-bold leading-3 text-surface">
+                    {updatesCount}
+                  </span>
+                ) : null}
+              </span>
+              {short}
+              {badge > 0 ? <span className="sr-only"> {badge} unread</span> : null}
+            </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+      />
+    </div>
+  );
+}
