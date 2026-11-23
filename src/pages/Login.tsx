@@ -127,3 +127,13 @@ export function LoginPage() {
             Enter the demo <ArrowRight className="size-4" />
           </Button>
 
+          <div className="mt-6 space-y-2 border-t border-line/70 pt-4 text-[11px] leading-relaxed text-dim">
+            <p>All names, marks, chats and attendance in this demo are fictional.</p>
+            <p>No network requests leave your browser; data resets on refresh.</p>
+            <p>Unofficial project, not affiliated with PES University.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
