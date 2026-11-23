@@ -98,3 +98,71 @@ export function Sparkline({
   const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   const area = `${padding},${height - padding} ${line} ${width - padding},${height - padding}`;
 
+  const last = values[values.length - 1];
+  const first = values[0];
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      className={className}
+      style={{ width: "100%", height }}
+      role="img"
+      aria-label={`Attendance trend: ${first.toFixed(1)}% at the start, ${last.toFixed(1)}% now, over ${values.length} captured points`}
+    >
+      <polygon points={area} fill={color} opacity={0.09} />
+      <polyline
+        points={line}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle
+        cx={points[points.length - 1][0]}
+        cy={points[points.length - 1][1]}
+        r={2.6}
+        fill={color}
+      />
+    </svg>
+  );
+}
+
+export function MiniBars({
+  values,
+  color = "var(--color-lime)",
+  height = 34,
+  colorFor,
+  label,
+}: {
+  values: number[];
+  color?: string;
+  height?: number;
+  colorFor?: (value: number) => string;
+  label?: string;
+}) {
+  if (!values.length) return null;
+  const max = Math.max(...values, 1);
+  return (
+    <div
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className="flex items-end gap-[3px]"
+      style={{ height }}
+    >
+      {values.map((value, index) => (
+        <span
+          key={index}
+          className="w-full min-w-[2px] rounded-sm"
+          style={{
+            height: `${Math.max(8, (value / max) * 100)}%`,
+            background: colorFor ? colorFor(value) : color,
+            opacity: colorFor ? 0.9 : 0.35 + (index / values.length) * 0.65,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
