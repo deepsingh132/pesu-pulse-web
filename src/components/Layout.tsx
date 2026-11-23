@@ -401,3 +401,103 @@ export function Layout() {
           </span>
         </button>
 
+        <nav
+          aria-label="Main"
+          data-tour="sidebar-nav"
+          className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto pb-2"
+        >
+          {navItems.map(({ to, label, icon: Icon }) => {
+            const badge =
+              to === "/chat"
+                ? unread
+                : to === "/clubs"
+                  ? clubUnread
+                  : to === "/" || to === "/notifications"
+                    ? updatesCount
+                    : 0;
+            return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                cx(
+                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
+                  isActive
+                    ? "bg-nav-active-bg text-nav-active-text shadow-[inset_0_0_0_1px_var(--color-nav-active-ring)]"
+                    : "text-muted hover:bg-hover-subtle hover:text-ink",
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={cx(
+                      "size-[18px]",
+                      isActive
+                        ? "text-nav-active-icon"
+                        : "text-dim group-hover:text-muted",
+                    )}
+                  />
+                  <span className="font-medium">{label}</span>
+                  {hasNewFeature(to) && !isActive && badge === 0 ? (
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto size-1.5 rounded-full bg-sky"
+                    />
+                  ) : null}
+                  {badge > 0 ? (
+                    <span className="sr-only"> {badge} unread</span>
+                  ) : null}
+                  {to === "/chat" && unread > 0 ? (
+                    <span aria-hidden="true" className="ml-auto rounded-full bg-lime px-1.5 text-[10px] font-bold leading-4 text-on-primary">
+                      {unread}
+                    </span>
+                  ) : to === "/clubs" && clubUnread > 0 ? (
+                    <span aria-hidden="true" className="ml-auto rounded-full bg-amber px-1.5 text-[10px] font-bold leading-4 text-surface">
+                      {clubUnread}
+                    </span>
+                  ) : to === "/" && updatesCount > 0 ? (
+                    <span aria-hidden="true" className="ml-auto rounded-full bg-sky px-1.5 text-[10px] font-bold leading-4 text-surface">
+                      {updatesCount}
+                    </span>
+                  ) : isActive ? (
+                    <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-nav-active-icon" />
+                  ) : null}
+                </>
+              )}
+            </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="rounded-xl border border-line bg-elevated/50 p-3">
+          <div className="flex items-center gap-2.5">
+            <UserAvatar
+              photo={user?.photo}
+              name={user?.name ?? user?.email ?? "P"}
+              className="size-9 text-xs"
+              frame={profileFrame}
+              frameGlow={cosmeticsOn && Boolean(user?.is_owner)}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-ink">
+                {user?.name ?? "Student"}
+              </p>
+              <p className="truncate text-[11px] text-dim">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Sign out"
+              onClick={() => void logout()}
+              className="tap-target flex items-center justify-center rounded-md text-dim transition hover:bg-surface hover:text-danger"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <p className="mt-3 px-1 text-[10px] leading-relaxed text-dim">
+          Unofficial project. Not affiliated with PES University.
+        </p>
+      </aside>
+
