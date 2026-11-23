@@ -319,3 +319,49 @@ export function SubjectDrawer({
   );
 }
 
+function Stat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-elevated/40 px-3 py-2.5">
+      <p className="text-[10px] uppercase tracking-wider text-dim">{label}</p>
+      <p
+        className={cx("mt-1 font-mono text-sm font-semibold")}
+        style={tone ? { color: tone } : undefined}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+export function SubjectGrid({ subjects }: { subjects: Subject[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {subjects.map((subject) => (
+        <SubjectRow key={subject.subject_code} subject={subject} />
+      ))}
+    </div>
+  );
+}
+
+export function BunkBadge({ subject }: { subject: Subject }) {
+  const bunk = subject.can_bunk ?? 0;
+  if (bunk > 0)
+    return (
+      <Badge tone="lime">
+        <TrendingDown className="size-3" /> +{bunk} bunk
+      </Badge>
+    );
+  return (
+    <Badge tone="danger">
+      <ArrowRight className="size-3" /> attend {subject.must_attend}
+    </Badge>
+  );
+}
