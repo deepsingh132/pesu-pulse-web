@@ -501,3 +501,81 @@ export function Layout() {
         </p>
       </aside>
 
+      {/* mobile top bar */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-base/85 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
+        <Brand />
+        <div className="flex items-center gap-1.5">
+          <NavLink
+            to="/notifications"
+            aria-label={
+              updatesCount > 0
+                ? `Notifications ${updatesCount} unread`
+                : "Notifications"
+            }
+            className={({ isActive }) =>
+              cx(
+                "tap-target relative flex items-center justify-center rounded-full border border-line",
+                isActive ? "text-lime" : "text-muted",
+              )
+            }
+          >
+            <Bell className="size-4" aria-hidden="true" />
+            {updatesCount > 0 ? (
+              <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-4 rounded-full bg-sky px-1 text-center text-[9px] font-bold leading-4 text-surface">
+                {updatesCount > 99 ? "99+" : updatesCount}
+              </span>
+            ) : null}
+          </NavLink>
+          <Link
+            to="/explore"
+            aria-label="Explore features with Jago"
+            className="sidebar-promo tap-target flex items-center justify-center rounded-full border border-lime/30 bg-lime/10 text-ink transition hover:bg-lime/15"
+          >
+            <Jago className="size-7" />
+          </Link>
+          <button
+            type="button"
+            aria-label="Search"
+            aria-keyshortcuts="Control+K Meta+K /"
+            onClick={() => setPaletteOpen(true)}
+            className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:text-ink"
+          >
+            <Search className="size-4" aria-hidden="true" />
+          </button>
+          <NavLink
+            to="/settings"
+            aria-label="Settings and profile"
+            className="rounded-full focus-visible:outline-offset-4"
+          >
+            <UserAvatar
+              photo={user?.photo}
+              name={user?.name ?? user?.email ?? "P"}
+              className="size-9 text-[11px]"
+              frame={profileFrame}
+              frameGlow={cosmeticsOn && Boolean(user?.is_owner)}
+            />
+          </NavLink>
+        </div>
+      </header>
+
+      <p aria-live="polite" className="sr-only">
+        {pageTitle}
+      </p>
+      <main
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        className={cx("lg:pb-10 lg:pl-64", isChatPage ? "pb-0" : "pb-24")}
+      >
+        <div
+          key={location.pathname}
+          className={cx(
+            "rise mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8",
+            isChatPage ? "pb-2 pt-6 lg:pb-8 lg:pt-8" : "py-6 lg:py-8",
+          )}
+        >
+          <OfflineBanner />
+          <Outlet />
+        </div>
+      </main>
+
