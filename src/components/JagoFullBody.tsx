@@ -113,3 +113,75 @@ export function JagoFullBody({
           <circle cx="69" cy="79" r="5" fill="var(--color-danger)" opacity="0.18" />
           <circle cx="111" cy="79" r="5" fill="var(--color-danger)" opacity="0.18" />
 
+          <g className="jago-body-trunk">
+            <path
+              d="M90 84c-2 18-1 35 4 46 4 9 15 9 18 1 2-6-2-10-7-8-3 1-4 4-2 6"
+              fill="none"
+              stroke="var(--color-ink)"
+              strokeWidth="18"
+              strokeLinecap="round"
+            />
+            <path
+              d="M90 84c-2 18-1 35 4 46 4 9 15 9 18 1 2-6-2-10-7-8-3 1-4 4-2 6"
+              fill="none"
+              stroke="var(--color-lime)"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+          </g>
+
+          <path d="M74 101c-2 7-1 12 3 15" fill="none" stroke="#fff4d0" strokeWidth="4" strokeLinecap="round" />
+          <path d="M106 101c2 7 1 12-3 15" fill="none" stroke="#fff4d0" strokeWidth="4" strokeLinecap="round" />
+
+          {sugarcane ? (
+            <g className="jago-body-cane">
+              <path d="M108 116 146 91" fill="none" stroke="#477d2f" strokeWidth="8" strokeLinecap="round" />
+              <path d="M110 113 146 91" fill="none" stroke="#8fc85c" strokeWidth="4" strokeLinecap="round" />
+              <path d="M124 106 120 98 M134 99 130 91 M142 94 139 86" fill="none" stroke="#477d2f" strokeWidth="2" strokeLinecap="round" />
+              <path d="M142 91c8-9 13-10 16-7-5 1-7 6-10 9" fill="#8fc85c" stroke="#477d2f" strokeWidth="1.5" />
+            </g>
+          ) : null}
+          {animation === "trumpet" ? (
+            <g className="jago-body-sound" fill="none" stroke="var(--color-sky)" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M115 76c8-4 13-9 15-16" />
+              <path d="M120 84c10-3 17-9 20-18" />
+            </g>
+          ) : null}
+        </g>
+
+        {cosmetic === "scholar" ? (
+          <g className="jago-body-cosmetic jago-body-cap">
+            <path
+              d="M57 37 90 17 123 37 90 51Z"
+              fill="#1f2937"
+              stroke="#f5c451"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path d="M67 42 90 29 113 42" fill="none" stroke="#f5c451" strokeWidth="2" />
+            <path d="M118 38 128 49 126 62" fill="none" stroke="#f5c451" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="126" cy="64" r="3.5" fill="#f5c451" />
+          </g>
+        ) : null}
+
+        {cosmetic === "shades" ? (
+          <g className="jago-body-cosmetic jago-body-shades">
+            <rect x="67" y="57" width="22" height="15" rx="7" fill="#0b1106" stroke="#f5c451" strokeWidth="1.5" />
+            <rect x="91" y="57" width="22" height="15" rx="7" fill="#0b1106" stroke="#f5c451" strokeWidth="1.5" />
+            <path d="M89 63 91 63" stroke="#f5c451" strokeWidth="2" />
+            <path d="M67 62 58 59 M113 62 122 59" stroke="#f5c451" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+        ) : null}
+
+        {cosmetic === "scarf" ? (
+          <g className="jago-body-cosmetic jago-body-scarf">
+            <path d="M50 107C67 122 113 122 130 107" fill="none" stroke="#d94b38" strokeWidth="13" strokeLinecap="round" />
+            <path d="M55 111C70 120 110 120 125 111" fill="none" stroke="#f5c451" strokeWidth="3" strokeLinecap="round" />
+            <path d="M113 116 130 151 118 155 103 121Z" fill="#d94b38" stroke="#8f2f23" strokeWidth="1.5" strokeLinejoin="round" />
+            <path d="M118 126 112 129 M122 136 116 139 M126 146 120 149" stroke="#f5c451" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        ) : null}
+      </g>
+    </svg>
+  );
+}
