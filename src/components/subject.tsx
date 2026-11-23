@@ -192,3 +192,130 @@ export function SubjectDrawer({
             </p>
           </div>
 
+          <div className="rounded-xl border border-line bg-elevated/40 p-3.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted">
+              <Check className="size-3.5 text-sky" /> If I attend
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="font-mono text-3xl font-semibold text-ink">
+                {attend}
+              </span>
+              <span className="text-xs text-dim">next classes</span>
+            </div>
+            <input
+              type="range"
+              aria-label="Upcoming classes to attend"
+              min={0}
+              max={Math.max(subject.must_attend + 5, 10)}
+              value={attend}
+              onChange={(event) => setAttend(Number(event.target.value))}
+              className="mt-3 w-full accent-[var(--color-sky)]"
+            />
+            <div className="mt-2 flex gap-1">
+              {[1, 2, 3, 5].map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => setAttend(count)}
+                  className={cx(
+                    "rounded-md border px-2 py-0.5 text-[10px] transition",
+                    attend === count
+                      ? "border-sky/50 bg-sky/10 text-sky"
+                      : "border-line text-dim hover:text-ink",
+                  )}
+                >
+                  {count}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs">
+              Attendance rises to{" "}
+              <span
+                className={attendPct >= target ? "text-lime" : "text-muted"}
+                style={{ fontWeight: 600 }}
+              >
+                {attendPct.toFixed(1)}%
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {subject.remaining_classes != null ? (
+          <div className="flex items-start gap-2 rounded-xl border border-line bg-elevated/40 px-3.5 py-3 text-xs leading-relaxed text-muted">
+            <CalendarX2 className="mt-0.5 size-4 shrink-0 text-dim" />
+            <span>
+              {subject.remaining_classes} classes are left this semester. If you
+              attend all of them you finish at{" "}
+              <span style={{ color: tone, fontWeight: 600 }}>
+                {pct(subject.projected_if_perfect)}
+              </span>
+              {subject.can_recover === false
+                ? " — which is still below target. Talk to your faculty early."
+                : "."}
+            </span>
+          </div>
+        ) : null}
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Last 60 days
+            </h4>
+            {history.data ? (
+              <Badge tone="muted">
+                {history.data.records.filter((r) => r.status === "present").length}{" "}
+                present ·{" "}
+                {history.data.records.filter((r) => r.status === "absent").length}{" "}
+                absent
+              </Badge>
+            ) : null}
+          </div>
+
+          {history.loading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : history.data?.daily?.length ? (
+            <>
+              <MiniBars
+                values={history.data.daily.map((day) => day.percentage)}
+                height={48}
+                colorFor={(value) =>
+                  value >= target ? "var(--color-lime)" : "var(--color-danger)"
+                }
+              />
+              <div className="mt-3 max-h-44 space-y-1 overflow-y-auto pr-1">
+                {history.data.records
+                  .slice()
+                  .reverse()
+                  .slice(0, 12)
+                  .map((record, index) => (
+                    <div
+                      key={`${record.date}-${record.start_time}-${index}`}
+                      className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs odd:bg-elevated/40"
+                    >
+                      <span className="text-muted">
+                        {monthDay(record.date)} · {record.start_time || "—"}
+                      </span>
+                      <span
+                        className={
+                          record.status === "present" ? "text-lime" : "text-danger"
+                        }
+                      >
+                        {record.status === "present" ? "Present" : "Absent"}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            </>
+          ) : (
+            <p className="rounded-lg border border-line bg-elevated/40 px-3 py-3 text-xs leading-relaxed text-dim">
+              PESU's portal exposes subject totals, not individual lecture marks,
+              so there is no per-lecture timeline to show. Every bunk calculation
+              still uses the live totals above.
+            </p>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
