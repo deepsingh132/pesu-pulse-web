@@ -70,3 +70,125 @@ export function SubjectRow({
   );
 }
 
+export function SubjectDrawer({
+  subject,
+  open,
+  onClose,
+}: {
+  subject: Subject | null;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [bunks, setBunks] = useState(0);
+  const [attend, setAttend] = useState(0);
+
+  useEffect(() => {
+    setBunks(0);
+    setAttend(0);
+  }, [subject?.subject_code, open]);
+
+  const history = useApi<SubjectHistory>(
+    open && subject ? `/attendance/${subject.subject_code}/history?days=60` : null,
+  );
+
+  if (!subject) return null;
+
+  const target = subject.target_pct;
+  const remaining = subject.remaining_classes;
+  const maxBunk = Math.max(1, Math.min(30, remaining ?? 10));
+  const bunkPct = (subject.attended / (subject.total + bunks)) * 100;
+  const attendPct = ((subject.attended + attend) / (subject.total + attend)) * 100;
+  const tone = RISK_COLOR[subject.status];
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={subject.subject_name}
+      subtitle={`${subject.subject_code} · target ${target}%`}
+      wide
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-3 gap-2">
+          <Stat label="Attendance" value={pct(subject.percentage)} tone={tone} />
+          <Stat label="Attended" value={`${subject.attended}/${subject.total}`} />
+          <Stat
+            label="Status"
+            value={RISK_LABEL[subject.status]}
+            tone={tone}
+          />
+        </div>
+
+        <div>
+          <ProgressBar
+            value={subject.percentage}
+            target={target}
+            color={tone}
+            className="h-2"
+          />
+          <div className="mt-1.5 flex justify-between text-[11px] text-dim">
+            <span>0%</span>
+            <span>target {target}%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-line bg-elevated/40 p-3.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted">
+              <Minus className="size-3.5 text-lime" /> If I bunk
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="font-mono text-3xl font-semibold text-ink">
+                {bunks}
+              </span>
+              <span className="text-xs text-dim">more classes</span>
+            </div>
+            <input
+              type="range"
+              aria-label="Classes to bunk"
+              min={0}
+              max={maxBunk}
+              value={Math.min(bunks, maxBunk)}
+              onChange={(event) => setBunks(Number(event.target.value))}
+              className="mt-3 w-full accent-[var(--color-lime)]"
+            />
+            <div className="mt-2 flex gap-1">
+              {[1, 2, 3, 5].filter((count) => count <= maxBunk).map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => setBunks(count)}
+                  className={cx(
+                    "rounded-md border px-2 py-0.5 text-[10px] transition",
+                    bunks === count
+                      ? "border-lime/50 bg-lime/10 text-lime"
+                      : "border-line text-dim hover:text-ink",
+                  )}
+                >
+                  {count}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[10px] text-dim">
+              {remaining != null
+                ? `${remaining} scheduled class${remaining === 1 ? "" : "es"} left`
+                : "Future classes are not published yet"}
+            </p>
+            <p className="mt-2 text-xs">
+              Attendance drops to{" "}
+              <span
+                className={bunkPct >= target ? "text-lime" : "text-danger"}
+                style={{ fontWeight: 600 }}
+              >
+                {bunkPct.toFixed(1)}%
+              </span>
+              {bunks > 0 ? (
+                <span className={bunkPct >= target ? " text-lime" : " text-danger"}>
+                  {" "}
+                  · {bunkPct >= target ? "still above target" : "below target"}
+                </span>
+              ) : null}
+            </p>
+          </div>
+
