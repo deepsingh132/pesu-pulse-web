@@ -334,3 +334,133 @@ export function TodayCard({
   );
 }
 
+export function BunkCard({
+  subjects,
+  onSelect,
+  wide,
+}: {
+  subjects: Subject[];
+  onSelect: (subject: Subject) => void;
+  wide?: boolean;
+}) {
+  return (
+    <Card className={wide ? "lg:col-span-3" : "lg:col-span-2"}>
+      <CardHeader
+        title="Bunk budget"
+        subtitle="How many more classes you can miss and still stay on target"
+        icon={<Calculator className="size-4" />}
+        action={
+          <Link
+            to="/attendance"
+            className="inline-flex items-center gap-1 text-xs font-medium text-lime hover:underline"
+          >
+            Details <ArrowUpRight className="size-3.5" />
+          </Link>
+        }
+      />
+      <div className="space-y-2 p-4">
+        {subjects.map((subject) => (
+          <SubjectRow
+            key={subject.subject_code}
+            subject={subject}
+            compact
+            onClick={() => onSelect(subject)}
+          />
+        ))}
+        {!subjects.length ? (
+          <EmptyState
+            icon={<BookOpen className="size-4" />}
+            title="No subjects synced yet"
+            body="Once your PESU account syncs, every subject appears here."
+          />
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+export function AttendanceTableCard({
+  subjects,
+  onSelect,
+}: {
+  subjects: Subject[];
+  onSelect: (subject: Subject) => void;
+}) {
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader
+        title="Subject breakdown"
+        subtitle="Raw counts straight from the portal, plus the resulting bunk budget"
+        icon={<Table2 className="size-4" />}
+      />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[620px] text-sm">
+          <thead>
+            <tr className="border-b border-line/70 text-left text-[10px] uppercase tracking-wider text-dim">
+              <th className="px-5 py-2.5 font-medium">Subject</th>
+              <th className="px-3 py-2.5 font-medium">Attended</th>
+              <th className="px-3 py-2.5 font-medium">Classes</th>
+              <th className="px-3 py-2.5 font-medium">Attendance</th>
+              <th className="px-3 py-2.5 font-medium">Bunk budget</th>
+              <th className="px-5 py-2.5 font-medium">Projection</th>
+            </tr>
+          </thead>
+          <tbody>
+            {subjects.map((subject) => {
+              const tone = RISK_COLOR[subject.status];
+              return (
+                <tr
+                  key={subject.subject_code}
+                  onClick={() => onSelect(subject)}
+                  className="cursor-pointer border-b border-line/40 transition last:border-0 hover:bg-elevated/50"
+                >
+                  <td className="px-5 py-3">
+                    <p className="text-[13px] font-medium text-ink">
+                      {subject.subject_name}
+                    </p>
+                    <p className="text-[11px] text-dim">{subject.subject_code}</p>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-xs text-muted">
+                    {subject.attended}
+                  </td>
+                  <td className="px-3 py-3 font-mono text-xs text-muted">
+                    {subject.total}
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-12 font-mono text-xs font-semibold"
+                        style={{ color: tone }}
+                      >
+                        {pct(subject.percentage)}
+                      </span>
+                      <ProgressBar
+                        value={subject.percentage}
+                        target={subject.target_pct}
+                        color={tone}
+                        className="w-24"
+                      />
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
+                    {subject.can_bunk && subject.can_bunk > 0 ? (
+                      <Badge tone="lime">+{subject.can_bunk} classes</Badge>
+                    ) : (
+                      <Badge tone="danger">attend {subject.must_attend}</Badge>
+                    )}
+                  </td>
+                  <td className="px-5 py-3 text-xs text-muted">
+                    {subject.projected_if_perfect != null
+                      ? `${pct(subject.projected_if_perfect)} if perfect`
+                      : "set semester end"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
