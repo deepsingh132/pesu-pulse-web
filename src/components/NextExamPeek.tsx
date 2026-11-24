@@ -206,3 +206,103 @@ export function NextExamCountdown({ startsAt }: { startsAt: string | null }) {
   );
 }
 
+export function NextExamContent({
+  exam,
+  examCount,
+}: {
+  exam: Exam;
+  examCount?: number;
+}) {
+  const meta = [
+    exam.assessment || "Exam",
+    examWhen(exam.starts_at),
+    exam.room || null,
+    examCount && examCount > 1 ? `${examCount} scheduled` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <>
+      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/30 bg-amber/10 text-amber sm:size-10">
+        <GraduationCap className="size-4.5 sm:size-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-amber">
+            Next exam
+          </span>
+          <NextExamCountdown startsAt={exam.starts_at} />
+        </p>
+        <Link
+          to="/exam"
+          className="mt-0.5 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink hover:text-amber sm:line-clamp-1 sm:text-xl"
+        >
+          {exam.subject_name}
+        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted">
+          <span className="inline-flex min-w-0 items-start gap-1">
+            <CalendarClock className="mt-0.5 size-3 shrink-0 text-amber" />
+            <span className="min-w-0">{meta}</span>
+          </span>
+          <span aria-hidden="true" className="hidden text-dim sm:inline">
+            ·
+          </span>
+          <Link
+            to="/exam"
+            className="inline-flex shrink-0 items-center gap-1 font-medium text-amber hover:text-ink"
+          >
+            Open Exam mode <ArrowRight className="size-3" />
+          </Link>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function PeekSwitch({
+  showExam,
+  onSelect,
+  className,
+}: {
+  showExam: boolean;
+  onSelect: (view: "today" | "exam") => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Today card view"
+      className={cx(
+        "inline-flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-0.5 text-[10px]",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={!showExam}
+        onClick={() => onSelect("today")}
+        className={cx(
+          "rounded-full px-2 py-0.5 font-medium transition",
+          showExam
+            ? "text-muted hover:text-ink"
+            : "bg-lime/10 text-lime",
+        )}
+      >
+        Today
+      </button>
+      <button
+        type="button"
+        aria-pressed={showExam}
+        onClick={() => onSelect("exam")}
+        className={cx(
+          "rounded-full px-2 py-0.5 font-medium transition",
+          showExam
+            ? "bg-amber/10 text-amber"
+            : "text-muted hover:text-ink",
+        )}
+      >
+        Next exam
+      </button>
+    </div>
+  );
+}
