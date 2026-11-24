@@ -652,3 +652,116 @@ export function GradesCard({ results, className }: { results: ResultsPayload | n
   );
 }
 
+export function SeatingCard({ exams, className }: { exams: Exam[]; className?: string }) {
+  return (
+    <Card className={cx("self-start", className)}>
+      <CardHeader
+        title="Upcoming exams"
+        subtitle="Timetable slots, rooms and seating"
+        icon={<MapPin className="size-4" />}
+      />
+      {exams.length ? (
+        <div className="divide-y divide-line/60">
+          {exams.map((exam, index) => (
+            <div key={`${exam.subject_code}-${index}`} className="flex gap-3 px-5 py-3">
+              <div className="flex w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-elevated/50 py-1">
+                <span className="text-[10px] uppercase text-dim">
+                  {exam.starts_at ? shortDate(exam.starts_at).split(" ")[1] : "—"}
+                </span>
+                <span className="font-mono text-base font-semibold text-ink">
+                  {exam.starts_at ? shortDate(exam.starts_at).split(" ")[0] : "—"}
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-ink">
+                  {exam.subject_name}
+                </p>
+                <p className="text-[11px] text-dim">
+                  {exam.assessment}
+                  {exam.terminal ? ` · ${exam.terminal}` : ""}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
+                  <Clock className="size-3" />
+                  {clockTime(exam.starts_at)} — {clockTime(exam.ends_at)}
+                  {exam.room ? ` · ${exam.room}` : ""}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No upcoming exams"
+          body="The ISA timetable appears here once PESU publishes it in announcements."
+        />
+      )}
+    </Card>
+  );
+}
+
+export function CalendarCard({ events, className }: { events: CalendarItem[]; className?: string }) {
+  return (
+    <Card className={className}>
+      <CardHeader
+        title="Calendar"
+        subtitle="Holidays, exams and academic dates"
+        icon={<CalendarDays className="size-4" />}
+      />
+      {events.length ? (
+        <div className="divide-y divide-line/60">
+          {events.slice(0, 6).map((event, index) => (
+            <div key={`${event.name}-${index}`} className="flex gap-3 px-5 py-2.5">
+              <span
+                className={cx(
+                  "mt-1 size-1.5 shrink-0 rounded-full",
+                  event.is_holiday ? "bg-amber" : "bg-sky",
+                )}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] text-ink">{event.name}</p>
+                <p className="text-[11px] text-dim">
+                  {event.start ? monthDay(event.start) : "—"}
+                  {event.end && event.end !== event.start
+                    ? ` – ${monthDay(event.end)}`
+                    : ""}
+                  {event.type ? ` · ${event.type}` : ""}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="Calendar is empty" body="Holidays and exam windows appear here." />
+      )}
+    </Card>
+  );
+}
+
+function GradePill({ grade, small }: { grade: string | null; small?: boolean }) {
+  if (!grade) return <Badge tone="muted">—</Badge>;
+  const tone =
+    grade.startsWith("A")
+      ? "lime"
+      : grade.startsWith("B")
+        ? "sky"
+        : grade.startsWith("C")
+          ? "amber"
+          : "danger";
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center justify-center rounded-md border font-mono font-semibold",
+        small ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs",
+        tone === "lime"
+          ? "border-lime/30 bg-lime/10 text-lime"
+          : tone === "sky"
+            ? "border-sky/30 bg-sky/10 text-sky"
+            : tone === "amber"
+              ? "border-amber/30 bg-amber/10 text-amber"
+              : "border-danger/30 bg-danger/10 text-danger",
+      )}
+    >
+      {grade}
+    </span>
+  );
+}
