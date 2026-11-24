@@ -568,3 +568,87 @@ export function IsaCard({ isa, className }: { isa: IsaGroup[]; className?: strin
   );
 }
 
+export function EsaCard({ results, className }: { results: ResultsPayload | null; className?: string }) {
+  const rows = results?.esa ?? [];
+  return (
+    <Card className={className}>
+      <CardHeader
+        title="ESA results"
+        subtitle="Finalised semester-end grades"
+        icon={<GraduationCap className="size-4" />}
+      />
+      {rows.length ? (
+        <div className="divide-y divide-line/60">
+          {rows.map((row) => (
+            <div
+              key={`${row.subject_code}-${row.semester}`}
+              className="flex items-center justify-between gap-3 px-5 py-2.5"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-[13px] text-ink">
+                  {row.subject_name ?? row.subject_code}
+                </p>
+                <p className="text-[10px] text-dim">Semester {row.semester ?? "—"}</p>
+              </div>
+              <GradePill grade={row.grade} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="No ESA grades yet" body="Published at the end of each semester." />
+      )}
+    </Card>
+  );
+}
+
+export function GradesCard({ results, className }: { results: ResultsPayload | null; className?: string }) {
+  const grades = results?.grades ?? [];
+  const latest = grades[0];
+  return (
+    <Card className={className}>
+      <CardHeader
+        title="Semester grades"
+        subtitle="SGPA, CGPA and subject grades"
+        icon={<GraduationCap className="size-4" />}
+      />
+      {latest ? (
+        <div className="p-5">
+          <div className="mb-4 flex gap-2">
+            <div className="flex-1 rounded-xl border border-line bg-elevated/50 px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-dim">SGPA</p>
+              <p className="font-mono text-lg font-semibold text-lime">
+                {latest.sgpa ?? "—"}
+              </p>
+            </div>
+            <div className="flex-1 rounded-xl border border-line bg-elevated/50 px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-dim">CGPA</p>
+              <p className="font-mono text-lg font-semibold text-ink">
+                {latest.cgpa ?? "—"}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {latest.subjects.map((subject) => (
+              <span
+                key={subject.subject_code}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated/40 px-2 py-1 text-[11px]"
+                title={subject.subject_name}
+              >
+                <span className="max-w-[110px] truncate text-muted">
+                  {subject.subject_code}
+                </span>
+                <GradePill grade={subject.grade} small />
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-dim">
+            Semester {latest.semester} · {latest.subjects.length} subjects
+          </p>
+        </div>
+      ) : (
+        <EmptyState title="No semester grades" body="Grades show up after results are announced." />
+      )}
+    </Card>
+  );
+}
+
