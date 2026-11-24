@@ -69,3 +69,132 @@ function shortDate(value: string): string {
   });
 }
 
+export function StreakCard({ className = "" }: { className?: string }) {
+  const { user } = useAuth();
+  const showRewards =
+    (user?.gamification_enabled ?? true) &&
+    (user?.platform_features.rewards ?? false);
+  const [month, setMonth] = useState(currentMonth);
+  const [data, setData] = useState<StreakPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(Date.now());
+  const [repairDate, setRepairDate] = useState<string | null>(null);
+  const [repairBusy, setRepairBusy] = useState(false);
+  const [freezeBusy, setFreezeBusy] = useState(false);
+  const [repairError, setRepairError] = useState<string | null>(null);
+  const requestId = useRef(0);
+
+  const load = useCallback(async (silent = false) => {
+    const currentRequest = ++requestId.current;
+    if (!silent) setLoading(true);
+    try {
+      const result = await api.get<StreakPayload>("/gamification/streak");
+      if (currentRequest !== requestId.current) return;
+      setData(result);
+      setError(null);
+    } catch (err) {
+      if (currentRequest !== requestId.current) return;
+      if (err instanceof ApiError && err.status === 401) {
+        window.location.assign("/login");
+        return;
+      }
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not load your study streak.",
+      );
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // The API returns the full calendar once; month navigation is local.
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!data?.next_rollover) return;
+    const delay = Date.parse(data.next_rollover) - Date.now();
+    if (!Number.isFinite(delay) || delay <= 0) return;
+    const timer = window.setTimeout(() => void load(true), delay + 1000);
+    return () => window.clearTimeout(timer);
+  }, [data?.next_rollover, load]);
+
+  async function repair() {
+    if (!repairDate || repairBusy) return;
+    setRepairBusy(true);
+    setRepairError(null);
+    try {
+      const result = await api.post<StreakPayload>(
+        "/gamification/streak/repair",
+        { date: repairDate },
+      );
+      setData(result);
+      setRepairDate(null);
+    } catch (err) {
+      setRepairError(
+        err instanceof ApiError ? err.message : "Could not repair that day.",
+      );
+    } finally {
+      setRepairBusy(false);
+    }
+  }
+
+  async function freeze() {
+    if (!repairDate || freezeBusy) return;
+    setFreezeBusy(true);
+    setRepairError(null);
+    try {
+      const result = await api.post<StreakPayload>(
+        "/gamification/streak/freeze",
+        { date: repairDate },
+      );
+      setData(result);
+      setRepairDate(null);
+    } catch (err) {
+      setRepairError(
+        err instanceof ApiError ? err.message : "Could not freeze that day.",
+      );
+    } finally {
+      setFreezeBusy(false);
+    }
+  }
+
+  if (data && !data.enabled) return null;
+
+  if (loading && !data) {
+    return (
+      <Card className={`p-4 ${className}`}>
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="mt-4 h-44 w-full" />
+        <Skeleton className="mt-3 h-16 w-full" />
+      </Card>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Card className={`p-4 ${className}`}>
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Flame className="size-4 text-amber" /> Study streak
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-danger">{error}</p>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+          onClick={() => void load()}
+        >
+          <RotateCcw className="size-3.5" /> Try again
+        </Button>
+      </Card>
+    );
+  }
+
