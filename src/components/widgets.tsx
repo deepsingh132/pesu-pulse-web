@@ -212,3 +212,125 @@ function Metric({
   );
 }
 
+export function TodayCard({
+  today,
+  exams,
+  className,
+}: {
+  today: Today;
+  exams?: Exam[];
+  className?: string;
+}) {
+  const { nextExam, showExam, select, holdHandlers } =
+    useNextExamPeek(exams);
+  const todayBody = today.is_holiday ? (
+    <EmptyState
+      icon={<CalendarDays className="size-4" />}
+      title={today.holiday?.name ?? "No classes"}
+      body={
+        today.holiday?.type === "weekend"
+          ? "Enjoy the weekend."
+          : "Institute holiday — nothing scheduled."
+      }
+    />
+  ) : today.classes.length === 0 ? (
+    <EmptyState
+      icon={<CalendarDays className="size-4" />}
+      title="No classes today"
+      body="Your timetable has nothing scheduled for today."
+    />
+  ) : (
+    <>
+      <div className="flex-1 divide-y divide-line/60">
+        {today.classes.map((entry) => {
+          const meta = CLASS_STATUS[entry.status];
+          return (
+            <div
+              key={`${entry.subject_code}-${entry.start_time}`}
+              className="flex items-center gap-3 px-4 py-2.5"
+            >
+              <span className="w-11 shrink-0 font-mono text-[11px] text-muted">
+                {entry.start_time}
+              </span>
+              <span className={cx("size-1.5 shrink-0 rounded-full", meta.dot)} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-ink">
+                  {entry.subject_name}
+                </p>
+                <p className="text-[11px] text-dim">
+                  {entry.room || "Room TBA"} · till {entry.end_time}
+                </p>
+              </div>
+              <span
+                className={cx(
+                  "flex shrink-0 items-center gap-1 text-[11px] font-medium",
+                  meta.color,
+                )}
+              >
+                <span aria-hidden="true">{meta.symbol}</span>
+                {meta.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="border-t border-line/70 px-4 py-2.5 text-[11px] leading-relaxed text-dim">
+        Times come from your timetable. PESU only publishes subject totals, not
+        individual lecture marks.
+      </div>
+    </>
+  );
+
+  return (
+    <Card className={cx("flex flex-col", className)}>
+      <CardHeader
+        title="Today"
+        subtitle={longDate(today.date)}
+        icon={<CalendarCheck2 className="size-4" />}
+        action={
+          <div className="flex items-center gap-2">
+            {nextExam ? (
+              <PeekSwitch showExam={showExam} onSelect={select} />
+            ) : null}
+            {today.is_holiday ? (
+              <Badge tone="amber">Holiday</Badge>
+            ) : (
+              <Badge tone="muted">{today.classes.length} classes</Badge>
+            )}
+          </div>
+        }
+      />
+      <div className="grid flex-1" {...holdHandlers}>
+        <div
+          className={cx(
+            "col-start-1 row-start-1 flex flex-col transition-[opacity,translate] duration-700 ease-in-out motion-reduce:transition-none",
+            showExam
+              ? "pointer-events-none -translate-y-1 opacity-0 select-none"
+              : "translate-y-0 opacity-100",
+          )}
+          aria-hidden={showExam}
+          inert={showExam}
+        >
+          {todayBody}
+        </div>
+        {nextExam ? (
+          <div
+            className={cx(
+              "col-start-1 row-start-1 transition-[opacity,translate] duration-700 ease-in-out motion-reduce:transition-none",
+              showExam
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none translate-y-1 opacity-0 select-none",
+            )}
+            aria-hidden={!showExam}
+            inert={!showExam}
+          >
+            <div className="flex items-start gap-3 p-4 sm:p-5">
+              <NextExamContent exam={nextExam} examCount={exams?.length} />
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
