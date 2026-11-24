@@ -508,3 +508,127 @@ function AttendanceCheckCard({
   );
 }
 
+export function TodayPanel({
+  brief,
+  exams,
+  onRefresh,
+}: {
+  brief: TodayBrief;
+  exams?: Exam[];
+  onRefresh?: () => void;
+}) {
+  const lead = classLead(brief);
+  const LeadIcon = lead.tone === "lime" ? Clock3 : CalendarDays;
+  const overall = brief.attendance.overall;
+  const counts = brief.counts;
+  const assignments = counts.assignments_today + counts.assignments_overdue;
+  const { nextExam, showExam, select, holdHandlers } =
+    useNextExamPeek(exams);
+
+  return (
+    <div className="space-y-3">
+      {brief.attendance_marked ? (
+        <AttendanceMarkedCard
+          marked={brief.attendance_marked}
+          onDismiss={() => {
+            window.dispatchEvent(new Event("pesu:updates-seen"));
+            onRefresh?.();
+          }}
+        />
+      ) : null}
+
+      <Card className="overflow-hidden">
+        <div
+          className="today-hero relative border-b border-line/70 bg-gradient-to-br from-lime/[0.08] via-transparent to-sky/[0.06] px-4 py-4 sm:px-5 sm:py-5"
+          {...holdHandlers}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="order-2 grid min-w-0 flex-1 sm:order-1">
+              <div
+                className={cx(
+                  "col-start-1 row-start-1 flex min-w-0 items-start gap-3 transition-[opacity,translate] duration-700 ease-in-out motion-reduce:transition-none",
+                  showExam
+                    ? "pointer-events-none -translate-y-1 opacity-0 select-none"
+                    : "translate-y-0 opacity-100",
+                )}
+                aria-hidden={showExam}
+                inert={showExam}
+              >
+                <span className={cx("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface sm:size-10", TONE_TEXT[lead.tone])}>
+                  <LeadIcon className="size-4.5 sm:size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-dim">{lead.eyebrow}</p>
+                  <Link to={lead.href} className="mt-0.5 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-ink hover:text-lime sm:line-clamp-1 sm:text-xl">
+                    {lead.title}
+                  </Link>
+                  <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-muted">
+                    <MapPin className="mt-0.5 size-3 shrink-0" />
+                    <span className="min-w-0">{lead.detail}</span>
+                  </p>
+                </div>
+              </div>
+              {nextExam ? (
+                <div
+                  className={cx(
+                    "col-start-1 row-start-1 flex min-w-0 items-start gap-3 transition-[opacity,translate] duration-700 ease-in-out motion-reduce:transition-none",
+                    showExam
+                      ? "translate-y-0 opacity-100"
+                      : "pointer-events-none translate-y-1 opacity-0 select-none",
+                  )}
+                  aria-hidden={!showExam}
+                  inert={!showExam}
+                >
+                  <NextExamContent exam={nextExam} examCount={exams?.length} />
+                </div>
+              ) : null}
+            </div>
+            <div className="order-1 flex w-full items-center justify-between gap-2 sm:order-2 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end sm:gap-2 sm:text-right">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
+                {longDate(brief.date)}
+              </p>
+              {nextExam ? (
+                <PeekSwitch showExam={showExam} onSelect={select} />
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-[1.1fr_1fr]">
+          <div className="min-w-0">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-dim">Attendance</p>
+                <p className={cx("mt-1 font-mono text-3xl font-semibold leading-none", RISK_TEXT[overall.status])}>
+                  {pct(overall.percentage)}
+                </p>
+              </div>
+              <Link to="/attendance" className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline">
+                Details <ArrowRight className="size-3" />
+              </Link>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{brief.attendance.message}</p>
+            {brief.attendance.risk_subjects.length ? (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {brief.attendance.risk_subjects.map((subject) => (
+                  <Link
+                    key={subject.subject_code}
+                    to="/attendance"
+                    className="rounded-full border border-amber/30 bg-amber/10 px-2 py-0.5 text-[10px] text-amber"
+                  >
+                    {subject.subject_code} · {pct(subject.percentage)}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+            <Stat icon={<ClipboardList className="size-3.5" />} value={assignments} label="assignments due" href="/assignments" tone={assignments ? "amber" : "muted"} />
+            <Stat icon={<Layers className="size-3.5" />} value={counts.flashcards_due} label="cards due" href="/study/review" tone={counts.flashcards_due ? "lime" : "muted"} />
+            <Stat icon={<MessageCircle className="size-3.5" />} value={counts.unread_chat} label="unread messages" href="/chat" tone={counts.unread_chat ? "sky" : "muted"} />
+            <Stat icon={<Bell className="size-3.5" />} value={counts.notices_today} label="notices today" href="/section" tone={counts.notices_today ? "sky" : "muted"} />
+          </div>
+        </div>
+      </Card>
+
