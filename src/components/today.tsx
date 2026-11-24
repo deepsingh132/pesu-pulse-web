@@ -80,3 +80,88 @@ function whenLabel(item: TodayItem): string {
   return `${shortDate(item.when)} · ${clockTime(item.when)}`;
 }
 
+function classLead(brief: TodayBrief): {
+  eyebrow: string;
+  title: string;
+  detail: string;
+  tone: TodayTone;
+  href: string;
+} {
+  if (brief.current_class) {
+    const entry = brief.current_class;
+    return {
+      eyebrow: "In class now",
+      title: entry.subject_name,
+      detail: [entry.room || "Room TBA", `${entry.start_time}–${entry.end_time}`]
+        .filter(Boolean)
+        .join(" · "),
+      tone: "lime",
+      href: "/timetable",
+    };
+  }
+  if (brief.next_class) {
+    const entry = brief.next_class;
+    const minutes = entry.minutes_until;
+    const when =
+      minutes == null
+        ? entry.start_time
+        : minutes <= 0
+          ? "starting now"
+          : `in ${minutes} min`;
+    return {
+      eyebrow: `Next · ${when}`,
+      title: entry.subject_name,
+      detail: [entry.room || "Room TBA", `${entry.start_time}–${entry.end_time}`]
+        .filter(Boolean)
+        .join(" · "),
+      tone: "sky",
+      href: "/timetable",
+    };
+  }
+  if (brief.is_holiday) {
+    return {
+      eyebrow: "Today",
+      title: brief.holiday?.name ?? "No classes",
+      detail: brief.holiday?.type === "weekend" ? "Enjoy the weekend." : "Institute holiday.",
+      tone: "amber",
+      href: "/timetable",
+    };
+  }
+  return {
+    eyebrow: "Today",
+    title: "No more classes",
+    detail: "Your timetable is clear for the rest of the day.",
+    tone: "muted",
+    href: "/timetable",
+  };
+}
+
+function Stat({
+  icon,
+  value,
+  label,
+  href,
+  tone,
+}: {
+  icon: ReactNode;
+  value: number;
+  label: string;
+  href: string;
+  tone: TodayTone;
+}) {
+  return (
+    <Link
+      to={href}
+      className="flex items-center gap-2.5 rounded-xl border border-line/60 bg-elevated/30 px-3 py-2 transition hover:bg-elevated"
+    >
+      <span className={cx("flex size-7 items-center justify-center rounded-lg bg-surface", TONE_TEXT[tone])}>
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold leading-tight text-ink">{value}</span>
+        <span className="block truncate text-[10px] text-dim">{label}</span>
+      </span>
+    </Link>
+  );
+}
+
