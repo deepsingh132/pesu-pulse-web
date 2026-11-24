@@ -112,3 +112,97 @@ function reducedMotionSetting(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+export function useNextExamPeek(exams: Exam[] | undefined) {
+  const visible = useDocumentVisible();
+  const [now, setNow] = useState(() => Date.now());
+  const [phase, setPhase] = useState<"today" | "exam">("today");
+  const [manual, setManual] = useState<"today" | "exam" | null>(null);
+  const [held, setHeld] = useState(false);
+  const [reduced, setReduced] = useState(reducedMotionSetting);
+
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!media) return;
+    const update = () => setReduced(reducedMotionSetting());
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+
+  const nextExam = useMemo(
+    () => nextExamFor(exams, now),
+    [exams, now],
+  );
+  const hasExam = Boolean(nextExam);
+
+  useEffect(() => {
+    if (!hasExam || !visible) return;
+    const timer = window.setInterval(
+      () => setNow(Date.now()),
+      EXAM_SELECT_TICK_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [hasExam, visible]);
+
+  useEffect(() => {
+    if (hasExam) return;
+    setPhase("today");
+    setManual(null);
+  }, [hasExam]);
+
+  useEffect(() => {
+    if (!nextExam || manual || held || reduced || !visible) return;
+    const delay = phase === "today" ? TODAY_PEEK_MS : EXAM_PEEK_MS;
+    const timer = window.setTimeout(() => {
+      setPhase((current) => (current === "today" ? "exam" : "today"));
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [nextExam, phase, manual, held, reduced, visible]);
+
+  const select = useCallback((view: "today" | "exam") => {
+    setManual(view);
+  }, []);
+
+  const holdHandlers = useMemo(
+    () => ({
+      onPointerEnter: () => setHeld(true),
+      onPointerLeave: () => setHeld(false),
+      onFocusCapture: () => setHeld(true),
+      onBlurCapture: (event: React.FocusEvent<HTMLElement>) => {
+        const next = event.relatedTarget as Node | null;
+        if (!next || !event.currentTarget.contains(next)) setHeld(false);
+      },
+    }),
+    [],
+  );
+
+  const showExam = hasExam && (manual ?? phase) === "exam";
+  return { nextExam, showExam, select, holdHandlers, reduced };
+}
+
+export function NextExamCountdown({ startsAt }: { startsAt: string | null }) {
+  const visible = useDocumentVisible();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!visible) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [startsAt, visible]);
+
+  const { caption } = countdownParts(startsAt, now);
+  return (
+    <>
+      <ExamCountdownValue
+        startsAt={startsAt}
+        now={now}
+        className="text-lg font-semibold normal-case leading-none tracking-normal text-amber"
+        secondsClassName="hidden text-xs normal-case tracking-normal text-amber sm:inline"
+      />
+      <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-dim">
+        {caption}
+      </span>
+    </>
+  );
+}
+
