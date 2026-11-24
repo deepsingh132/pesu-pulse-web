@@ -632,3 +632,110 @@ export function TodayPanel({
         </div>
       </Card>
 
+      {brief.updates?.count > 0 ? (
+        <UpdatesCard
+          updates={brief.updates}
+          onDismiss={() => {
+            window.dispatchEvent(new Event("pesu:updates-seen"));
+            onRefresh?.();
+          }}
+          onChanged={onRefresh}
+        />
+      ) : null}
+
+      <AttendanceCheckCard checks={brief.attendance_check ?? []} />
+      <BunkPlanCard
+        plan={brief.bunk_plan ?? []}
+        headline={brief.bunk_headline ?? null}
+      />
+
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card className={brief.pulse.length === 0 ? "lg:col-span-2" : undefined}>
+          <div className="flex items-center justify-between border-b border-line/70 px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-ink">Today’s timeline</p>
+              <p className="text-[11px] text-dim">Classes, deadlines and exams</p>
+            </div>
+            <Link to="/timetable" className="text-[11px] text-lime hover:underline">
+              Timetable
+            </Link>
+          </div>
+          {brief.agenda.length === 0 ? (
+            <div className="flex items-center gap-2 px-4 py-6 text-xs text-muted">
+              <CheckCircle2 className="size-4 text-lime" />
+              Nothing scheduled. Enjoy the breathing room.
+            </div>
+          ) : (
+            <div className="divide-y divide-line/60">
+              {brief.agenda.map((item) => {
+                const Icon = iconFor(item.kind, item.tone);
+                return (
+                  <Link
+                    key={`${item.kind}-${item.title}-${item.when}`}
+                    to={item.href}
+                    className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50"
+                  >
+                    <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip", TONE_TEXT[item.tone])}>
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-ink">{item.title}</span>
+                      <span className="block truncate text-[11px] text-dim">{item.subtitle}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[10px] text-dim">{whenLabel(item)}</span>
+                      <span className={cx("block text-[9px] uppercase tracking-wide", TONE_TEXT[item.tone])}>
+                        {item.kind}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        {brief.pulse.length > 0 ? (
+          <Card>
+            <div className="flex items-center justify-between border-b border-line/70 px-4 py-3">
+              <div>
+                <p className="text-sm font-semibold text-ink">Also waiting</p>
+              <p className="text-[11px] text-dim">Cards, notices and messages</p>
+            </div>
+            {brief.nothing_urgent ? <Badge tone="lime">All clear</Badge> : <Badge tone="amber">Action</Badge>}
+          </div>
+          {brief.pulse.length === 0 ? (
+            <div className="flex items-center gap-2 px-4 py-6 text-xs text-muted">
+              <Sparkles className="size-4 text-lime" />
+              Nothing urgent. You are ahead of the day.
+            </div>
+          ) : (
+            <div className="divide-y divide-line/60">
+              {brief.pulse.map((item) => {
+                const Icon = iconFor(item.kind, item.tone);
+                return (
+                  <Link
+                    key={`${item.kind}-${item.title}`}
+                    to={item.href}
+                    className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50"
+                  >
+                    <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip", TONE_TEXT[item.tone])}>
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-ink">{item.title}</span>
+                      <span className="block truncate text-[11px] text-dim">{item.subtitle}</span>
+                    </span>
+                    <ArrowRight className="size-3.5 shrink-0 text-dim" />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          </Card>
+        ) : null}
+      </div>
+    </div>
+  );
+}
