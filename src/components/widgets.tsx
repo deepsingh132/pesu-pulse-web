@@ -464,3 +464,107 @@ export function AttendanceTableCard({
   );
 }
 
+export function AlertsCard({ alerts }: { alerts: Alert[] }) {
+  if (!alerts.length) return null;
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader
+        title="Recent alerts"
+        subtitle="Sent to your inbox as soon as they were detected"
+        icon={<BellRing className="size-4" />}
+      />
+      <div className="divide-y divide-line/60">
+        {alerts.slice(0, 4).map((alert, index) => (
+          <div key={index} className="flex items-start gap-3 px-5 py-3">
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-chip text-muted">
+              {alert.kind === "absence" ? (
+                <XCircle className="size-4 text-danger" />
+              ) : alert.kind === "present" ? (
+                <CheckCircle2 className="size-4 text-lime" />
+              ) : alert.kind === "marks" ? (
+                <ClipboardList className="size-4 text-sky" />
+              ) : alert.kind === "threshold" ? (
+                <AlertTriangle className="size-4 text-amber" />
+              ) : (
+                <BellRing className="size-4 text-amber" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs leading-relaxed text-ink">{alert.message}</p>
+              <p className="mt-0.5 text-[10px] text-dim">
+                {relativeTime(alert.created_at)}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+export function IsaCard({ isa, className }: { isa: IsaGroup[]; className?: string }) {
+  const [active, setActive] = useState(0);
+  if (!isa.length) {
+    return (
+      <Card className={className}>
+        <CardHeader title="ISA marks" icon={<BookOpen className="size-4" />} />
+        <EmptyState title="No ISA marks yet" body="They appear after the first internal assessment." />
+      </Card>
+    );
+  }
+  const group = isa[Math.min(active, isa.length - 1)];
+
+  return (
+    <Card className={className}>
+      <CardHeader
+        title="ISA marks"
+        icon={<BookOpen className="size-4" />}
+        action={
+          <div className="flex gap-1">
+            {isa.map((item, index) => (
+              <button
+                key={item.assessment}
+                type="button"
+                onClick={() => setActive(index)}
+                className={cx(
+                  "rounded-md px-2 py-1 text-[11px] transition",
+                  index === active
+                    ? "bg-lime text-on-primary font-semibold"
+                    : "text-muted hover:bg-hover",
+                )}
+              >
+                {item.assessment}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      <div className="divide-y divide-line/60">
+        {group.subjects.map((subject) => {
+          const marks = Number(subject.marks);
+          const max = subject.max_marks ?? 0;
+          const ratio = max ? (marks / max) * 100 : 0;
+          return (
+            <div key={subject.subject_code} className="px-5 py-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 truncate text-[13px] text-ink">
+                  {subject.subject_name}
+                </p>
+                <span className="shrink-0 font-mono text-xs text-muted">
+                  {subject.marks ?? "—"}
+                  <span className="text-dim">/{max || "—"}</span>
+                </span>
+              </div>
+              <ProgressBar
+                className="mt-1.5"
+                value={Number.isFinite(ratio) ? ratio : 0}
+                color={ratio >= 40 ? "var(--color-lime)" : "var(--color-danger)"}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
