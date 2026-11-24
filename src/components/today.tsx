@@ -271,3 +271,133 @@ function AttendanceMarkedCard({
   );
 }
 
+function UpdatesCard({
+  updates,
+  onDismiss,
+  onChanged,
+}: {
+  updates: UpdatesPayload;
+  onDismiss: () => void;
+  onChanged?: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState<Set<string>>(new Set());
+  const items = updates.items.filter((item) => !removed.has(item.id));
+
+  async function dismiss() {
+    setBusy(true);
+    try {
+      await api.post("/updates/seen");
+      onDismiss();
+    } catch {
+      toast.push("Could not clear updates", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(item: UpdateItem) {
+    if (deleting.has(item.id)) return;
+    setRemoved((current) => new Set(current).add(item.id));
+    setDeleting((current) => new Set(current).add(item.id));
+    try {
+      await api.del(`/updates/items/${encodeURIComponent(item.id)}`);
+      window.dispatchEvent(new Event("pesu:updates-seen"));
+      toast.push("Notification deleted", "success");
+      onChanged?.();
+    } catch {
+      setRemoved((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
+      toast.push("Could not delete notification", "error");
+    } finally {
+      setDeleting((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  }
+
+  if (!items.length) return null;
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="text-sm font-semibold text-ink">Since your last visit</p>
+          <Badge tone="sky">{items.length}</Badge>
+        </div>
+        <div className="flex items-center gap-2">
+          {updates.since ? (
+            <span className="hidden text-[10px] text-dim sm:inline">
+              since {relativeTime(updates.since)}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void dismiss()}
+            disabled={busy}
+            className="rounded-lg border border-line bg-surface px-2 py-1 text-[10px] text-muted transition hover:text-ink disabled:opacity-50"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+      <div className="max-h-64 divide-y divide-line/60 overflow-y-auto">
+        {items.map((item) => {
+          const Icon = iconFor(item.kind, item.tone);
+          return (
+            <SwipeToDelete
+              key={item.id}
+              onDelete={() => void remove(item)}
+            >
+              <div className="flex items-stretch transition hover:bg-elevated/50">
+                <Link
+                  to={item.href}
+                  className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 pr-2"
+                >
+                  <span
+                    className={cx(
+                      "flex size-8 shrink-0 items-center justify-center rounded-lg bg-chip",
+                      TONE_TEXT[item.tone],
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium text-ink">
+                      {item.title}
+                    </span>
+                    <span className="block truncate text-[11px] text-dim">
+                      {item.subtitle}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[9px] text-dim">
+                    {item.when ? relativeTime(item.when) : ""}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  aria-label={`Delete notification: ${item.title}`}
+                  title="Delete notification"
+                  onClick={() => void remove(item)}
+                  disabled={deleting.has(item.id)}
+                  className="tap-target my-1 mr-1 flex shrink-0 items-center justify-center rounded-lg px-2 text-dim transition hover:bg-danger/10 hover:text-danger focus-visible:text-danger disabled:opacity-40"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </SwipeToDelete>
+          );
+        })}
+      </div>
+      <p className="border-t border-line/60 px-4 py-2 text-[9px] leading-relaxed text-dim">
+        General items are kept for 7 days; assignment alerts stay until 7 days
+        after their deadline. Swipe left or use the trash icon to clear one now.
+      </p>
+    </Card>
