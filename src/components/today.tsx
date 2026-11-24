@@ -401,3 +401,110 @@ function UpdatesCard({
         after their deadline. Swipe left or use the trash icon to clear one now.
       </p>
     </Card>
+  );
+}
+
+function BunkPlanCard({
+  plan,
+  headline,
+}: {
+  plan: TodayBrief["bunk_plan"];
+  headline: string | null;
+}) {
+  if (!plan.length) return null;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-ink">Today’s bunk plan</p>
+          <p className="text-[11px] text-dim">
+            What today’s remaining classes do to your target
+          </p>
+        </div>
+        <Link to="/attendance" className="text-[11px] text-lime hover:underline">
+          Simulate
+        </Link>
+      </div>
+      {headline ? (
+        <p className="border-b border-line/50 bg-elevated/30 px-4 py-2.5 text-xs leading-relaxed text-muted">
+          {headline}
+        </p>
+      ) : null}
+      <div className="divide-y divide-line/60">
+        {plan.map((item) => (
+          <div
+            key={`${item.subject_code}-${item.start_time}`}
+            className="flex items-center gap-3 px-4 py-2.5"
+          >
+            <span className="w-11 shrink-0 font-mono text-[10px] text-dim">
+              {item.start_time}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-ink">
+                {item.subject_name}
+              </p>
+              <p className="truncate text-[10px] text-dim">
+                {item.room || "Room TBA"} · miss →{" "}
+                <span
+                  className={
+                    item.safe_to_miss ? "text-lime" : "text-danger"
+                  }
+                >
+                  {item.projected_if_missed.toFixed(1)}%
+                </span>
+              </p>
+            </div>
+            <Badge tone={item.safe_to_miss ? "lime" : "danger"}>
+              {item.safe_to_miss ? "can miss" : "must attend"}
+            </Badge>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function AttendanceCheckCard({
+  checks,
+}: {
+  checks: TodayBrief["attendance_check"];
+}) {
+  if (!checks.length) return null;
+  return (
+    <Card className="attendance-check-card border-amber/30 bg-amber/[0.05]">
+      <div className="flex items-start gap-3 px-4 py-3.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/30 bg-amber/10 text-amber">
+          <AlertTriangle className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">
+            Check today’s attendance
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {checks.length} finished class{checks.length === 1 ? "" : "es"} still
+            need a portal mark.
+          </p>
+          <div className="mt-2 space-y-1">
+            {checks.map((check) => (
+              <Link
+                key={`${check.subject_code}-${check.start_time}`}
+                to={check.href}
+                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface/60 px-2.5 py-1.5 text-[11px] transition hover:bg-elevated"
+              >
+                <span className="min-w-0 truncate text-ink">
+                  {check.title}
+                  <span className="text-dim">
+                    {" "}
+                    · ended {check.minutes_since_end} min ago
+                  </span>
+                </span>
+                <span className="shrink-0 text-lime">Check</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
