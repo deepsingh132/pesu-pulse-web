@@ -165,3 +165,109 @@ function Stat({
   );
 }
 
+function AttendanceMarkedCard({
+  marked,
+  onDismiss,
+}: {
+  marked: AttendanceMarked;
+  onDismiss: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const present = marked.status === "present";
+
+  useEffect(() => {
+    const markedAt = marked.marked_at
+      ? new Date(marked.marked_at).getTime()
+      : Date.now();
+    const remaining = markedAt + 24 * 60 * 60_000 - Date.now();
+    if (remaining <= 0) {
+      setVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setVisible(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [marked.lecture_id, marked.marked_at]);
+
+  async function dismiss() {
+    setBusy(true);
+    try {
+      await api.post(`/attendance/marked/${marked.lecture_id}/dismiss`);
+      setVisible(false);
+      onDismiss();
+    } catch {
+      toast.push("Could not dismiss this update", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!visible) return null;
+
+  return (
+    <Card
+      className={
+        present
+          ? "sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-30 border-success-border-strong bg-present-surface shadow-[0_16px_36px_-22px_rgba(0,0,0,0.95)] lg:top-2"
+          : "sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-30 border-warning-border-strong bg-absent-surface shadow-[0_16px_36px_-22px_rgba(0,0,0,0.95)] lg:top-2"
+      }
+    >
+      <div className="flex flex-wrap items-start gap-3 px-4 py-3.5">
+        <span
+          className={
+            present
+              ? "flex size-9 shrink-0 items-center justify-center rounded-xl border border-lime/30 bg-lime/15 text-lime shadow-[0_0_20px_-8px_var(--color-brand-glow)]"
+              : "flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/30 bg-amber/15 text-amber"
+          }
+        >
+          {present ? (
+            <CheckCircle2 className="size-5" />
+          ) : (
+            <AlertTriangle className="size-5" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">
+            {present ? "Marked present" : "Marked absent"}
+          </p>
+          <p className="mt-0.5 text-xs text-muted">
+            {marked.subject_name}
+            {marked.start_time
+              ? ` · ${marked.start_time}${marked.end_time ? `–${marked.end_time}` : ""}`
+              : ""}
+            {marked.room ? ` · ${marked.room}` : ""}
+          </p>
+          <p className="mt-1 text-[10px] text-dim">
+            {marked.marked_at
+              ? `Detected ${relativeTime(marked.marked_at)} · `
+              : ""}
+            auto-hides after 24 hours.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            to={marked.href}
+            className={
+              present
+                ? "rounded-lg border border-lime/30 bg-lime/10 px-2.5 py-1.5 text-[11px] font-medium text-lime transition hover:bg-lime/20"
+                : "rounded-lg border border-amber/30 bg-amber/10 px-2.5 py-1.5 text-[11px] font-medium text-amber transition hover:bg-amber/20"
+            }
+          >
+            View
+          </Link>
+          <button
+            type="button"
+            onClick={() => void dismiss()}
+            disabled={busy}
+            aria-label="Dismiss attendance update"
+            className="rounded-lg border border-line bg-surface p-1.5 text-muted transition hover:text-ink disabled:opacity-50"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
