@@ -288,3 +288,129 @@ export function StreakCard({ className = "" }: { className?: string }) {
         ) : null}
       </div>
 
+      <div className="mt-2 grid grid-cols-7 gap-y-1 text-center">
+        {"SMTWTFS".split("").map((day, index) => (
+          <span key={`${day}-${index}`} className="text-[9px] font-medium text-dim">
+            {day}
+          </span>
+        ))}
+        {Array.from({ length: firstWeekday }).map((_, index) => (
+          <span key={`blank-${index}`} />
+        ))}
+        {Array.from({ length: daysInMonth }).map((_, index) => {
+          const dayNumberInMonth = index + 1;
+          const day = `${month}-${String(dayNumberInMonth).padStart(2, "0")}`;
+          const row = byDate.get(day);
+          const active = Boolean(row?.has_activity);
+          const repaired = Boolean(row?.repaired);
+          const frozen = Boolean(row?.frozen);
+          const today = day === data.today;
+          const missed =
+            day >= data.joined &&
+            day < data.today &&
+            !active &&
+            !repaired &&
+            !frozen;
+          const canRepair = missed && data.repairs.available > 0;
+          const canFreeze = missed && data.freezes.available > 0;
+          const title = active
+            ? frozen
+              ? "Streak frozen"
+              : `${row?.reviews ?? 0} review${row?.reviews === 1 ? "" : "s"}${
+                  repaired ? " · repaired" : ""
+                }`
+            : missed
+              ? canRepair || canFreeze
+                ? "Missed day. Repair it or use a streak freeze."
+                : "Missed day. No repairs or freezes available."
+              : today
+                ? "Today"
+                : "";
+          return (
+            <Tooltip
+              key={day}
+              label={title}
+              side="top"
+              className="flex justify-center"
+            >
+              <button
+                type="button"
+                disabled={!canRepair && !canFreeze}
+                aria-label={title}
+                onClick={() => {
+                  setRepairDate(day);
+                  setRepairError(null);
+                }}
+                className="streak-day relative grid size-10 place-items-center rounded-full p-0 transition"
+              >
+                <span
+                  className={`relative grid size-7 place-items-center rounded-full text-[10px] ${
+                    active
+                      ? frozen
+                        ? "bg-sky/15 font-semibold text-sky ring-1 ring-sky/40"
+                        : "bg-day-active-bg font-semibold text-lime ring-1 ring-day-active-ring"
+                      : today
+                        ? "border border-amber/70 text-amber ring-1 ring-amber/70"
+                        : missed
+                          ? "border border-dashed border-danger/50 text-dim"
+                          : "text-dim"
+                  }`}
+                >
+                  <span className="relative z-10 leading-none">
+                    {dayNumberInMonth}
+                  </span>
+                  {active ? (
+                    frozen ? (
+                      <Snowflake className="absolute bottom-0.5 left-1/2 size-2 -translate-x-1/2 text-sky" />
+                    ) : repaired ? (
+                      <Heart className="absolute bottom-0.5 left-1/2 size-2 -translate-x-1/2 fill-lime text-lime" />
+                    ) : (
+                      <Check className="absolute bottom-0.5 left-1/2 size-2 -translate-x-1/2 text-lime" />
+                    )
+                  ) : missed ? (
+                    <X className="absolute bottom-0.5 left-1/2 size-2 -translate-x-1/2 text-danger/70" />
+                  ) : null}
+                </span>
+              </button>
+            </Tooltip>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Tooltip
+          label="Consecutive active days with at least one flashcard review, including repaired and frozen days."
+          side="top"
+          className="flex w-full"
+        >
+          <div className="w-full rounded-xl border border-line/70 bg-elevated/35 px-3 py-2.5">
+          <p className="flex items-center gap-1 text-[9px] uppercase tracking-[0.14em] text-dim">
+            <Flame className="size-3 text-amber" /> Current
+          </p>
+          <p className="mt-1 text-xl font-semibold leading-none text-amber">
+            {data.study.current}{" "}
+            <span className="text-[10px] font-normal text-dim">
+              {data.study.current === 1 ? "day" : "days"}
+            </span>
+          </p>
+          </div>
+        </Tooltip>
+        <Tooltip
+          label="Your longest study streak."
+          side="top"
+          className="flex w-full"
+        >
+          <div className="w-full rounded-xl border border-line/70 bg-elevated/35 px-3 py-2.5">
+          <p className="flex items-center gap-1 text-[9px] uppercase tracking-[0.14em] text-dim">
+            <Trophy className="size-3 text-sky" /> Best
+          </p>
+          <p className="mt-1 text-xl font-semibold leading-none text-sky">
+            {data.study.best}{" "}
+            <span className="text-[10px] font-normal text-dim">
+              {data.study.best === 1 ? "day" : "days"}
+            </span>
+          </p>
+          </div>
+        </Tooltip>
+      </div>
+
