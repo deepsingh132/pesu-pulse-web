@@ -517,3 +517,129 @@ export function DashboardPage() {
         <Card>
           <CardHeader
             title="Flashcards"
+            subtitle="Private decks built from your course materials"
+            icon={<BookOpen className="size-4" />}
+            action={
+              <Link to="/study" className="text-[11px] text-lime hover:underline">
+                Open study
+              </Link>
+            }
+          />
+          <div className="flex flex-wrap items-center gap-4 px-5 py-4">
+            <div>
+              <p className="text-lg font-semibold leading-tight text-lime">
+                {cardSummary.data.due}
+              </p>
+              <p className="text-[10px] text-dim">due now</p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold leading-tight text-amber">
+                {cardSummary.data.drafts}
+              </p>
+              <p className="text-[10px] text-dim">drafts</p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold leading-tight text-muted">
+                {cardSummary.data.decks}
+              </p>
+              <p className="text-[10px] text-dim">decks</p>
+            </div>
+            {cardSummary.data.due > 0 ? (
+              <Link to="/study/review" className="ml-auto">
+                <Button size="sm">Study due</Button>
+              </Link>
+            ) : (
+              <Link to="/study" className="ml-auto">
+                <Button size="sm" variant="secondary">
+                  Review decks
+                </Button>
+              </Link>
+            )}
+          </div>
+        </Card>
+      ),
+    });
+  }
+  if (hasAlerts) {
+    widgetNodes.push({
+      key: "alerts",
+      span: "lg:col-span-3",
+      node: <AlertsCard alerts={data.alerts} />,
+    });
+  }
+  if (showProgressCards && progress.data) {
+    widgetNodes.push({
+      key: "level",
+      span: "",
+      node: <LevelCard data={progress.data} />,
+    });
+    widgetNodes.push({
+      key: "daily_goal",
+      span: "",
+      node: <DailyGoalCard data={progress.data} />,
+    });
+    widgetNodes.push({
+      key: "weekly_goal",
+      span: "",
+      node: <WeeklyGoalCard data={progress.data} />,
+    });
+  }
+
+  const widgetMap = new Map(widgetNodes.map((widget) => [widget.key, widget]));
+  const visibleKeys = currentOrder.filter((key) => widgetMap.has(key));
+
+  function baseSpan(span: string): number {
+    if (span.includes("lg:col-span-3")) return 3;
+    if (span.includes("lg:col-span-2")) return 2;
+    return 1;
+  }
+
+  function spanClass(span: number): string {
+    if (span >= 3) return "lg:col-span-3";
+    if (span === 2) return "lg:col-span-2";
+    return "";
+  }
+
+  // Pack widgets into complete 3-column rows. If removing the phase-2 goal
+  // cards leaves a trailing single-column card (or pair), expand the last
+  // card in that row so no awkward empty columns are left behind.
+  const widgetsWithSpans = (() => {
+    type Item = {
+      key: WidgetKey;
+      widget: (typeof widgetNodes)[number];
+      span: number;
+      extra: string;
+    };
+    const laidOut: Item[] = [];
+    let row: Item[] = [];
+    let used = 0;
+    const flush = () => {
+      if (!row.length) return;
+      if (used < 3) {
+        row[row.length - 1].span += 3 - used;
+      }
+      laidOut.push(...row);
+      row = [];
+      used = 0;
+    };
+    for (const key of visibleKeys) {
+      const widget = widgetMap.get(key);
+      if (!widget) continue;
+      const base = baseSpan(widget.span);
+      const extra = widget.span.replace(/\blg:col-span-\d+\b/g, "").trim();
+      if (base >= 3) {
+        flush();
+        row.push({ key, widget, span: 3, extra });
+        used = 3;
+        flush();
+      } else {
+        if (used + base > 3) flush();
+        row.push({ key, widget, span: base, extra });
+        used += base;
+        if (used >= 3) flush();
+      }
+    }
+    flush();
+    return laidOut;
+  })();
+
