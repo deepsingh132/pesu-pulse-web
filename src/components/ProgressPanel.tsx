@@ -311,3 +311,49 @@ function XpRulesCard({ data }: { data: GamificationProgress }) {
   );
 }
 
+export function ProgressPanel({ detailed = false }: { detailed?: boolean }) {
+  const { data, loading, error, refetch } = useApi<GamificationProgress>(
+    "/gamification/progress",
+    { pollMs: 60_000 },
+  );
+
+  if (data && !data.enabled) return null;
+
+  if (loading && !data) {
+    return (
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Card className="p-4">
+        <p className="text-sm font-semibold text-ink">Progress</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-danger">{error}</p>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+          onClick={() => void refetch()}
+        >
+          <RotateCcw className="size-3.5" /> Try again
+        </Button>
+      </Card>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <LevelCard data={data} />
+      <DailyGoalCard data={data} />
+      <WeeklyGoalCard data={data} />
+      {detailed ? <XpRulesCard data={data} /> : null}
+    </div>
+  );
+}
