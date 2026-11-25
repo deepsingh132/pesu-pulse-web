@@ -414,3 +414,105 @@ export function StreakCard({ className = "" }: { className?: string }) {
         </Tooltip>
       </div>
 
+      <Tooltip
+        label={REPAIR_TIP}
+        side="bottom"
+        className="mt-3 flex w-full"
+        focusable
+      >
+        <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-line/60 bg-elevated/40 px-3 py-2.5">
+          <div className="flex items-center gap-1.5">
+            <Heart className="size-4 fill-danger text-danger" />
+            <span className="text-sm font-semibold text-ink">
+              {data.repairs.available}
+            </span>
+          </div>
+          {data.repairs.available >= data.repairs.max ? (
+            <span className="text-[10px] font-semibold text-danger">Max</span>
+          ) : (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[10px] text-dim">
+                {data.repairs.progress}/{data.repairs.per_streak} to next
+              </span>
+              <span className="h-1 w-[50px] overflow-hidden rounded-full bg-chart-track">
+                <span
+                  className="block h-full rounded-full bg-danger transition-[width]"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      (data.repairs.progress / data.repairs.per_streak) * 100,
+                    )}%`,
+                  }}
+                />
+              </span>
+            </div>
+          )}
+        </div>
+      </Tooltip>
+
+      <Tooltip
+        label={FREEZE_TIP}
+        side="bottom"
+        className="mt-2 flex w-full"
+        focusable
+      >
+        <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-sky/25 bg-sky/[0.06] px-3 py-2.5">
+          <div className="flex items-center gap-1.5">
+            <Snowflake className="size-4 text-sky" />
+            <span className="text-sm font-semibold text-ink">
+              {data.freezes.available}
+            </span>
+            <span className="text-[10px] text-dim">
+              / {data.freezes.max} freeze
+              {data.freezes.max === 1 ? "" : "s"}
+            </span>
+          </div>
+          <span className="text-[10px] text-dim">
+            {data.freezes.used} used · weekly chest
+          </span>
+        </div>
+      </Tooltip>
+
+      {repairDate ? (
+        <div className="mt-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2.5">
+          <p className="text-[10px] leading-relaxed text-danger">
+            Protect {shortDate(repairDate)} with a repair or a freeze token?
+          </p>
+          {repairError ? (
+            <p className="mt-1 text-[10px] text-danger">{repairError}</p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {data.repairs.available > 0 ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void repair()}
+                loading={repairBusy}
+                disabled={repairBusy || freezeBusy}
+              >
+                <Heart className="size-3 fill-danger text-danger" /> Repair
+              </Button>
+            ) : null}
+            {data.freezes.available > 0 ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void freeze()}
+                loading={freezeBusy}
+                disabled={repairBusy || freezeBusy}
+              >
+                <Snowflake className="size-3 text-sky" /> Use freeze
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setRepairDate(null)}
+              disabled={repairBusy || freezeBusy}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
