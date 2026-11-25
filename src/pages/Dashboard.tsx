@@ -199,3 +199,89 @@ function SortableWidget({
   );
 }
 
+export function DashboardPage() {
+  const { user, refresh: refreshUser } = useAuth();
+  const toast = useToast();
+  const [selected, setSelected] = useState<Subject | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [editingLayout, setEditingLayout] = useState(false);
+  const [layoutOrder, setLayoutOrder] = useState<WidgetKey[] | null>(null);
+  const [mobileCards, setMobileCards] =
+    useState<MobileStudyCards>(() => getMobileStudyCards());
+  const [mobileCardsOpen, setMobileCardsOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 160, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const { data, error, loading, refetch, setData } = useApi<Dashboard>(
+    "/dashboard",
+    { pollMs: 60_000 },
+  );
+
+  const showResults =
+    Boolean(data?.settings.features.isa_marks) ||
+    Boolean(data?.settings.features.esa_results) ||
+    Boolean(data?.settings.features.semester_grades);
+  const results = useApi<ResultsPayload>(showResults ? "/results" : null);
+  const assignmentFeed = useApi<{ assignments: AssignmentItem[] }>("/assignments");
+  const cardSummary = useApi<FlashcardSummary>("/flashcards/summary");
+  const todayBrief = useApi<TodayBrief>("/today", { pollMs: 60_000 });
+  const progress = useApi<GamificationProgress>("/gamification/progress", {
+    pollMs: 60_000,
+  });
+
+  async function syncNow() {
+    setSyncing(true);
+    try {
+      const result = await api.post<SyncResult>("/pesu/sync");
+      toast.push(
+        `Synced ${result.subjects} subjects · ${result.lectures} lecture records`,
+        "success",
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) toast.push(err.message, "info");
+      else toast.push(err instanceof ApiError ? err.message : "Sync failed", "error");
+    } finally {
+      setSyncing(false);
+      await refetch(true);
+      await refreshUser();
+    }
+  }
+
+  const name = (data?.profile.name ?? user?.name ?? "there").split(" ")[0];
+  const features = data?.settings.features;
+
+  if (loading && !data) return <DashboardSkeleton />;
+
+  if (error && !data) {
+    return (
+      <Card className="p-6">
+        <EmptyState
+          title="Could not load your dashboard"
+          body={error}
+          action={<Button onClick={() => void refetch()}>Try again</Button>}
+        />
+      </Card>
+    );
+  }
+
+  if (!data) return null;
+
+  const hasAttendance = data.overall.total > 0;
+  const hasSubjects = data.subjects.length > 0;
+  const hasSeating = data.exams.length > 0;
+  const hasCalendar = data.calendar.length > 0;
+  const hasIsa = (results.data?.isa?.length ?? 0) > 0;
+  const hasEsa = (results.data?.esa?.length ?? 0) > 0;
+  const hasGrades = (results.data?.grades?.length ?? 0) > 0;
+  const hasAssignments = (assignmentFeed.data?.assignments?.length ?? 0) > 0;
+  const hasDecks = (cardSummary.data?.decks ?? 0) > 0;
+  const hasAlerts = (data.alerts?.length ?? 0) > 0;
+
