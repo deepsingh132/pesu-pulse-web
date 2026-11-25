@@ -516,3 +516,88 @@ export function StreakCard({ className = "" }: { className?: string }) {
         </div>
       ) : null}
 
+      <Tooltip
+        label="Reviews completed today against your 10-card daily goal."
+        side="top"
+        className="mt-3 flex w-full"
+      >
+        <div className="flex w-full items-center gap-3 rounded-xl border border-line/70 bg-elevated/25 p-3">
+        <div className="relative size-[74px] shrink-0">
+          <svg viewBox="0 0 88 88" className="size-full -rotate-90">
+            <circle
+              cx="44"
+              cy="44"
+              r={radius}
+              fill="none"
+              strokeWidth="6"
+              className="stroke-chart-track"
+            />
+            <circle
+              cx="44"
+              cy="44"
+              r={radius}
+              fill="none"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={`${circumference * progress} ${circumference}`}
+              className={data.goal.met ? "stroke-lime" : "stroke-amber"}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+            <span className="text-[15px] font-semibold text-ink">
+              {data.goal.reviewed_today}
+            </span>
+            <span className="mt-1 text-[8px] text-dim">
+              / {data.goal.cards}
+            </span>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-dim">
+            Daily goal
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {data.goal.met
+              ? "Goal met. Everything after this is a bonus."
+              : `${Math.max(0, data.goal.cards - data.goal.reviewed_today)} more review${
+                  data.goal.cards - data.goal.reviewed_today === 1 ? "" : "s"
+                } to hit today's goal.`}
+          </p>
+        </div>
+        </div>
+      </Tooltip>
+
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-3">
+        <Tooltip
+          label="Consecutive days with an authenticated visit."
+          side="top"
+        >
+          <span className="flex items-center gap-1.5 text-[10px] text-dim">
+            <LogIn className="size-3 text-sky" />
+            Login streak:{" "}
+            <strong className="font-semibold text-ink">
+              {data.login.current}
+            </strong>{" "}
+            {data.login.current === 1 ? "day" : "days"}
+          </span>
+        </Tooltip>
+        <Tooltip
+          label={
+            secured
+              ? "Today's study activity is recorded."
+              : "Review at least one card before local midnight."
+          }
+          side="top"
+        >
+          <span
+            className={`text-[10px] font-medium ${
+              secured ? "text-lime" : "text-amber"
+            }`}
+          >
+            {secured ? "Secured today" : "Review today"}
+          </span>
+        </Tooltip>
+      </div>
+    </Card>
+  );
+}
