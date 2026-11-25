@@ -95,3 +95,105 @@ export function LevelCard({ data }: { data: GamificationProgress }) {
   );
 }
 
+export function DailyGoalCard({ data }: { data: GamificationProgress }) {
+  const goal = data.goals.daily;
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber">
+            <Target className="size-4" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+              Daily goal
+            </p>
+            <p className="text-sm font-semibold text-ink">
+              {goal.reviewed} / {goal.cards} reviews
+            </p>
+          </div>
+        </div>
+        <Badge tone={goal.met ? "lime" : "muted"}>
+          {goal.met ? "Complete" : "In progress"}
+        </Badge>
+      </div>
+
+      <ProgressBar
+        value={goalPercent(goal.reviewed, goal.cards)}
+        color="var(--color-amber)"
+        label="Daily goal progress"
+        className="mt-4"
+      />
+      <p className="mt-2 text-[10px] leading-relaxed text-dim">
+        {goal.met
+          ? `+${goal.xp} XP earned. Every extra review is a bonus.`
+          : `${Math.max(0, goal.cards - goal.reviewed)} more review${
+              goal.cards - goal.reviewed === 1 ? "" : "s"
+            } for +${goal.xp} XP.`}
+      </p>
+
+      <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-[10px]">
+        <span className="flex items-center gap-1.5 text-dim">
+          <Flame className="size-3 text-amber" />
+          {data.streak.current === 1
+            ? "1 day streak"
+            : `${data.streak.current} day streak`}
+        </span>
+        <span className="text-dim">
+          {data.xp.week.toLocaleString()} XP this week
+        </span>
+      </div>
+    </Card>
+  );
+}
+
+export function WeeklyGoalCard({ data }: { data: GamificationProgress }) {
+  const goal = data.goals.weekly;
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-xl border border-sky/25 bg-sky/10 text-sky">
+            <CalendarRange className="size-4" />
+          </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+              Weekly goal
+            </p>
+            <p className="text-sm font-semibold text-ink">
+              {goal.reviewed} / {goal.cards} reviews
+            </p>
+          </div>
+        </div>
+        <Badge tone={goal.met ? "lime" : "sky"}>
+          {goal.met ? "Complete" : `${goal.days_active} active days`}
+        </Badge>
+      </div>
+
+      <ProgressBar
+        value={goalPercent(goal.reviewed, goal.cards)}
+        color="var(--color-sky)"
+        label="Weekly goal progress"
+        className="mt-4"
+      />
+      <p className="mt-2 text-[10px] leading-relaxed text-dim">
+        {goal.met
+          ? "That is five study days' worth of reviews. Nicely done."
+          : `${Math.max(0, goal.cards - goal.reviewed)} more review${
+              goal.cards - goal.reviewed === 1 ? "" : "s"
+            } before Sunday.`}
+      </p>
+
+      <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-[10px]">
+        <span className="text-dim">
+          {shortDate(goal.week_start)} – {shortDate(goal.week_end)}
+        </span>
+        <span className="flex items-center gap-1 text-dim">
+          <CheckCircle2 className="size-3 text-sky" />
+          {goal.days_goal_met} daily goal{goal.days_goal_met === 1 ? "" : "s"} met
+        </span>
+      </div>
+    </Card>
+  );
+}
+
