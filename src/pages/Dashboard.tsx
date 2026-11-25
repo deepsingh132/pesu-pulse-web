@@ -111,3 +111,91 @@ type WidgetKey =
   | "daily_goal"
   | "weekly_goal";
 
+const DEFAULT_WIDGET_ORDER: WidgetKey[] = [
+  "overview",
+  "today",
+  "bunk",
+  "seating",
+  "table",
+  "isa",
+  "esa",
+  "grades",
+  "calendar",
+  "assignments",
+  "flashcards",
+  "alerts",
+  "level",
+  "daily_goal",
+  "weekly_goal",
+];
+
+function normalizeOrder(saved: string[] | undefined): WidgetKey[] {
+  const seen = new Set<string>();
+  const order: WidgetKey[] = [];
+  for (const key of saved ?? []) {
+    if (
+      DEFAULT_WIDGET_ORDER.includes(key as WidgetKey) &&
+      !seen.has(key)
+    ) {
+      seen.add(key);
+      order.push(key as WidgetKey);
+    }
+  }
+  for (const key of DEFAULT_WIDGET_ORDER) {
+    if (!seen.has(key)) order.push(key);
+  }
+  return order;
+}
+
+function SortableWidget({
+  id,
+  editing,
+  className,
+  children,
+}: {
+  id: WidgetKey;
+  editing: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled: !editing });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.82 : undefined,
+      }}
+      className={cx(
+        "relative min-w-0 rounded-2xl",
+        editing && "ring-1 ring-dashed ring-lime/25",
+        isDragging && "z-20",
+        className,
+      )}
+    >
+      {children}
+      {editing ? (
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label="Drag widget"
+          title="Drag to reorder"
+          className="absolute right-2 top-2 z-30 flex size-7 cursor-grab touch-none items-center justify-center rounded-lg border border-lime/30 bg-surface/95 text-lime shadow-lg active:cursor-grabbing"
+        >
+          <GripVertical className="size-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
