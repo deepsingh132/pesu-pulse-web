@@ -387,3 +387,133 @@ export function DashboardPage() {
     node: ReactNode;
   }[] = [];
 
+  if (showOverview) {
+    widgetNodes.push({
+      key: "overview",
+      span: showTodayCard ? "lg:col-span-2" : "lg:col-span-3",
+      node: <OverviewCard data={data} wide={false} />,
+    });
+  }
+  if (showTodayCard) {
+    widgetNodes.push({
+      key: "today",
+      span: showOverview ? "" : "lg:col-span-3",
+      node: <TodayCard today={data.today} exams={data.exams} />,
+    });
+  }
+  if (showBunk) {
+    widgetNodes.push({
+      key: "bunk",
+      span: showSeating ? "lg:col-span-2" : "lg:col-span-3",
+      node: (
+        <BunkCard
+          subjects={data.subjects}
+          onSelect={setSelected}
+          wide={false}
+        />
+      ),
+    });
+  }
+  if (showSeating) {
+    widgetNodes.push({
+      key: "seating",
+      span: cx("self-start", !showBunk && "lg:col-span-3"),
+      node: <SeatingCard exams={data.exams} />,
+    });
+  }
+  if (showTable) {
+    widgetNodes.push({
+      key: "table",
+      span: "lg:col-span-3",
+      node: (
+        <AttendanceTableCard
+          subjects={data.subjects}
+          onSelect={setSelected}
+        />
+      ),
+    });
+  }
+  if (showIsa) {
+    widgetNodes.push({
+      key: "isa",
+      span: resultSpan("isa"),
+      node: <IsaCard isa={results.data?.isa ?? []} />,
+    });
+  }
+  if (showEsa) {
+    widgetNodes.push({
+      key: "esa",
+      span: resultSpan("esa"),
+      node: <EsaCard results={results.data} />,
+    });
+  }
+  if (showGrades) {
+    widgetNodes.push({
+      key: "grades",
+      span: resultSpan("grades"),
+      node: <GradesCard results={results.data} />,
+    });
+  }
+  if (showCalendar) {
+    widgetNodes.push({
+      key: "calendar",
+      span: "lg:col-span-3",
+      node: <CalendarCard events={data.calendar} />,
+    });
+  }
+  if (hasAssignments) {
+    widgetNodes.push({
+      key: "assignments",
+      span: "",
+      node: (
+        <Card>
+          <CardHeader
+            title="Assignments"
+            subtitle="From the portal, refreshed every 45 minutes"
+            icon={<ClipboardList className="size-4" />}
+            action={
+              <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px]">
+                <Link to="/materials" className="text-lime hover:underline">
+                  Materials
+                </Link>
+                <Link to="/assignments" className="text-sky hover:underline">
+                  View all
+                </Link>
+              </span>
+            }
+          />
+          <div className="divide-y divide-line/60">
+            {(assignmentFeed.data?.assignments ?? []).slice(0, 3).map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center gap-3 px-5 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-ink">{item.title}</p>
+                  <p className="text-[11px] text-dim">
+                    {item.subject} · {item.type}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] text-muted">
+                  {item.due
+                    ? new Date(item.due).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                      })
+                    : "—"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ),
+    });
+  }
+  if (cardSummary.data && cardSummary.data.decks > 0) {
+    widgetNodes.push({
+      key: "flashcards",
+      span: "",
+      node: (
+        <Card>
+          <CardHeader
+            title="Flashcards"
