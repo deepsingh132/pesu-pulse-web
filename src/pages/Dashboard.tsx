@@ -643,3 +643,80 @@ export function DashboardPage() {
     return laidOut;
   })();
 
+  return (
+    <div className="space-y-5">
+      <header
+        data-tour="dashboard-header"
+        className="flex flex-wrap items-end justify-between gap-4"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="min-w-0">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
+              {longDate(new Date().toISOString())}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
+              {greeting()}, {name}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {data.profile.class_name ?? "PESU Academy"}
+              {data.profile.srn ? ` · ${data.profile.srn}` : ""}
+            </p>
+          </div>
+        </div>
+
+        <div data-tour="dashboard-sync" className="flex items-center gap-2">
+          <span className="hidden items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[11px] text-muted sm:flex">
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                data.link.syncing
+                  ? "bg-sky live-dot"
+                  : isStale(data.link.last_sync_at, 30)
+                    ? "bg-amber"
+                    : "bg-lime live-dot"
+              }`}
+            />
+            {data.link.syncing
+              ? "Syncing…"
+              : `Synced ${relativeTime(data.link.last_sync_at)}`}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void syncNow()}
+            loading={syncing || data.link.syncing}
+          >
+            <RefreshCw className="size-3.5" />
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      <div
+        className={`grid gap-5 ${
+          showStreakAside ? "xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start" : ""
+        }`}
+      >
+        <div className="order-2 min-w-0 space-y-5 xl:order-1">
+          {features?.low_attendance_banner ? (
+            <LowAttendanceBanner
+              subjects={data.subjects}
+              threshold={data.settings.alert_threshold}
+            />
+          ) : null}
+
+          <div data-tour="today-brief" className="space-y-4">
+            {todayBrief.loading && !todayBrief.data ? (
+              <Skeleton className="h-72 w-full" />
+            ) : null}
+            {todayBrief.data ? (
+              <TodayPanel
+                brief={todayBrief.data}
+                exams={data.exams}
+                onRefresh={() => void todayBrief.refetch(true)}
+              />
+            ) : null}
+
+            <NotificationSetup />
+          </div>
+
