@@ -720,3 +720,121 @@ export function DashboardPage() {
             <NotificationSetup />
           </div>
 
+          {showWidgetSection ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">More from your day</h2>
+                  <p className="text-[11px] text-dim">
+                    {editingLayout
+                      ? "Drag a handle to move a widget. Changes save automatically."
+                      : isMobile
+                        ? showStreak
+                          ? "Your daily widgets, plus optional study cards."
+                          : "Your daily widgets."
+                        : "Widgets you can turn on or off in Settings."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isMobile && showStreak ? (
+                    <button
+                      type="button"
+                      aria-expanded={mobileCardsOpen}
+                      aria-controls="mobile-study-cards"
+                      onClick={() => setMobileCardsOpen((value) => !value)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-[10px] text-muted transition hover:text-ink"
+                    >
+                      <Sparkles className="size-3" />
+                      Study cards
+                      <span
+                        className={
+                          mobileCardCount > 0 ? "text-lime" : "text-dim"
+                        }
+                      >
+                        {mobileCardCount > 0 ? `${mobileCardCount} on` : "Off"}
+                      </span>
+                      <ChevronDown
+                        className={`size-3 transition ${
+                          mobileCardsOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  ) : null}
+                  {editingLayout ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void saveLayout([...DEFAULT_WIDGET_ORDER])}
+                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-[10px] text-muted transition hover:text-ink"
+                      >
+                        <RotateCcw className="size-3" />
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingLayout(false)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-lime/30 bg-lime/10 px-2 py-1 text-[10px] font-medium text-lime transition hover:bg-lime/20"
+                      >
+                        <Check className="size-3" />
+                        Done
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {visibleKeys.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingLayout(true)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-[10px] text-muted transition hover:text-ink"
+                        >
+                          <LayoutGrid className="size-3" />
+                          Edit layout
+                        </button>
+                      ) : null}
+                      <Link
+                        to="/settings"
+                        className="text-[10px] text-lime hover:underline"
+                      >
+                        Customise
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {isMobile && showStreak && mobileCardsOpen ? (
+                <div
+                  id="mobile-study-cards"
+                  className="rounded-xl border border-line/70 bg-elevated/30 p-2"
+                >
+                  <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                    Optional study cards
+                  </p>
+                  <Toggle
+                    checked={mobileCards.streak}
+                    onChange={(value) => toggleMobileCard("streak", value)}
+                    label="Study streak"
+                    description="Calendar, current streak, repairs and the daily goal ring."
+                  />
+                  <Toggle
+                    checked={mobileCards.progress}
+                    onChange={(value) => toggleMobileCard("progress", value)}
+                    label="Level and goals"
+                    description="XP level, daily goal and weekly goal cards."
+                  />
+                  <p className="px-3 pt-1 text-[10px] leading-relaxed text-dim">
+                    Saved on this device. Tablet and desktop keep their usual
+                    layout.
+                  </p>
+                </div>
+              ) : null}
+
+              {isMobile &&
+              showStreak &&
+              (mobileCards.streak || mobileCards.progress) ? (
+                <div className="space-y-4">
+                  {mobileCards.streak ? <StreakCard /> : null}
+                  {mobileCards.progress ? <ProgressPanel /> : null}
+                </div>
+              ) : null}
+
