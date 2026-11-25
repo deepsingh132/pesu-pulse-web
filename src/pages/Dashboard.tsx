@@ -285,3 +285,105 @@ export function DashboardPage() {
   const hasDecks = (cardSummary.data?.decks ?? 0) > 0;
   const hasAlerts = (data.alerts?.length ?? 0) > 0;
 
+  // The progress endpoint reads the live feature flag, while `user` is cached
+  // from the last /auth/me call. Use the live value so pausing streak/XP
+  // collapses the sidebar/widgets immediately instead of reserving an empty
+  // 320px column. While the request is in flight, do not reserve the aside.
+  const streakPhaseEnabled = progress.data
+    ? Boolean(progress.data.enabled)
+    : progress.error
+      ? Boolean(user?.platform_features.streak_xp ?? true)
+      : false;
+  const showStreak =
+    import.meta.env.VITE_GAMIFICATION_STREAK !== "false" &&
+    (user?.gamification_enabled ?? true) &&
+    streakPhaseEnabled;
+  const showStreakAside = showStreak && !isMobile;
+  const showProgressCards =
+    showStreak && !isMobile && Boolean(progress.data?.enabled);
+  const mobileCardCount =
+    Number(mobileCards.streak) + Number(mobileCards.progress);
+  const showOverview = Boolean(features?.attendance_overview) && hasAttendance;
+  const showTodayCard =
+    Boolean(features?.today_classes) &&
+    !todayBrief.data &&
+    !todayBrief.loading &&
+    (data.today.is_holiday || data.today.classes.length > 0);
+  const showBunk = Boolean(features?.bunk_calculator) && hasSubjects;
+  const showTable = Boolean(features?.attendance_table) && hasSubjects;
+  const showSeating = Boolean(features?.seating) && hasSeating;
+  const showIsa = Boolean(features?.isa_marks) && hasIsa;
+  const showEsa = Boolean(features?.esa_results) && hasEsa;
+  const showGrades = Boolean(features?.semester_grades) && hasGrades;
+  const showCalendar = Boolean(features?.calendar) && hasCalendar;
+  const allFeaturesOff = !features || !Object.values(features).some(Boolean);
+  const visibleWidgetCount = [
+    showOverview,
+    showTodayCard,
+    showBunk,
+    showTable,
+    showSeating,
+    showIsa,
+    showEsa,
+    showGrades,
+    showCalendar,
+    hasAssignments,
+    hasDecks,
+    hasAlerts,
+  ].filter(Boolean).length;
+  const showWidgetSection =
+    isMobile || allFeaturesOff || visibleWidgetCount > 0 || showProgressCards;
+  const visibleResultKeys = [
+    showIsa ? "isa" : null,
+    showEsa ? "esa" : null,
+    showGrades ? "grades" : null,
+  ].filter(Boolean) as string[];
+  const resultSpan = (key: string) => {
+    if (visibleResultKeys.length <= 1) return "lg:col-span-3";
+    if (visibleResultKeys.length === 2)
+      return visibleResultKeys.indexOf(key) === 0
+        ? "lg:col-span-2"
+        : "lg:col-span-1";
+    return "lg:col-span-1";
+  };
+
+  const currentOrder = layoutOrder ?? normalizeOrder(data.settings.dashboard_order);
+
+  async function saveLayout(next: WidgetKey[]) {
+    setLayoutOrder(next);
+    try {
+      await api.patch("/settings", { dashboard_order: next });
+      setData((previous) =>
+        previous
+          ? {
+              ...previous,
+              settings: { ...previous.settings, dashboard_order: next },
+            }
+          : previous,
+      );
+    } catch {
+      toast.push("Could not save the widget layout", "error");
+    }
+  }
+
+  function toggleMobileCard(key: keyof MobileStudyCards, value: boolean) {
+    const next = { ...mobileCards, [key]: value };
+    setMobileCards(next);
+    setMobileStudyCards(next);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = currentOrder.indexOf(active.id as WidgetKey);
+    const newIndex = currentOrder.indexOf(over.id as WidgetKey);
+    if (oldIndex < 0 || newIndex < 0) return;
+    void saveLayout(arrayMove(currentOrder, oldIndex, newIndex));
+  }
+
+  const widgetNodes: {
+    key: WidgetKey;
+    span: string;
+    node: ReactNode;
+  }[] = [];
+
