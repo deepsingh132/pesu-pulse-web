@@ -197,3 +197,117 @@ export function WeeklyGoalCard({ data }: { data: GamificationProgress }) {
   );
 }
 
+function XpRulesCard({ data }: { data: GamificationProgress }) {
+  const { rules } = data.xp;
+  const actions = [
+    {
+      label: "Daily login",
+      detail: "One automatic award each local day.",
+      points: `+${rules.daily_login} XP`,
+    },
+    {
+      label: "First review of the day",
+      detail: "Shows up as soon as your streak is secured.",
+      points: `+${rules.first_review} XP`,
+    },
+    {
+      label: "Every card review",
+      detail: `Up to ${rules.card_review_daily_cap} reviews count each day.`,
+      points: `+${rules.card_review} XP each`,
+    },
+    {
+      label: "Daily goal complete",
+      detail: `${data.goals.daily.cards} reviews in one local day.`,
+      points: `+${rules.daily_goal} XP`,
+    },
+  ];
+
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader
+        title="How XP works"
+        subtitle="Every award is written once to your ledger, so retries and refreshes never duplicate points."
+        icon={<Zap className="size-4" />}
+        action={<Badge tone="lime">No leaderboards</Badge>}
+      />
+      <div className="grid gap-5 p-5 md:grid-cols-2">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
+            XP actions
+          </p>
+          <ul className="mt-2 divide-y divide-line/60">
+            {actions.map((action) => (
+              <li
+                key={action.label}
+                className="flex items-start justify-between gap-3 py-2.5"
+              >
+                <div>
+                  <p className="text-xs font-medium text-ink">{action.label}</p>
+                  <p className="mt-0.5 text-[10px] leading-relaxed text-dim">
+                    {action.detail}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full border border-lime/25 bg-lime/10 px-2 py-0.5 text-[10px] font-semibold text-lime">
+                  {action.points}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-dim">
+            Streak milestones
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {data.xp.milestones.map((milestone) => (
+              <span
+                key={milestone.days}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium ${
+                  milestone.awarded
+                    ? "border-lime/30 bg-lime/10 text-lime"
+                    : "border-line bg-elevated/40 text-dim"
+                }`}
+              >
+                {milestone.awarded ? (
+                  <CheckCircle2 className="size-3" />
+                ) : (
+                  <Flame className="size-3" />
+                )}
+                {milestone.days} days · +{milestone.xp} XP
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-[10px] leading-relaxed text-dim">
+            Milestones are lifetime awards. Reach the same streak again and the
+            old milestone stays claimed; only your next milestone pays out.
+          </p>
+          <div className="mt-4 rounded-xl border border-line/70 bg-elevated/30 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+              Level curve
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px] text-muted sm:grid-cols-3">
+              {data.xp.curve.map((step) => (
+                <span
+                  key={step.level}
+                  className={
+                    step.level === data.xp.level
+                      ? "font-semibold text-lime"
+                      : undefined
+                  }
+                >
+                  Level {step.level}
+                  <span className="text-dim">
+                    {" "}
+                    · {step.xp.toLocaleString()} XP
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
