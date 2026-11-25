@@ -198,3 +198,93 @@ export function StreakCard({ className = "" }: { className?: string }) {
     );
   }
 
+  if (!data) return null;
+
+  const [year, monthNumber] = month.split("-").map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const firstWeekday = new Date(year, monthNumber - 1, 1).getDay();
+  const byDate = new Map(data.days.map((day) => [day.date, day]));
+  const goal = Math.max(1, data.goal.cards);
+  const progress = Math.min(1, data.goal.reviewed_today / goal);
+  const radius = 36;
+  const circumference = 2 * Math.PI * radius;
+  const secured = data.study.today_secured;
+  const remaining = countdown(data.next_rollover, nowMs);
+  const joinedMonth = data.joined.slice(0, 7);
+  const todayMonth = data.today.slice(0, 7);
+  const canGoBack = month > joinedMonth;
+  const canGoForward = month < todayMonth;
+  const dayNumber = Number(data.today.slice(-2));
+
+  return (
+    <Card className={`overflow-visible p-4 ${className}`}>
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber">
+          <Flame className="size-4" />
+        </span>
+        <div>
+          <h2 className="text-sm font-semibold text-ink">Study streak</h2>
+          <p className="text-[10px] text-dim">One review a day keeps it alive</p>
+        </div>
+        {showRewards ? (
+          <Link
+            to="/rewards"
+            className="ml-auto text-[10px] font-medium text-amber hover:underline"
+          >
+            Rewards →
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between">
+        <Tooltip
+          label={canGoBack ? "Previous month" : "You joined this month"}
+          side="bottom"
+        >
+          <button
+            type="button"
+            aria-label="Previous month"
+            disabled={!canGoBack}
+            onClick={() => setMonth((value) => shiftMonth(value, -1))}
+            className="rounded-lg p-1.5 text-dim transition hover:bg-elevated hover:text-ink disabled:cursor-default disabled:opacity-30"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+        </Tooltip>
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <CalendarDays className="size-3.5 text-dim" />
+          {monthLabel(month)}
+        </div>
+        <Tooltip
+          label={canGoForward ? "Next month" : "This is the current month"}
+          side="bottom"
+        >
+          <button
+            type="button"
+            aria-label="Next month"
+            disabled={!canGoForward}
+            onClick={() => setMonth((value) => shiftMonth(value, 1))}
+            className="rounded-lg p-1.5 text-dim transition hover:bg-elevated hover:text-ink disabled:cursor-default disabled:opacity-30"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        </Tooltip>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <Tooltip label="Today's day of the month" side="bottom">
+          <span className="text-xs font-semibold text-ink">Day {dayNumber}</span>
+        </Tooltip>
+        {remaining ? (
+          <Tooltip
+            label="Time until the streak resets at local midnight"
+            side="bottom"
+          >
+            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[9px] font-medium text-amber">
+              <Clock3 className="size-2.5" />
+              {remaining}
+            </span>
+          </Tooltip>
+        ) : null}
+      </div>
+
