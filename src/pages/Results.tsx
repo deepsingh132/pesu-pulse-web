@@ -204,3 +204,87 @@ function EsaView({ data }: { data: ResultsPayload | null }) {
   );
 }
 
+function GradesView({ data }: { data: ResultsPayload | null }) {
+  if (!data?.grades.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<GraduationCap className="size-4" />}
+          title="No semester grades"
+          body="Once results are finalised they appear here with SGPA and CGPA."
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {data.grades.map((semester) => (
+        <Card key={semester.batch_class_id}>
+          <CardHeader
+            title={`Semester ${semester.semester}`}
+            subtitle={`${semester.subjects.length} subjects`}
+            action={
+              <div className="flex gap-2">
+                <Badge tone="muted">SGPA {semester.sgpa ?? "—"}</Badge>
+                <Badge tone="lime">CGPA {semester.cgpa ?? "—"}</Badge>
+              </div>
+            }
+          />
+          <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {semester.subjects.map((subject) => (
+              <div
+                key={subject.subject_code}
+                className="flex items-center justify-between gap-3 rounded-xl border border-line/60 bg-elevated/40 px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-ink">
+                    {subject.subject_name}
+                  </p>
+                  <p className="text-[10px] text-dim">
+                    {subject.subject_code} · {subject.credits} credits
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-md border border-lime/25 bg-lime/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-lime">
+                  {subject.grade}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+const GRADE_POINTS: Record<string, number> = {
+  S: 10,
+  A: 9,
+  B: 8,
+  C: 7,
+  D: 6,
+  E: 5,
+  F: 0,
+};
+
+const GRADE_CUTOFFS = [
+  ["S", 90],
+  ["A", 80],
+  ["B", 70],
+  ["C", 60],
+  ["D", 50],
+  ["E", 40],
+  ["F", 0],
+] as const;
+
+function gradeFor(total: number): string {
+  for (const [grade, cutoff] of GRADE_CUTOFFS) {
+    if (total >= cutoff) return grade;
+  }
+  return "F";
+}
+
+function cutoffFor(grade: string): number {
+  return GRADE_CUTOFFS.find(([key]) => key === grade)?.[1] ?? 0;
+}
+
