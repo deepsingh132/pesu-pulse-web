@@ -838,3 +838,88 @@ export function DashboardPage() {
                 </div>
               ) : null}
 
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={visibleKeys}
+                  strategy={rectSortingStrategy}
+                >
+                  <div className="grid grid-cols-1 gap-4 lg:grid-flow-dense lg:grid-cols-3">
+                    {widgetsWithSpans.map(({ key, widget, span, extra }) => (
+                      <SortableWidget
+                        key={key}
+                        id={key}
+                        editing={editingLayout}
+                        className={cx(extra, spanClass(span))}
+                      >
+                        {widget.node}
+                      </SortableWidget>
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </>
+          ) : null}
+
+          {allFeaturesOff &&
+          !(isMobile && showStreak && mobileCardCount > 0) &&
+          !showProgressCards ? (
+            <Card>
+              <EmptyState
+                icon={<Settings2 className="size-4" />}
+                title="Every widget is switched off"
+                body="Pick what you want to see on the dashboard from Settings."
+                action={
+                  <Link to="/settings">
+                    <Button variant="secondary">Open settings</Button>
+                  </Link>
+                }
+              />
+            </Card>
+          ) : null}
+
+          <p className="flex items-center gap-1.5 text-[11px] text-dim">
+            <span className="size-1 rounded-full bg-dim" />
+            Your portal syncs every {data.settings.sync_interval_minutes} minutes.
+            Emails go out daily at {data.settings.digest_time}.
+          </p>
+        </div>
+        {showStreakAside ? (
+          <aside className="order-1 xl:sticky xl:top-4 xl:order-2">
+            <StreakCard />
+          </aside>
+        ) : null}
+      </div>
+
+      <SubjectDrawer
+        subject={selected}
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+      />
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-48" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Skeleton className="h-72 lg:col-span-2" />
+        <Skeleton className="h-72" />
+        <Skeleton className="h-64 lg:col-span-2" />
+        <Skeleton className="h-64" />
+      </div>
+      <div className="flex items-center justify-center gap-2 py-4 text-xs text-dim">
+        <Loader2 className="size-3.5 animate-spin" /> Loading your attendance…
+      </div>
+    </div>
+  );
+}
