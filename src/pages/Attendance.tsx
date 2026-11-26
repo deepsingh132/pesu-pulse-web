@@ -248,3 +248,116 @@ export function AttendancePage() {
         </div>
       </Card>
 
+      {data.semesters.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] uppercase tracking-wider text-dim">Semester</span>
+          {data.semesters.map((semester) => (
+            <button
+              key={semester.batch_class_id}
+              type="button"
+              onClick={() => void switchSemester(semester.batch_class_id)}
+              disabled={switching !== null}
+              className={cx(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                semester.selected
+                  ? "border-lime/40 bg-lime/10 text-lime"
+                  : "border-line bg-surface text-muted hover:text-ink",
+              )}
+            >
+              {switching === semester.batch_class_id ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : null}
+              {semester.class_name || `Semester ${semester.order}`}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Subjects"
+          subtitle="Sorted by risk. The number on the right is your bunk budget."
+        />
+        <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
+          {data.subjects.map((subject) => (
+            <SubjectRow
+              key={subject.subject_code}
+              subject={subject}
+              onClick={() => setSelected(subject)}
+            />
+          ))}
+          {!data.subjects.length ? (
+            <div className="sm:col-span-2">
+              <EmptyState
+                title="No attendance data"
+                body="Link your PESU account or run a refresh to pull subjects."
+                action={
+                  <Button variant="secondary" onClick={() => void refetch()}>
+                    Refresh
+                  </Button>
+                }
+              />
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader
+            title="Overall what-if"
+            subtitle="Miss classes across the semester"
+          />
+          <div className="p-4">
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-3xl font-semibold text-ink">
+                {miss}
+              </span>
+              <span className="text-xs text-dim">
+                class{miss === 1 ? "" : "es"} missed
+              </span>
+            </div>
+            <input
+              type="range"
+              aria-label="Overall classes to miss"
+              min={0}
+              max={remainingTotal}
+              value={miss}
+              onChange={(event) => setOverallMiss(Number(event.target.value))}
+              className="mt-3 w-full accent-[var(--color-lime)]"
+            />
+            <div className="mt-2 flex flex-wrap gap-1">
+              {[1, 2, 3, 5].filter((count) => count <= remainingTotal).map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => setOverallMiss(count)}
+                  className={cx(
+                    "rounded-md border px-2 py-0.5 text-[10px] transition",
+                    miss === count
+                      ? "border-lime/50 bg-lime/10 text-lime"
+                      : "border-line text-dim hover:text-ink",
+                  )}
+                >
+                  {count}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              Overall attendance would fall to{" "}
+              <span
+                className={projected >= overall.target_pct ? "text-lime" : "text-danger"}
+                style={{ fontWeight: 600 }}
+              >
+                {projected.toFixed(1)}%
+              </span>{" "}
+              — {projected >= overall.target_pct ? "still above" : "below"} your{" "}
+              {overall.target_pct}% target.
+            </p>
+            <p className="mt-1 text-[10px] text-dim">
+              {remainingTotal} future class{remainingTotal === 1 ? "" : "es"} across
+              all subjects. Use a subject for its exact bunk budget.
+            </p>
+          </div>
+        </Card>
+
