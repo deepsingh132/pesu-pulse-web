@@ -361,3 +361,96 @@ export function AttendancePage() {
           </div>
         </Card>
 
+        <Card>
+          <CardHeader
+            title="Bunk overview"
+            subtitle="What each subject can absorb right now"
+          />
+          <div className="space-y-2 p-4">
+            {data.subjects
+              .slice()
+              .sort((a, b) => (b.can_bunk ?? 0) - (a.can_bunk ?? 0))
+              .map((subject) => (
+                <div
+                  key={subject.subject_code}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line/60 px-3 py-2"
+                >
+                  <span className="min-w-0 truncate text-xs text-muted">
+                    {subject.subject_name}
+                  </span>
+                  <span
+                    className="shrink-0 font-mono text-xs font-semibold"
+                    style={{ color: RISK_COLOR[subject.status] }}
+                  >
+                    {subject.can_bunk && subject.can_bunk > 0
+                      ? `+${subject.can_bunk} bunk`
+                      : subject.must_attend > 0
+                        ? `attend ${subject.must_attend}`
+                        : "no buffer"}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="How it is calculated"
+            subtitle="Transparent maths, your target, no guesswork"
+          />
+          <div className="space-y-3 p-5 text-xs leading-relaxed text-muted">
+            <p>
+              <span className="font-mono text-ink">bunks = floor(attended / target − total)</span>
+              <br />
+              The largest number of future absences that still keeps you at or above
+              your target.
+            </p>
+            <p>
+              <span className="font-mono text-ink">to recover = ceil((target × total − attended) / (1 − target))</span>
+              <br />
+              Consecutive classes you must attend to climb back over the line.
+            </p>
+            <p className="flex items-center gap-1 text-[11px] text-dim">
+              Target is currently {overall.target_pct}% — change it in Settings
+              <Link to="/settings" className="inline-flex items-center gap-0.5 text-lime hover:underline">
+                <ArrowUpRight className="size-3" /> adjust
+              </Link>
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      <SubjectDrawer
+        subject={selected}
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+      />
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  sub,
+  color,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  color?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-elevated/50 px-3 py-2.5">
+      <p className="text-[10px] uppercase tracking-wider text-dim">{label}</p>
+      <p
+        className="mt-0.5 font-mono text-lg font-semibold leading-tight"
+        style={{ color: color ?? "var(--color-ink)" }}
+      >
+        {value}
+      </p>
+      <p className="text-[10px] text-dim">{sub}</p>
+    </div>
+  );
+}
+
