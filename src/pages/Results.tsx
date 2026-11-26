@@ -83,3 +83,124 @@ export function ResultsPage() {
   );
 }
 
+function IsaView({ data }: { data: ResultsPayload | null }) {
+  if (!data?.isa.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<BookOpen className="size-4" />}
+          title="No ISA marks yet"
+          body="They show up after faculty publish the first assessment."
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {data.isa.map((group) => {
+        const total = group.subjects.reduce(
+          (sum, subject) => sum + (Number(subject.marks) || 0),
+          0,
+        );
+        const max = group.subjects.reduce(
+          (sum, subject) => sum + (subject.max_marks ?? 0),
+          0,
+        );
+        return (
+          <Card key={group.assessment}>
+            <CardHeader
+              title={group.assessment}
+              subtitle={`${group.subjects.length} subjects`}
+              icon={<Layers className="size-4" />}
+              action={
+                <Badge tone="lime">
+                  {total.toFixed(0)} / {max.toFixed(0)}
+                </Badge>
+              }
+            />
+            <div className="divide-y divide-line/60">
+              {group.subjects.map((subject) => {
+                const marks = Number(subject.marks);
+                const localMax = subject.max_marks ?? 0;
+                const ratio = localMax ? (marks / localMax) * 100 : 0;
+                return (
+                  <div key={subject.subject_code} className="px-5 py-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="min-w-0 truncate text-[13px] text-ink">
+                        {subject.subject_name}
+                      </p>
+                      <span className="shrink-0 font-mono text-xs">
+                        <span className="text-ink">{subject.marks ?? "—"}</span>
+                        <span className="text-dim">/{localMax || "—"}</span>
+                      </span>
+                    </div>
+                    <ProgressBar
+                      className="mt-1.5"
+                      value={Number.isFinite(ratio) ? ratio : 0}
+                      color={
+                        ratio >= 70
+                          ? "var(--color-lime)"
+                          : ratio >= 40
+                            ? "var(--color-amber)"
+                            : "var(--color-danger)"
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+function EsaView({ data }: { data: ResultsPayload | null }) {
+  if (!data?.esa.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<GraduationCap className="size-4" />}
+          title="No ESA grades yet"
+          body="Final grades appear once the semester result is declared."
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader title="End-semester grades" subtitle={`${data.esa.length} results`} />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[480px] text-sm">
+          <thead>
+            <tr className="border-b border-line/70 text-left text-[10px] uppercase tracking-wider text-dim">
+              <th className="px-5 py-2.5 font-medium">Subject</th>
+              <th className="px-3 py-2.5 font-medium">Semester</th>
+              <th className="px-5 py-2.5 text-right font-medium">Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.esa.map((row) => (
+              <tr key={`${row.subject_code}-${row.semester}`} className="border-b border-line/40 last:border-0">
+                <td className="px-5 py-3">
+                  <p className="text-[13px] text-ink">{row.subject_name ?? row.subject_code}</p>
+                  <p className="text-[11px] text-dim">{row.subject_code}</p>
+                </td>
+                <td className="px-3 py-3 text-xs text-muted">{row.semester ?? "—"}</td>
+                <td className="px-5 py-3 text-right">
+                  <span className="inline-flex min-w-9 justify-center rounded-md border border-line bg-elevated px-2 py-1 font-mono text-xs font-semibold text-lime">
+                    {row.grade ?? "—"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
