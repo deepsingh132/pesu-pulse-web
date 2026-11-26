@@ -72,3 +72,73 @@ export function TimetablePage() {
         )}
       </Card>
 
+      <div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {days.map((day, index) => {
+            const isToday = day.day === today;
+            return (
+              <div
+                key={day.day}
+                className={cx(
+                  "rounded-2xl border p-3",
+                  isToday
+                    ? "border-lime/30 bg-lime/[0.035]"
+                    : "border-line bg-surface",
+                )}
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <span
+                    className={cx(
+                      "text-[11px] font-semibold uppercase tracking-wider",
+                      isToday ? "text-lime" : "text-muted",
+                    )}
+                  >
+                    {DAY_LABELS[index]}
+                  </span>
+                  {isToday ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 rounded-full bg-lime live-dot"
+                      />
+                      <span className="sr-only">Today</span>
+                    </>
+                  ) : null}
+                </div>
+                <div className="space-y-2">
+                  {day.classes.map((entry) => (
+                    <div
+                      key={`${entry.subject_code}-${entry.start_time}`}
+                      className="rounded-xl border border-line/70 bg-elevated/50 p-2.5"
+                    >
+                      <p className="font-mono text-[10px] text-dim">
+                        {entry.start_time}–{entry.end_time}
+                      </p>
+                      <p className="mt-1 text-xs font-medium leading-snug text-ink">
+                        {entry.subject_name}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-[10px] text-dim">
+                        <MapPin className="size-2.5" />
+                        {entry.room || "TBA"}
+                      </p>
+                    </div>
+                  ))}
+                  {!day.classes.length ? (
+                    <p className="rounded-lg border border-dashed border-line/70 px-2 py-4 text-center text-[10px] text-dim">
+                      Free
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="flex items-center gap-1.5 text-[11px] text-dim">
+        <Clock className="size-3" /> Timings are as published by PESU Academy. Rooms
+        can change — check the portal before a lab.
+      </p>
+    </div>
+  );
+}
