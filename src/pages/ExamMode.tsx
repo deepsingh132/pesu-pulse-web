@@ -478,3 +478,118 @@ function SyllabusChecklist({
   const done = items.filter((item) => item.done).length;
   const selected = subjects.find((item) => item.code === subject);
 
+  return (
+    <Card>
+      <CardHeader
+        title="Syllabus checklist"
+        subtitle="A private checklist stored on this device"
+        icon={<CheckSquare className="size-4" />}
+        action={
+          <Badge tone={items.length && done === items.length ? "lime" : "muted"}>
+            {done}/{items.length}
+          </Badge>
+        }
+      />
+      <div className="space-y-3 p-4">
+        {subjects.length === 0 ? (
+          <p className="text-xs text-muted">Link your PESU account first.</p>
+        ) : (
+          <>
+            <select
+              aria-label="Syllabus subject"
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none"
+            >
+              {subjects.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+
+            {selected ? (
+              <p className="text-[11px] text-dim">
+                {selected.name} · {done}/{items.length} topics checked
+              </p>
+            ) : null}
+
+            <div className="flex gap-2">
+              <input
+                aria-label="Add a syllabus topic"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    add();
+                  }
+                }}
+                placeholder="Add a topic, unit or syllabus item…"
+                className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
+              />
+              <Button size="sm" onClick={add} disabled={!text.trim()}>
+                <Plus className="size-3.5" />
+                Add
+              </Button>
+            </div>
+
+            {items.length === 0 ? (
+              <p className="rounded-lg border border-line bg-elevated/40 px-3 py-3 text-xs text-muted">
+                Add the units or topics you need to revise. This checklist is
+                local to this device.
+              </p>
+            ) : (
+              <div className="space-y-1">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-2 rounded-lg border border-line/60 bg-elevated/30 px-2.5 py-1.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persist(
+                          items.map((row) =>
+                            row.id === item.id
+                              ? { ...row, done: !row.done }
+                              : row,
+                          ),
+                        )
+                      }
+                      className={`grid size-5 shrink-0 place-items-center rounded border ${
+                        item.done
+                          ? "border-lime/50 bg-lime/15 text-lime"
+                          : "border-line text-transparent"
+                      }`}
+                      aria-label={item.done ? "Mark incomplete" : "Mark complete"}
+                    >
+                      <Check className="size-3" />
+                    </button>
+                    <span
+                      className={`min-w-0 flex-1 text-xs ${
+                        item.done ? "text-dim line-through" : "text-ink"
+                      }`}
+                    >
+                      {item.text}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persist(items.filter((row) => row.id !== item.id))
+                      }
+                      className="rounded p-1 text-dim hover:text-danger"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
