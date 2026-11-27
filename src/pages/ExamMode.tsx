@@ -365,3 +365,116 @@ export function ExamModePage() {
                         : "Terminal TBA")}
                   </p>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <SyllabusChecklist
+        userId={user?.id ?? "anon"}
+        subjects={(data?.subjects ?? []).map((subject) => ({
+          code: subject.subject_code,
+          name: subject.subject_name,
+        }))}
+      />
+
+      <Card>
+        <CardHeader
+          title="Previous papers"
+          subtitle="Question banks, Q&A tabs and MCQs live in course materials"
+          icon={<BookOpen className="size-4" />}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="max-w-lg text-xs leading-relaxed text-muted">
+            Open a subject, then a unit and class. Use <b>QB</b> for question
+            banks, <b>Q&amp;A</b> for worked answers and <b>MCQs</b> for a quick
+            self-test.
+          </p>
+          <Link to="/materials">
+            <Button variant="secondary">
+              Open materials <ArrowRight className="size-3.5" />
+            </Button>
+          </Link>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function ExamStat({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="bg-surface px-3 py-3">
+      <span className="flex items-center gap-1 text-dim">{icon}</span>
+      <p className="mt-1 font-mono text-sm font-semibold text-ink">{value}</p>
+      <p className="text-[9px] uppercase tracking-wider text-dim">{label}</p>
+    </div>
+  );
+}
+
+function SyllabusChecklist({
+  userId,
+  subjects,
+}: {
+  userId: number | string;
+  subjects: { code: string; name: string }[];
+}) {
+  const [subject, setSubject] = useState(subjects[0]?.code ?? "");
+  const [items, setItems] = useState<ChecklistItem[]>([]);
+  const [text, setText] = useState("");
+
+  const storageKey = (code: string) =>
+    `pesu-pulse-syllabus:${userId}:${code}`;
+
+  useEffect(() => {
+    if (!subject && subjects[0]) setSubject(subjects[0].code);
+  }, [subject, subjects]);
+
+  useEffect(() => {
+    if (!subject) {
+      setItems([]);
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(storageKey(subject));
+      setItems(raw ? (JSON.parse(raw) as ChecklistItem[]) : []);
+    } catch {
+      setItems([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, userId]);
+
+  function persist(next: ChecklistItem[]) {
+    setItems(next);
+    try {
+      window.localStorage.setItem(storageKey(subject), JSON.stringify(next));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function add() {
+    const value = text.trim();
+    if (!value || !subject) return;
+    persist([
+      ...items,
+      {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        text: value,
+        done: false,
+      },
+    ]);
+    setText("");
+  }
+
+  const done = items.filter((item) => item.done).length;
+  const selected = subjects.find((item) => item.code === subject);
+
