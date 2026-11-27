@@ -127,3 +127,96 @@ function SubmissionTag({
   );
 }
 
+function SubmissionDetail({
+  submission,
+  loading,
+  error,
+  onRefresh,
+}: {
+  submission: AssignmentSubmission | null;
+  loading: boolean;
+  error: string | null;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="border-t border-line/60 bg-elevated/30 px-5 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-ink">
+            {submission?.raw_status || "Not checked yet"}
+          </p>
+          <p className="mt-0.5 text-[11px] text-dim">
+            {submission
+              ? `${submission.stale ? "Saved result" : "Checked"} ${checkedLabel(
+                  submission.fetched_at,
+                )}`
+              : "Checking the portal gets the exact status and file list."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] text-muted transition hover:text-ink disabled:opacity-50"
+        >
+          <RefreshCw className={`size-3 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
+      </div>
+
+      {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
+      {submission?.error ? (
+        <p className="mt-2 text-xs text-amber">{submission.error}</p>
+      ) : null}
+
+      {submission?.status === "not_submitted" ? (
+        <p className="mt-3 text-xs text-muted">
+          The portal says this assignment has not been submitted. Nothing was
+          uploaded.
+        </p>
+      ) : null}
+
+      {submission &&
+      submission.status !== "not_submitted" &&
+      submission.files.length > 0 ? (
+        <div className="mt-3">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Submitted files
+          </p>
+          <ul className="mt-1.5 space-y-1.5">
+            {submission.files.map((file) => (
+              <li key={`${file.file_id}-${file.name}`}>
+                {file.url ? (
+                  <a
+                    href={file.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-sky transition hover:border-sky/40 hover:underline"
+                  >
+                    <FileText className="size-3.5 shrink-0" />
+                    <span className="truncate">{file.name}</span>
+                    <ExternalLink className="size-3 shrink-0" />
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-2 text-xs text-muted">
+                    <FileText className="size-3.5" />
+                    {file.name}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] leading-relaxed text-dim">
+            PESU serves these files inside your portal session, so the link may
+            ask you to sign in again.
+          </p>
+        </div>
+      ) : submission?.status === "submitted" ? (
+        <p className="mt-3 text-xs text-muted">
+          Marked submitted, but the portal did not list a file.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
