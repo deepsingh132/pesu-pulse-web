@@ -275,3 +275,108 @@ export function SectionPolls() {
   );
 }
 
+export function SectionPosts({ kind }: { kind: "lost_found" | "study_group" }) {
+  const toast = useToast();
+  const { data, loading, refetch } = useApi<{ posts: SectionPost[] }>(
+    `/section/posts?kind=${kind}`,
+    { pollMs: 60_000 },
+  );
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [contact, setContact] = useState("");
+  const [busy, setBusy] = useState(false);
+  const copy =
+    kind === "lost_found"
+      ? {
+          title: "Lost & found",
+          subtitle: "Return what you found, find what you lost",
+          placeholder: "Found a blue water bottle in A 506",
+          body: "Where/when, colour, identifying detail…",
+        }
+      : {
+          title: "Study groups",
+          subtitle: "Find a group for a subject, lab or exam",
+          placeholder: "DBMS study group before ISA 2",
+          body: "Subject, topic, meeting time and where you meet…",
+        };
+
+  async function create() {
+    if (title.trim().length < 2) return;
+    setBusy(true);
+    try {
+      await api.post("/section/posts", {
+        kind,
+        title: title.trim(),
+        body: body.trim(),
+        contact: contact.trim(),
+      });
+      setTitle("");
+      setBody("");
+      setContact("");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not post", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resolve(post: SectionPost) {
+    try {
+      await api.patch(`/section/posts/${post.id}`, {
+        status: post.status === "open" ? "resolved" : "open",
+      });
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not update", "error");
+    }
+  }
+
+  async function remove(post: SectionPost) {
+    if (!window.confirm("Delete this post?")) return;
+    try {
+      await api.del(`/section/posts/${post.id}`);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete", "error");
+    }
+  }
+
+  const posts = data?.posts ?? [];
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <CardHeader
+          title={copy.title}
+          subtitle={copy.subtitle}
+          icon={kind === "lost_found" ? <MapPinIcon /> : <Users className="size-4" />}
+        />
+        <div className="mt-3 space-y-2">
+          <Input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={copy.placeholder}
+            maxLength={160}
+          />
+          <textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={copy.body}
+            rows={2}
+            maxLength={1200}
+            className="w-full resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
+          />
+          <div className="flex gap-2">
+            <Input
+              value={contact}
+              onChange={(event) => setContact(event.target.value)}
+              placeholder="Contact: room, WhatsApp, or leave blank"
+              maxLength={200}
+            />
+            <Button size="sm" onClick={() => void create()} loading={busy} disabled={!title.trim()}>
+              Post
+            </Button>
+          </div>
+        </div>
+      </Card>
+
