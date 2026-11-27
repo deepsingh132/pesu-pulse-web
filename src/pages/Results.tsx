@@ -509,3 +509,26 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
   );
 }
 
+function PlannerStat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: "lime";
+}) {
+  return (
+    <div className="rounded-lg border border-line/60 bg-elevated/40 px-3 py-2">
+      <p className="text-[9px] uppercase tracking-wider text-dim">{label}</p>
+      <p
+        className={`mt-0.5 font-mono text-sm font-semibold ${
+          tone === "lime" ? "text-lime" : "text-ink"
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
