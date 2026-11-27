@@ -220,3 +220,123 @@ function SubmissionDetail({
   );
 }
 
+export function AssignmentsPage() {
+  const { data, loading, error, refetch } = useApi<{
+    assignments: AssignmentItem[];
+  }>("/assignments");
+  const [overrides, setOverrides] = useState<
+    Record<number, AssignmentSubmission>
+  >({});
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [checking, setChecking] = useState<number | null>(null);
+  const [errors, setErrors] = useState<Record<number, string>>({});
+  const [params] = useSearchParams();
+  const dueToday = params.get("due") === "today";
+  const focusId = Number(params.get("assignment") ?? "");
+  const focusedRef = useRef<number | null>(null);
+  const allItems = data?.assignments ?? [];
+  const items = dueToday
+    ? allItems.filter((item) => {
+        if (!item.due) return false;
+        const due = new Date(item.due);
+        const now = new Date();
+        return (
+          due.getFullYear() === now.getFullYear() &&
+          due.getMonth() === now.getMonth() &&
+          due.getDate() === now.getDate()
+        );
+      })
+    : allItems;
+
+  const effective = (item: AssignmentItem) =>
+    overrides[item.id] ?? item.submission;
+
+  async function check(item: AssignmentItem, refresh = false) {
+    if (checking !== null) return;
+    setChecking(item.id);
+    setErrors((prev) => {
+      if (!(item.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    try {
+      const submission = await api.get<AssignmentSubmission>(
+        `/assignments/${item.id}/submission${refresh ? "?refresh=true" : ""}`,
+      );
+      setOverrides((prev) => ({ ...prev, [item.id]: submission }));
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        [item.id]:
+          err instanceof ApiError
+            ? err.message
+            : "Could not check the submission status.",
+      }));
+    } finally {
+      setChecking(null);
+    }
+  }
+
+  function toggle(item: AssignmentItem) {
+    if (expanded === item.id) {
+      setExpanded(null);
+      return;
+    }
+    setExpanded(item.id);
+    const current = effective(item);
+    if (!current || !isFresh(current)) {
+      void check(item);
+    }
+  }
+
+  // Deep link: /assignments?assignment=<id> opens and centres that row.
+  useEffect(() => {
+    if (!data || !Number.isFinite(focusId) || focusId <= 0) return;
+    if (focusedRef.current === focusId) return;
+    const item = items.find((entry) => entry.id === focusId);
+    if (!item) return;
+    focusedRef.current = focusId;
+    setExpanded(item.id);
+    const current = effective(item);
+    if (!current || !isFresh(current)) void check(item);
+    window.setTimeout(() => {
+      document
+        .getElementById(`assignment-${item.id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 200);
+  }, [data, focusId, items]);
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Assignments</h1>
+          <p className="mt-1 text-sm text-muted">
+            Deadlines from the portal, plus submission status and uploaded files
+            checked on demand.
+          </p>
+        </div>
+        <a href={ICS_EXPORT_HREF} download>
+          <Button variant="secondary" size="sm">
+            <CalendarPlus className="size-3.5" />
+            Add to calendar
+          </Button>
+        </a>
+        <Link
+          to="/materials"
+          className="inline-flex items-center gap-1 text-xs text-lime hover:underline"
+        >
+          Course materials
+        </Link>
+        <a
+          href="https://www.pesuacademy.com/Academy/s/studentProfilePESU"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-xs text-sky hover:underline"
+        >
+          Open in portal
+          <ExternalLink className="size-3" />
+        </a>
+      </header>
+
