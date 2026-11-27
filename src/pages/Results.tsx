@@ -384,3 +384,128 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
     );
   }
 
+  return (
+    <div className="space-y-4">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-5 py-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">ISA / ESA planner</p>
+            <p className="text-[11px] text-dim">
+              Projected total, grade and the ESA mark you need.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-line bg-elevated p-0.5">
+              {[50, 40].map((weight) => (
+                <button
+                  key={weight}
+                  type="button"
+                  onClick={() => setIsaWeight(weight)}
+                  className={`rounded-md px-2 py-1 text-[10px] transition ${
+                    isaWeight === weight
+                      ? "bg-surface text-ink"
+                      : "text-dim hover:text-ink"
+                  }`}
+                >
+                  {weight}/{100 - weight}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Target grade"
+              value={targetGrade}
+              onChange={(event) => setTargetGrade(event.target.value)}
+              className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[11px] text-ink outline-none"
+            >
+              {GRADE_CUTOFFS.filter(([grade]) => grade !== "F").map(
+                ([grade, cutoff]) => (
+                  <option key={grade} value={grade}>
+                    Target {grade} ({cutoff}%)
+                  </option>
+                ),
+              )}
+            </select>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 border-b border-line/60 px-5 py-3 sm:grid-cols-4">
+          <PlannerStat label="Subjects" value={`${rows.length}`} />
+          <PlannerStat
+            label="Predicted SGPA"
+            value={predictedSgpa.toFixed(2)}
+            tone="lime"
+          />
+          <PlannerStat
+            label={`At ${targetGrade} target`}
+            value={`${rows.filter((row) => row.total >= targetCutoff).length}/${rows.length}`}
+          />
+          <PlannerStat label="ISA weight" value={`${isaWeight}%`} />
+        </div>
+        <div className="divide-y divide-line/60">
+          {rows.map((row) => (
+            <div key={row.code} className="px-5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-medium text-ink">
+                    {row.name}
+                  </p>
+                  <p className="text-[10px] text-dim">
+                    {row.code} · ISA {row.marks.toFixed(0)}/{row.max.toFixed(0)}{" "}
+                    · scaled {row.isaScaled.toFixed(1)}/{isaWeight}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge tone={row.grade === "F" ? "danger" : "lime"}>
+                    {row.grade}
+                  </Badge>
+                  <span className="font-mono text-sm font-semibold text-ink">
+                    {row.total.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="w-12 shrink-0 text-[10px] text-dim">ESA</span>
+                <input
+                  type="range"
+                  aria-label={`ESA marks for ${row.code}`}
+                  min={0}
+                  max={100}
+                  value={row.esa}
+                  onChange={(event) =>
+                    setEsaBySubject((prev) => ({
+                      ...prev,
+                      [row.code]: Number(event.target.value),
+                    }))
+                  }
+                  className="min-w-0 flex-1 accent-[var(--color-lime)]"
+                />
+                <span className="w-8 shrink-0 text-right font-mono text-[11px] text-ink">
+                  {row.esa}
+                </span>
+              </div>
+              <p className="mt-1 text-[10px] text-dim">
+                {row.total >= targetCutoff
+                  ? `On track for ${targetGrade}.`
+                  : row.impossible
+                    ? `${targetGrade} is out of reach with this ISA score.`
+                    : row.secured
+                      ? `Already secured for ${targetGrade}.`
+                      : `Need ${row.needed.toFixed(0)}/100 in ESA for ${targetGrade}.`}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <p className="text-sm font-semibold text-ink">How the planner works</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          ISA is scaled to {isaWeight}% using every published ISA assessment;
+          ESA fills the remaining {esaWeight}%. Grade cutoffs: S 90, A 80, B 70,
+          C 60, D 50, E 40. SGPA uses the latest semester’s credits where
+          available, otherwise 3 credits per subject.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
