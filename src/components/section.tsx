@@ -189,3 +189,89 @@ export function SectionPolls() {
         </div>
       </Card>
 
+      {loading && !data ? (
+        <Skeleton className="h-40 w-full" />
+      ) : polls.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No polls yet"
+            body="Ask about electives, study slots, lab batches or anything the whole class needs to decide."
+          />
+        </Card>
+      ) : (
+        polls.map((poll) => (
+          <Card key={poll.id} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">{poll.question}</p>
+                <p className="mt-0.5 text-[10px] text-dim">
+                  {poll.author_name} · {relativeTime(poll.created_at)} ·{" "}
+                  {poll.total_votes} vote{poll.total_votes === 1 ? "" : "s"}
+                  {poll.closed ? " · closed" : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                {!poll.closed && poll.can_manage ? (
+                  <Button size="sm" variant="ghost" onClick={() => void close(poll)}>
+                    Close
+                  </Button>
+                ) : null}
+                {poll.can_manage ? (
+                  <button
+                    type="button"
+                    onClick={() => void remove(poll)}
+                    className="rounded p-1 text-dim hover:text-danger"
+                    aria-label="Delete poll"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <div className="mt-3 space-y-1.5">
+              {poll.options.map((option) => {
+                const share = poll.total_votes
+                  ? (option.votes / poll.total_votes) * 100
+                  : 0;
+                const selected = poll.my_vote === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={poll.closed}
+                    onClick={() => void vote(poll, option.id)}
+                    className={cx(
+                      "relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-xs transition",
+                      selected
+                        ? "border-lime/40 text-lime"
+                        : "border-line text-muted hover:border-line/80 hover:text-ink",
+                      poll.closed && "cursor-default",
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "absolute inset-y-0 left-0",
+                        selected ? "bg-lime/15" : "bg-elevated/80",
+                      )}
+                      style={{ width: `${share}%` }}
+                    />
+                    <span className="relative flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {selected ? <Check className="size-3.5 shrink-0" /> : null}
+                        <span className="truncate">{option.text}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px]">
+                        {option.votes}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
