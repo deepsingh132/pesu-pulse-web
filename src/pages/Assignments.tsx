@@ -340,3 +340,121 @@ export function AssignmentsPage() {
         </a>
       </header>
 
+      <Card>
+        <CardHeader
+          title={dueToday ? "Due today" : "This semester"}
+          subtitle={`${items.length} assignment${
+            items.length === 1 ? "" : "s"
+          } ${dueToday ? "due today" : "recorded by PESU"} · tap a row to check submission`}
+          icon={<ClipboardList className="size-4" />}
+          action={
+            dueToday ? (
+              <Link
+                to="/assignments"
+                className="text-[11px] text-lime hover:underline"
+              >
+                Clear filter
+              </Link>
+            ) : undefined
+          }
+        />
+        {loading && !data ? (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Could not load assignments"
+            body={error}
+            onRetry={() => void refetch()}
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            title={dueToday ? "Nothing due today" : "No assignments yet"}
+            body={
+              dueToday
+                ? "No assignment deadline falls on today. Clear the filter to see the full semester."
+                : "They appear here after the next portal sync."
+            }
+          />
+        ) : (
+          <div className="divide-y divide-line/60">
+            {items.map((item) => {
+              const submission = effective(item);
+              const isOpen = expanded === item.id;
+              return (
+                <div key={item.id} id={`assignment-${item.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(item)}
+                    aria-expanded={isOpen}
+                    className="flex w-full flex-wrap items-start gap-3 px-5 py-3 text-left transition hover:bg-elevated/40"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                        <span className="truncate">{item.title}</span>
+                        <Badge
+                          tone={
+                            item.status.toLowerCase() === "closed"
+                              ? "muted"
+                              : "lime"
+                          }
+                        >
+                          {item.status || "—"}
+                        </Badge>
+                        <SubmissionTag
+                          submission={submission}
+                          checking={checking === item.id}
+                        />
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-dim">
+                        {item.subject} · {item.type}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-right">
+                        <span
+                          className={`block text-xs ${
+                            isOverdue(item) ? "text-amber" : "text-muted"
+                          }`}
+                        >
+                          {dueLabel(item.due)}
+                        </span>
+                        <span className="block text-[10px] text-dim">
+                          {item.evaluation_status || "Not evaluated"}
+                          {item.marks
+                            ? ` · ${item.marks}/${item.max_marks ?? "?"}`
+                            : ""}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`size-4 shrink-0 text-dim transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </span>
+                  </button>
+                  {isOpen ? (
+                    <SubmissionDetail
+                      submission={submission}
+                      loading={checking === item.id}
+                      error={errors[item.id] ?? null}
+                      onRefresh={() => void check(item, true)}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Submission status is not in the assignment list, so PESU Pulse checks a
+        row only when you open it. Results are cached for 30 minutes, and a sync
+        warms a few in the background.
+      </p>
+    </div>
+  );
+}
