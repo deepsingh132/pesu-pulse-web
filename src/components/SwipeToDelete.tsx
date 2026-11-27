@@ -104,3 +104,37 @@ export function SwipeToDelete({
     event.stopPropagation();
   }
 
+  return (
+    <div
+      className={cx("relative overflow-hidden", className)}
+      style={{ touchAction: "pan-y pinch-zoom" }}
+      onPointerDown={pointerDown}
+      onPointerMove={pointerMove}
+      onPointerUp={finish}
+      onPointerCancel={cancel}
+      onClickCapture={clickCapture}
+    >
+      <span
+        aria-hidden="true"
+        className={cx(
+          "pointer-events-none absolute inset-y-0 right-0 flex w-28 items-center justify-center bg-danger/15 text-danger transition-opacity",
+          offset < 0 ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <Trash2 className="size-4" />
+      </span>
+      <div
+        className={cx(
+          "relative bg-surface motion-reduce:transition-none",
+          dragging && "select-none",
+        )}
+        style={{
+          transform: `translate3d(${offset}px, 0, 0)`,
+          transition: dragging ? "none" : "transform 180ms ease",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
