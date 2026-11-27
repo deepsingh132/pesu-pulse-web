@@ -235,3 +235,133 @@ export function ExamModePage() {
           </div>
         </Card>
 
+        <Card>
+          <CardHeader
+            title="Study plan"
+            subtitle="Short, targeted and based on what is already due"
+            icon={<BookOpen className="size-4" />}
+          />
+          <div className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime/25 bg-lime/[0.06] p-3">
+              <div>
+                <p className="text-sm font-medium text-ink">
+                  {cards?.due
+                    ? `Review ${Math.min(cards.due, 20)} cards`
+                    : "No cards due right now"}
+                </p>
+                <p className="text-[11px] text-dim">
+                  {cards?.due
+                    ? "A 10–15 minute session is enough."
+                    : "New reviews will appear when they are due."}
+                </p>
+              </div>
+              {cards?.due ? (
+                <Link to="/study/review">
+                  <Button size="sm">
+                    Start review <ArrowRight className="size-3.5" />
+                  </Button>
+                </Link>
+              ) : (
+                <Button size="sm" disabled>
+                  Start review <ArrowRight className="size-3.5" />
+                </Button>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 text-[10px] uppercase tracking-wider text-dim">
+                Weak subjects
+              </p>
+              {weakSubjects.length ? (
+                <div className="space-y-1.5">
+                  {weakSubjects.map((subject) => (
+                    <Link
+                      key={subject.subject_code}
+                      to={`/attendance?subject=${subject.subject_code}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
+                    >
+                      <span className="min-w-0 truncate text-ink">
+                        {subject.subject_name}
+                      </span>
+                      <span className="shrink-0 text-danger">
+                        {pct(subject.percentage)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-lg border border-line bg-elevated/40 px-3 py-2 text-[11px] text-muted">
+                  Every subject is at or above your target. Keep the buffer.
+                </p>
+              )}
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader
+          title="Exam schedule and seating"
+          subtitle="ISA timetables from PESU announcements, plus published rooms and terminals"
+          icon={<MapPin className="size-4" />}
+        />
+        {exams.length === 0 ? (
+          <EmptyState
+            title="No upcoming exams"
+            body={
+              data?.link.linked
+                ? "ISA timetables load automatically from PESU Academy announcements. Use Refresh timetable to check now."
+                : "Link PESU Academy to load your ISA timetable and seating notices."
+            }
+            action={
+              data?.link.linked ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => void refreshTimetable()}
+                  loading={refreshing}
+                >
+                  <RefreshCw className="size-3.5" /> Refresh timetable
+                </Button>
+              ) : (
+                <Link to="/settings">
+                  <Button variant="secondary">Link PESU Academy</Button>
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <div className="divide-y divide-line/60">
+            {exams.map((exam) => (
+              <div
+                key={`${exam.subject_code}-${exam.assessment}-${exam.starts_at}`}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber">
+                  <CalendarClock className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {exam.subject_name}
+                  </p>
+                  <p className="truncate text-[11px] text-dim">
+                    {exam.subject_code} · {exam.assessment || "Assessment"} ·{" "}
+                    {examWhen(exam.starts_at)}
+                  </p>
+                  {exam.source === "timetable" && exam.source_title ? (
+                    <p className="mt-0.5 truncate text-[10px] text-dim">
+                      From PESU announcement: {exam.source_title}
+                      {exam.source_date ? ` · ${exam.source_date}` : ""}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-xs text-ink">
+                    {exam.room || "Room TBA"}
+                  </p>
+                  <p className="text-[10px] text-dim">
+                    {exam.terminal ||
+                      (exam.source === "timetable"
+                        ? "Seating notice pending"
+                        : "Terminal TBA")}
+                  </p>
+                </div>
