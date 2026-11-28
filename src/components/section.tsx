@@ -740,3 +740,87 @@ export function SectionSharedDecks() {
   );
 }
 
+export function ClassPulse() {
+  const { data, loading } = useApi<SectionPulse>("/section/pulse", {
+    pollMs: 120_000,
+  });
+  if (loading && !data) return <Skeleton className="h-40 w-full" />;
+  if (!data) return null;
+  return (
+    <Card className="overflow-hidden">
+      <div className="bg-gradient-to-br from-sky/[0.12] via-transparent to-lime/[0.06] p-5">
+        <p className="text-[10px] uppercase tracking-[0.18em] text-sky">
+          Class pulse · this week
+        </p>
+        <div className="mt-2 flex flex-wrap items-end gap-x-5 gap-y-1">
+          <p className="font-mono text-3xl font-semibold text-ink">
+            {data.active_discussions}
+          </p>
+          <p className="pb-1 text-xs text-muted">active discussions</p>
+          <p className="pb-1 text-[11px] text-dim">
+            {data.counts.polls} polls · {data.counts.doubts} doubts ·{" "}
+            {data.counts.notices} notices
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-4 p-4 lg:grid-cols-2">
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
+            <CalendarClock className="size-3.5" /> Top deadlines
+          </p>
+          {data.deadlines.length ? (
+            <div className="space-y-1.5">
+              {data.deadlines.map((item) => (
+                <div
+                  key={`${item.title}-${item.due}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs"
+                >
+                  <span className="min-w-0 truncate text-ink">
+                    {item.title}
+                    {item.count > 1 ? (
+                      <span className="text-dim"> · {item.count} students</span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 text-[10px] text-amber">
+                    {shortDate(item.due)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted">No deadlines in the next 7 days.</p>
+          )}
+        </div>
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
+            <Trophy className="size-3.5" /> Attendance leaders
+          </p>
+          {data.leaders.length ? (
+            <div className="space-y-1.5">
+              {data.leaders.map((leader) => (
+                <div
+                  key={leader.id}
+                  className="flex items-center gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs"
+                >
+                  <span className="w-4 text-center font-mono text-dim">
+                    {leader.rank}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-ink">
+                    {leader.name}
+                  </span>
+                  <span className="font-mono text-lime">{pct(leader.percentage)}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted">Nobody is sharing attendance yet.</p>
+          )}
+          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-dim">
+            <Megaphone className="size-3" /> {data.shared_decks} shared deck
+            {data.shared_decks === 1 ? "" : "s"} this week
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}
