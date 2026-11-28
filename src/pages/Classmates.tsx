@@ -318,3 +318,86 @@ function Notices() {
   );
 }
 
+export function ClassmatesPage() {
+  const { data, loading, error, refetch } = useApi<SectionPayload>("/section", {
+    pollMs: 60_000,
+  });
+  const embedded =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("embed");
+  const section = data?.section;
+  const members = data?.members ?? [];
+  const [tab, setTab] = useState<
+    "pulse" | "directory" | "polls" | "lost" | "groups" | "doubts" | "decks"
+  >("pulse");
+  const activeTab = section ? tab : "directory";
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Section</h1>
+          <p className="mt-1 text-sm text-muted">
+            Everyone from your division who uses PESU Pulse.
+          </p>
+        </div>
+        <Link to={`/chat${embedded ? "?embed=1" : ""}`}>
+          <Button variant="secondary" size="sm">
+            <MessageCircle className="size-3.5" />
+            Open chat
+          </Button>
+        </Link>
+      </header>
+
+      {section ? (
+      <div
+        role="tablist"
+        aria-label="Section areas"
+        className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1"
+      >
+        {(
+          [
+            ["pulse", "Pulse"],
+            ["directory", "Directory"],
+            ["polls", "Polls"],
+            ["lost", "Lost & found"],
+            ["groups", "Study groups"],
+            ["doubts", "Doubts"],
+            ["decks", "Decks"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`min-h-10 shrink-0 rounded-lg px-3 text-[11px] font-medium transition ${
+              tab === key
+                ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      ) : null}
+
+      {activeTab === "pulse" ? (
+        <div className="space-y-4">
+          <ClassPulse />
+          {section ? <Notices /> : null}
+        </div>
+      ) : tab === "polls" ? (
+        <SectionPolls />
+      ) : tab === "lost" ? (
+        <SectionPosts kind="lost_found" />
+      ) : tab === "groups" ? (
+        <SectionPosts kind="study_group" />
+      ) : tab === "doubts" ? (
+        <SectionDoubts />
+      ) : tab === "decks" ? (
+        <SectionSharedDecks />
+      ) : null}
+
