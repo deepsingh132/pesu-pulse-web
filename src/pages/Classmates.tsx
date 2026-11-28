@@ -401,3 +401,126 @@ export function ClassmatesPage() {
         <SectionSharedDecks />
       ) : null}
 
+      {activeTab === "directory" ? (
+        <>
+      {section ? (
+        <Card>
+          <CardHeader
+            title={section.label || "Your section"}
+            subtitle={`${section.class_name ?? "Current semester"} · ${members.length} ${
+              members.length === 1 ? "student" : "students"
+            } on PESU Pulse`}
+            icon={<Users className="size-4" />}
+            action={<Badge tone="lime">{section.section ?? "—"}</Badge>}
+          />
+          {loading && !data ? (
+            <div className="space-y-2 p-4">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : members.length === 0 ? (
+            <EmptyState title="No classmates yet" body={data?.reason ?? undefined} />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+              {members.map((member) => (
+                <div
+                  key={member.id}
+                  className={`flex items-center gap-3 rounded-xl border p-3 ${
+                    member.is_self
+                      ? "border-lime/30 bg-lime/[0.035]"
+                      : "border-line bg-elevated/40"
+                  }`}
+                >
+                  <Avatar member={member} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink">
+                      <Link
+                        to={`/pulse/${member.id}`}
+                        className="truncate hover:text-lime hover:underline"
+                      >
+                        {member.name}
+                      </Link>
+                      {member.is_self ? (
+                        <span className="rounded bg-lime/15 px-1 py-0.5 text-[9px] uppercase tracking-wider text-lime">
+                          you
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="truncate text-[11px] text-dim">
+                      {member.srn ?? "SRN hidden"}
+                      {member.online
+                        ? " · online"
+                        : member.last_seen_at
+                          ? ` · last seen ${relativeTime(member.last_seen_at)}`
+                          : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    {member.attendance ? (
+                      <>
+                        <p className="font-mono text-sm font-semibold text-lime">
+                          {pct(member.attendance.percentage)}
+                        </p>
+                        <p className="text-[10px] text-dim">
+                          {member.attendance.attended}/{member.attendance.total}
+                        </p>
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-dim">
+                        <Lock className="size-3" />
+                        private
+                      </span>
+                    )}
+                    <p className="mt-0.5 text-[9px] text-dim">
+                      {member.last_sync_at
+                        ? relativeTime(member.last_sync_at)
+                        : "never synced"}
+                    </p>
+                    {!member.is_self ? (
+                      member.can_message === false ? (
+                        <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-danger">
+                          <Lock className="size-3" />
+                          {member.blocked_by_me ? "blocked" : "unavailable"}
+                        </span>
+                      ) : (
+                        <Link
+                          to={`/chat?dm=${member.id}${embedded ? "&embed=1" : ""}`}
+                          className="mt-1 inline-flex items-center gap-1 text-[10px] text-sky hover:underline"
+                        >
+                          <MessageCircle className="size-3" />
+                          message
+                        </Link>
+                      )
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : loading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : (
+        <Card>
+          {error ? (
+            <ErrorState
+              title="Could not load your section"
+              body={error}
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <EmptyState
+              title="Section not available"
+              body={
+                data?.reason ??
+                "Link your PESU account, then sync once so your branch and division come through."
+              }
+            />
+          )}
+        </Card>
+      )}
+
+      {data?.leaderboard ? <Leaderboard data={data.leaderboard} /> : null}
+
+      {section ? <Notices /> : null}
+
