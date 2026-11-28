@@ -234,3 +234,87 @@ function Notices() {
           </p>
         </form>
 
+        {loading && !data ? (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((index) => (
+              <div
+                key={index}
+                className="notice-paper h-28 rounded-xl p-4"
+                style={{ "--tilt": `${NOTICE_TILTS[index]}deg` } as CSSProperties}
+              >
+                <div className="h-2.5 w-2/3 animate-pulse rounded bg-[#ddd0b8]" />
+                <div className="mt-2 h-2.5 w-1/2 animate-pulse rounded bg-[#e5d9c3]" />
+              </div>
+            ))}
+          </div>
+        ) : notices.length === 0 ? (
+          <div
+            className="notice-paper mx-auto max-w-sm rounded-xl px-5 py-6 text-center"
+            style={{ "--tilt": "0.6deg" } as CSSProperties}
+          >
+            <p className="text-sm font-semibold text-[#2f2a22]">
+              Nothing pinned yet
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[#6f6555]">
+              Be the first to leave a note for your section.
+            </p>
+          </div>
+        ) : (
+          <div className="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+            {notices.map((notice) => {
+              const tilt = NOTICE_TILTS[notice.id % NOTICE_TILTS.length];
+              const taped = notice.id % 3 === 2;
+              const pin = NOTICE_PINS[notice.id % NOTICE_PINS.length];
+              return (
+                <article
+                  key={notice.id}
+                  className="notice-paper relative flex min-w-0 flex-col rounded-xl px-4 pb-3 pt-5"
+                  style={
+                    {
+                      "--tilt": `${tilt}deg`,
+                      "--pin": pin,
+                    } as CSSProperties
+                  }
+                >
+                  {taped ? (
+                    <span aria-hidden className="notice-tape" />
+                  ) : (
+                    <span aria-hidden className="notice-pin" />
+                  )}
+                  {notice.is_official ? (
+                    <span className="mb-2 inline-flex w-fit items-center rounded-full bg-[#2f5d1f] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#f6ecda]">
+                      {notice.pinned ? "Official · pinned" : "Official"}
+                    </span>
+                  ) : null}
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#2f2a22]">
+                    {notice.body}
+                  </p>
+                  <div className="mt-3 flex items-end justify-between gap-2 border-t border-[#e2d6bf] pt-2">
+                    <p className="min-w-0 text-[10px] leading-snug text-[#6f6555]">
+                      <span className="font-semibold text-[#4a4337]">
+                        {notice.author_name}
+                      </span>
+                      {notice.is_mine ? " · you" : ""}
+                      <span className="block">{relativeTime(notice.created_at)}</span>
+                    </p>
+                    {notice.can_delete ? (
+                      <button
+                        type="button"
+                        aria-label={`Delete notice by ${notice.author_name}`}
+                        onClick={() => void remove(notice.id)}
+                        className="shrink-0 rounded-lg p-1.5 text-[#8c8270] transition hover:bg-[#ecdcc2] hover:text-[#a12a22]"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
