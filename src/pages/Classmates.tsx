@@ -120,3 +120,117 @@ function Leaderboard({ data }: { data: SectionPayload["leaderboard"] }) {
 const NOTICE_TILTS = [-1.1, 0.8, -0.5, 1.2, -0.9, 0.5];
 const NOTICE_PINS = ["#c9f56d", "#ff7d72", "#7cc7ff", "#f5c451"];
 
+function Notices() {
+  const toast = useToast();
+  const { data, loading, refetch } = useApi<{ notices: SectionNotice[] }>(
+    "/section/notices",
+    { pollMs: 60_000 },
+  );
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function post() {
+    const text = body.trim();
+    if (!text) return;
+    setBusy(true);
+    try {
+      await api.post("/section/notices", { body: text });
+      setBody("");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not post", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: number) {
+    try {
+      await api.del(`/section/notices/${id}`);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete", "error");
+    }
+  }
+
+  const notices = data?.notices ?? [];
+
+  return (
+    <section
+      id="notices"
+      aria-labelledby="notices-heading"
+      className="scroll-mt-24 overflow-hidden rounded-3xl border border-[#4b3726] bg-[#241a12] shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]"
+    >
+      <div className="cork-board px-4 py-5 sm:px-6 sm:py-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#6b5138] bg-[#3b2b1d] text-[#e8d9bf] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            >
+              <Megaphone className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="notices-heading"
+                className="text-[15px] font-semibold leading-tight text-[#f6ecda]"
+              >
+                Section notices
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#cfbda1]">
+                Small announcements for your division — visible only to your section
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-[#6b5138] bg-[#3b2b1d]/90 px-3 py-1 text-[11px] font-semibold text-[#f0e3cd]">
+            {notices.length} pinned
+          </span>
+        </div>
+
+        <form
+          className="notice-paper mb-6 rounded-xl p-3.5 sm:p-4"
+          style={{ "--tilt": "-0.35deg" } as CSSProperties}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void post();
+          }}
+        >
+          <label
+            htmlFor="notice-composer"
+            className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7c7160]"
+          >
+            Pin a new notice
+          </label>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+            <textarea
+              id="notice-composer"
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder="Lab moved to A 506, quiz on Friday…"
+              maxLength={1000}
+              rows={2}
+              className="min-h-11 w-full resize-y rounded-lg border border-[#d3c7b0] bg-[#fffdf8] px-3 py-2 text-sm leading-relaxed text-[#2f2a22] outline-none transition placeholder:text-[#8c8270] focus:border-[#a89a7d]"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void post();
+                }
+              }}
+            />
+            <Button
+              type="submit"
+              onClick={() => void post()}
+              loading={busy}
+              disabled={!body.trim()}
+              className="shrink-0"
+            >
+              <Send className="size-3.5" />
+              Pin notice
+            </Button>
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-[#7c7160]">
+            Enter pins it, Shift+Enter adds a line. In this demo you can remove
+            your own notices.
+          </p>
+        </form>
+
