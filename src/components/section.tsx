@@ -510,3 +510,113 @@ export function SectionDoubts() {
     }
   }
 
+  const doubts = data?.doubts ?? [];
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <p className="text-sm font-semibold text-ink">Ask anonymously</p>
+        <p className="mt-0.5 text-[11px] text-dim">
+          Your name is hidden on anonymous doubts, but moderation still applies.
+        </p>
+        <div className="mt-3">
+          <Composer
+            placeholder="What is the difference between 3NF and BCNF?"
+            value={body}
+            onChange={setBody}
+            onSubmit={() => void create()}
+            busy={busy}
+            action="Ask"
+          />
+          <label className="mt-2 inline-flex items-center gap-2 text-[11px] text-muted">
+            <input
+              type="checkbox"
+              checked={anonymous}
+              onChange={(event) => setAnonymous(event.target.checked)}
+              className="accent-[var(--color-lime)]"
+            />
+            Post anonymously
+          </label>
+        </div>
+      </Card>
+
+      {loading && !data ? (
+        <Skeleton className="h-40 w-full" />
+      ) : doubts.length === 0 ? (
+        <Card>
+          <EmptyState title="No doubts yet" body="Ask the first question — anonymously if you prefer." />
+        </Card>
+      ) : (
+        doubts.map((doubt) => (
+          <Card key={doubt.id} className="p-4">
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                onClick={() => void vote(doubt)}
+                className={cx(
+                  "flex w-11 shrink-0 flex-col items-center rounded-lg border px-1 py-1.5 text-[10px] transition",
+                  doubt.upvoted
+                    ? "border-lime/40 bg-lime/10 text-lime"
+                    : "border-line text-dim hover:text-ink",
+                )}
+              >
+                <ThumbsUp className="size-3.5" />
+                {doubt.upvotes}
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="whitespace-pre-wrap break-words text-sm text-ink">
+                  {doubt.body}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-dim">
+                  <span>{doubt.author_name}</span>
+                  <span>·</span>
+                  <span>{relativeTime(doubt.created_at)}</span>
+                  {doubt.can_delete ? (
+                    <button
+                      type="button"
+                      onClick={() => void removeDoubt(doubt)}
+                      className="text-dim hover:text-danger"
+                    >
+                      Delete
+                    </button>
+                  ) : null}
+                </p>
+
+                {doubt.answers.length ? (
+                  <div className="mt-3 space-y-2">
+                    {doubt.answers.map((item) => (
+                      <div
+                        key={item.id}
+                        className={cx(
+                          "rounded-lg border px-3 py-2",
+                          item.verified
+                            ? "border-lime/30 bg-lime/[0.05]"
+                            : "border-line/60 bg-elevated/30",
+                        )}
+                      >
+                        <p className="whitespace-pre-wrap break-words text-xs text-muted">
+                          {item.body}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-dim">
+                          <span>{item.author_name}</span>
+                          <span>·</span>
+                          <span>{relativeTime(item.created_at)}</span>
+                          {item.verified ? (
+                            <Badge tone="lime">
+                              <ShieldCheck className="size-3" /> verified
+                            </Badge>
+                          ) : null}
+                          {item.can_verify ? (
+                            <button
+                              type="button"
+                              onClick={() => void verify(item.id)}
+                              className="text-lime hover:underline"
+                            >
+                              {item.verified ? "Unverify" : "Verify"}
+                            </button>
+                          ) : null}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
