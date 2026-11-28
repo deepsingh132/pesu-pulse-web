@@ -380,3 +380,133 @@ export function SectionPosts({ kind }: { kind: "lost_found" | "study_group" }) {
         </div>
       </Card>
 
+      {loading && !data ? (
+        <Skeleton className="h-28 w-full" />
+      ) : posts.length === 0 ? (
+        <Card>
+          <EmptyState title={`No ${copy.title.toLowerCase()} posts`} body="Start the first one." />
+        </Card>
+      ) : (
+        posts.map((post) => (
+          <Card key={post.id} className={cx("p-4", post.status === "resolved" && "opacity-65")}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">{post.title}</p>
+                <p className="text-[10px] text-dim">
+                  {post.author_name} · {relativeTime(post.created_at)}
+                  {post.status === "resolved" ? " · resolved" : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                {post.can_edit ? (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => void resolve(post)}>
+                      {post.status === "open" ? "Resolve" : "Reopen"}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => void remove(post)}
+                      className="rounded p-1 text-dim hover:text-danger"
+                      aria-label="Delete post"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+            {post.body ? (
+              <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted">
+                {post.body}
+              </p>
+            ) : null}
+            {post.contact ? (
+              <p className="mt-2 text-[11px] text-sky">Contact: {post.contact}</p>
+            ) : null}
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+function MapPinIcon() {
+  return <CalendarClock className="size-4" />;
+}
+
+export function SectionDoubts() {
+  const toast = useToast();
+  const { data, loading, refetch } = useApi<{ doubts: SectionDoubt[] }>(
+    "/section/doubts",
+    { pollMs: 60_000 },
+  );
+  const [body, setBody] = useState("");
+  const [anonymous, setAnonymous] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [answerFor, setAnswerFor] = useState<number | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [answerAnonymous, setAnswerAnonymous] = useState(false);
+
+  async function create() {
+    if (body.trim().length < 3) return;
+    setBusy(true);
+    try {
+      await api.post("/section/doubts", {
+        body: body.trim(),
+        anonymous,
+      });
+      setBody("");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not post doubt", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function vote(doubt: SectionDoubt) {
+    try {
+      await api.post(`/section/doubts/${doubt.id}/vote`);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not upvote", "error");
+    }
+  }
+
+  async function sendAnswer(doubt: SectionDoubt) {
+    if (answer.trim().length < 1) return;
+    setBusy(true);
+    try {
+      await api.post(`/section/doubts/${doubt.id}/answers`, {
+        body: answer.trim(),
+        anonymous: answerAnonymous,
+      });
+      setAnswer("");
+      setAnswerFor(null);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not answer", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verify(answerId: number) {
+    try {
+      await api.post(`/section/doubts/answers/${answerId}/verify`);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not verify", "error");
+    }
+  }
+
+  async function removeDoubt(doubt: SectionDoubt) {
+    if (!window.confirm("Delete this doubt?")) return;
+    try {
+      await api.del(`/section/doubts/${doubt.id}`);
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete", "error");
+    }
+  }
+
