@@ -524,3 +524,21 @@ export function ClassmatesPage() {
 
       {section ? <Notices /> : null}
 
+      <Card>
+        <CardHeader
+          title="How this works"
+          subtitle="Section data comes from your own PESU profile. The portal does not expose a class roster, so this list is built from PESU Pulse accounts in your division."
+          icon={<GraduationCap className="size-4" />}
+        />
+        <ul className="space-y-2 px-5 py-4 text-xs leading-relaxed text-muted">
+          <li>· Name and SRN are visible to your section, as they would be in class.</li>
+          <li>· Photos follow each student's Profile photo setting in Settings.</li>
+          <li>· Attendance percentages stay private until that student opts in (Settings → Section directory).</li>
+          <li>· Anyone can hide themselves from the directory at any time.</li>
+        </ul>
+      </Card>
+        </>
+      ) : null}
+    </div>
+  );
+}
