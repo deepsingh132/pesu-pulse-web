@@ -620,3 +620,123 @@ export function SectionDoubts() {
                   </div>
                 ) : null}
 
+                {answerFor === doubt.id ? (
+                  <div className="mt-3 space-y-2">
+                    <Composer
+                      placeholder="Write a helpful answer…"
+                      value={answer}
+                      onChange={setAnswer}
+                      onSubmit={() => void sendAnswer(doubt)}
+                      busy={busy}
+                      action="Answer"
+                    />
+                    <label className="flex items-center gap-2 text-[10px] text-dim">
+                      <input
+                        type="checkbox"
+                        checked={answerAnonymous}
+                        onChange={(event) => setAnswerAnonymous(event.target.checked)}
+                        className="accent-[var(--color-lime)]"
+                      />
+                      Answer anonymously
+                    </label>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAnswerFor(doubt.id);
+                      setAnswer("");
+                    }}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
+                  >
+                    <MessageCircle className="size-3" />
+                    Answer
+                  </button>
+                )}
+              </div>
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+export function SectionSharedDecks() {
+  const toast = useToast();
+  const { data, loading, refetch } = useApi<{ decks: SharedDeck[] }>(
+    "/section/decks",
+    { pollMs: 60_000 },
+  );
+  const [busy, setBusy] = useState<number | null>(null);
+
+  async function copy(deck: SharedDeck) {
+    setBusy(deck.id);
+    try {
+      const result = await api.post<{
+        id: number;
+        cards: number;
+        already_imported: boolean;
+      }>(`/section/decks/${deck.id}/copy`);
+      toast.push(
+        result.already_imported
+          ? `“${deck.title}” is already in your study decks.`
+          : `Imported ${result.cards} cards to your study decks`,
+        "success",
+      );
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not import", "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const decks = data?.decks ?? [];
+  return (
+    <Card>
+      <CardHeader
+        title="Shared decks"
+        subtitle="Decks shared with your section or course — import a copy to study"
+        icon={<Layers className="size-4" />}
+      />
+      {loading && !data ? (
+        <Skeleton className="m-4 h-20" />
+      ) : decks.length === 0 ? (
+        <EmptyState
+          title="No shared decks yet"
+          body="Share a deck from Study to make it available to your section. Only share decks you have permission to distribute."
+        />
+      ) : (
+        <div className="divide-y divide-line/60">
+          {decks.map((deck) => (
+            <div key={deck.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 truncate text-sm text-ink">
+                  {deck.title}
+                  {deck.share_scope === "course" ? (
+                    <Badge tone="sky">Course</Badge>
+                  ) : null}
+                </p>
+                <p className="text-[11px] text-dim">
+                  {deck.author_name} · {deck.card_count} cards
+                  {deck.subject_title ? ` · ${deck.subject_title}` : ""}
+                  {deck.is_mine ? " · yours" : ""}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void copy(deck)}
+                loading={busy === deck.id}
+              >
+                Import
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
