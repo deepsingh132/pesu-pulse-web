@@ -1386,3 +1386,131 @@ function ClubChat({
   );
 }
 
+function CreateClubPage({
+  topics,
+  onClose,
+  onCreated,
+}: {
+  topics: ClubTopic[];
+  onClose: () => void;
+  onCreated: (id: number) => void;
+}) {
+  const toast = useToast();
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function create() {
+    const form = formRef.current;
+    if (!form) return;
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const topic = String(data.get("topic") ?? "tech");
+    const description = String(data.get("description") ?? "").trim();
+    if (name.length < 3) {
+      toast.push("Club name needs at least 3 characters", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await api.post<ClubDetail>("/clubs", {
+        name,
+        topic,
+        description,
+      });
+      toast.push(`${created.club.name} created`, "success");
+      onCreated(created.club.id);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not create the club",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="flex items-start gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Back to E-Clubs"
+          className="mt-1 rounded-lg p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
+        >
+          <ArrowLeft className="size-4" />
+        </button>
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
+            Student communities
+          </p>
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            <Plus className="size-6 text-lime" />
+            Create an E-Club
+          </h1>
+          <p className="mt-1 max-w-xl text-sm text-muted">
+            A public room for a subject, hobby or idea. You will be the owner
+            and can delete it later.
+          </p>
+        </div>
+      </header>
+
+      <Card className="mx-auto w-full max-w-2xl p-5">
+        <form
+          ref={formRef}
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void create();
+          }}
+        >
+          <Field
+            label="Club name"
+            hint="3–60 characters, unique across E-Clubs."
+          >
+            <Input
+              name="name"
+              maxLength={60}
+              placeholder="e.g. Cybersec Guild"
+            />
+          </Field>
+
+          <div>
+            <p className="mb-2 text-xs font-medium text-ink">Topic</p>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {topics.map((item) => {
+                const style = topicStyle(item.key);
+                const Icon = style.icon;
+                return (
+                  <label
+                    key={item.key}
+                    className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated/50 px-2 py-2 text-left text-[11px] text-muted hover:text-ink has-[:checked]:border-lime/40 has-[:checked]:bg-lime/10 has-[:checked]:text-lime"
+                  >
+                    <input
+                      type="radio"
+                      name="topic"
+                      value={item.key}
+                      defaultChecked={item.key === "tech"}
+                      className="sr-only"
+                    />
+                    <Icon className="size-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <Field
+            label="Short description"
+            hint="Optional — what happens in this club?"
+          >
+            <textarea
+              name="description"
+              maxLength={280}
+              rows={3}
+              placeholder="Weekly build nights, CTF practice, robotics…"
+              className="w-full resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim focus:border-lime/60 focus:outline-none"
+            />
+          </Field>
+
