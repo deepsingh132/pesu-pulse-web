@@ -926,3 +926,130 @@ function MemberRow({ member }: { member: ClubMember }) {
   );
 }
 
+function ClubChat({
+  threadId,
+  clubName,
+  onActivity,
+}: {
+  threadId: number;
+  clubName: string;
+  onActivity: () => void;
+}) {
+  const toast = useToast();
+  const visible = useDocumentVisible();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<ChatReplyPreview | null>(null);
+  const [flashId, setFlashId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChatMessage | null>(null);
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [sending, setSending] = useState(false);
+  const [typing, setTyping] = useState<string[]>([]);
+  const { data: wallpaperData } = useApi<ChatWallpaperConfig>("/chat/wallpaper");
+  const wallpaper = wallpaperData ?? DEFAULT_CHAT_WALLPAPER;
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastIdRef = useRef(0);
+  const lastTypingSent = useRef(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+    let timer: number | undefined;
+    setMessages([]);
+    setTyping([]);
+    setReplyTo(null);
+    lastIdRef.current = 0;
+
+    async function pull(first = false) {
+      if (inFlight || cancelled) return;
+      inFlight = true;
+      try {
+        const response = await api.get<{
+          messages: ChatMessage[];
+          typing: string[];
+          receipts?: ChatReceipt[];
+          deletions?: Array<{ id: number }>;
+        }>(
+          `/chat/threads/${threadId}/messages?after_id=${
+            first ? 0 : lastIdRef.current
+          }&limit=200`,
+        );
+        if (cancelled) return;
+        setTyping(response.typing ?? []);
+        const batch = response.messages ?? [];
+        if (
+          batch.length > 0 ||
+          response.receipts?.length ||
+          response.deletions?.length
+        ) {
+          if (batch.length > 0) {
+            lastIdRef.current = Math.max(
+              lastIdRef.current,
+              ...batch.map((message) => message.id),
+            );
+            requestAnimationFrame(() =>
+              bottomRef.current?.scrollIntoView({ behavior: "smooth" }),
+            );
+          }
+          setMessages((prev) =>
+            applyDeletions(
+              applyReceipts(mergeMessages(prev, batch), response.receipts),
+              response.deletions,
+            ),
+          );
+        }
+        void api.post(`/chat/threads/${threadId}/read`).catch(() => undefined);
+      } catch {
+        /* keep the last good state */
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    if (!visible) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    void pull(true).then(() => {
+      if (!cancelled) {
+        timer = window.setInterval(() => void pull(false), POLL_MS);
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [threadId, visible]);
+
+  function startReply(message: ChatMessage) {
+    if (message.id < 1 || message.deleted) return;
+    setReplyTo({
+      id: message.id,
+      body: message.body,
+      kind: message.kind,
+      deleted: false,
+      author_id: message.author_id,
+      author_name: message.is_mine ? "You" : message.author_name,
+      is_mine: message.is_mine,
+    });
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
+  function jumpToMessage(id: number) {
+    const node = document.getElementById(`club-message-${id}`);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlashId(id);
+    window.setTimeout(() => {
+      setFlashId((current) => (current === id ? null : current));
+    }, 1500);
+  }
+
