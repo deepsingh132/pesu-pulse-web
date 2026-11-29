@@ -1053,3 +1053,115 @@ function ClubChat({
     }, 1500);
   }
 
+  async function deliver(
+    bodyText: string,
+    kind: "text" | "gif",
+  ): Promise<boolean> {
+    const body = bodyText.trim();
+    if (!body || sending) return false;
+    const resolvedKind =
+      kind === "text" && isDirectGifUrl(body) ? "gif" : kind;
+    const replyingTo = replyTo;
+    setSending(true);
+    const optimistic: ChatMessage = {
+      id: -Date.now(),
+      body,
+      kind: resolvedKind,
+      deleted: false,
+      author_id: -1,
+      author_name: "You",
+      created_at: new Date().toISOString(),
+      is_mine: true,
+      reply_to: replyingTo,
+      receipt: "sending",
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    if (kind === "text") setDraft("");
+    setReplyTo(null);
+    try {
+      const saved = await api.post<ChatMessage>(
+        `/chat/threads/${threadId}/messages`,
+        { body, kind: resolvedKind, reply_to_id: replyingTo?.id ?? null },
+      );
+      setMessages((prev) =>
+        mergeMessages(
+          prev.filter((message) => message.id !== optimistic.id),
+          [saved],
+        ),
+      );
+      lastIdRef.current = Math.max(lastIdRef.current, saved.id);
+      onActivity();
+      return true;
+    } catch (err) {
+      setMessages((prev) =>
+        prev.filter((message) => message.id !== optimistic.id),
+      );
+      if (kind === "text") setDraft(body);
+      setReplyTo(replyingTo);
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not send",
+        "error",
+      );
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function send() {
+    void deliver(draft, "text");
+  }
+
+  async function sendGif(url: string): Promise<boolean> {
+    return deliver(url, "gif");
+  }
+
+  function canDeleteMessage(message: ChatMessage): boolean {
+    if (!message.is_mine || message.deleted || message.id < 1) return false;
+    if (!message.created_at) return false;
+    return (
+      now - new Date(message.created_at).getTime() <
+      24 * 60 * 60 * 1000
+    );
+  }
+
+  async function removeMessage() {
+    if (!deleteTarget) return;
+    setDeletingMessage(true);
+    try {
+      await api.del(
+        `/chat/threads/${threadId}/messages/${deleteTarget.id}`,
+      );
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (message.id === deleteTarget.id) {
+            return {
+              ...message,
+              deleted: true,
+              body: "",
+              reply_to: null,
+            };
+          }
+          if (message.reply_to?.id === deleteTarget.id) {
+            return {
+              ...message,
+              reply_to: { ...message.reply_to, deleted: true, body: "" },
+            };
+          }
+          return message;
+        }),
+      );
+      if (replyTo?.id === deleteTarget.id) setReplyTo(null);
+      setDeleteTarget(null);
+      onActivity();
+      toast.push("Message deleted", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not delete the message",
+        "error",
+      );
+    } finally {
+      setDeletingMessage(false);
+    }
+  }
+
