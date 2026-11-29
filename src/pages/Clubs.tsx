@@ -730,3 +730,124 @@ function ClubRoom({
     );
   }
 
+  return (
+    <>
+      <Card className="flex h-[36rem] min-h-[32rem] flex-col overflow-hidden p-0">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line/70 px-4 py-3">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to E-Clubs"
+            className="rounded-lg p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
+          >
+            <ArrowLeft className="size-4" />
+          </button>
+          <TopicMark topic={club.topic} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-base font-semibold text-ink">
+                {club.name}
+              </h1>
+              <Badge tone="muted">{club.topic_label}</Badge>
+              {club.joined ? <Badge tone="lime">member</Badge> : null}
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-dim">
+              {club.member_count} {club.member_count === 1 ? "member" : "members"}
+              {club.description ? ` · ${club.description}` : ""}
+            </p>
+          </div>
+          {club.joined ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setMembersOpen(true)}
+              >
+                <Users className="size-3.5" />
+                Members
+              </Button>
+              {data.can_manage ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmAction("delete")}
+                  className="text-danger hover:text-danger"
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmAction("leave")}
+                >
+                  <LogOut className="size-3.5" />
+                  Leave
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button onClick={() => void join()} loading={busy}>
+              <Plus className="size-4" />
+              Join club
+            </Button>
+          )}
+        </div>
+
+        {club.joined && club.thread_id ? (
+          <ClubChat
+            threadId={club.thread_id}
+            clubName={club.name}
+            onActivity={onChanged}
+          />
+        ) : (
+          <div className="p-8">
+            <div
+              className={cx(
+                "mx-auto flex max-w-md flex-col items-center text-center",
+              )}
+            >
+              <span
+                className={cx(
+                  "grid size-16 place-items-center rounded-2xl border",
+                  style.text,
+                  style.bg,
+                  style.border,
+                )}
+              >
+                <Icon className="size-8" />
+              </span>
+              <h2 className="mt-4 text-lg font-semibold text-ink">
+                {club.name}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {club.description || "A student-run room for this topic."}
+              </p>
+              <p className="mt-2 text-[11px] text-dim">
+                Join to see the members and open the club chat.
+              </p>
+              <Button className="mt-4" onClick={() => void join()} loading={busy}>
+                <Plus className="size-4" />
+                Join {club.name}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <Modal
+        open={membersOpen}
+        onClose={() => setMembersOpen(false)}
+        title={`${club.name} members`}
+        subtitle={`${club.member_count} ${
+          club.member_count === 1 ? "student" : "students"
+        } in this club`}
+      >
+        <div className="-mx-2 max-h-[26rem] overflow-y-auto">
+          {(data.members ?? []).map((member) => (
+            <MemberRow key={member.id} member={member} />
+          ))}
+        </div>
+      </Modal>
+
