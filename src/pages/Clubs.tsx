@@ -1292,3 +1292,97 @@ function ClubChat({
         </p>
       ) : null}
 
+      <div className="border-t border-line/70">
+        {replyTo ? (
+          <ReplyComposerBar
+            reply={replyTo}
+            onCancel={() => {
+              setReplyTo(null);
+              window.requestAnimationFrame(() => textareaRef.current?.focus());
+            }}
+          />
+        ) : null}
+        <form
+          className="flex items-end gap-2 p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send();
+          }}
+        >
+          <ChatEmojiPicker
+            value={draft}
+            onChange={setDraft}
+            textareaRef={textareaRef}
+          />
+          <ChatGifButton onSend={sendGif} disabled={sending} />
+          <textarea
+            ref={textareaRef}
+            aria-label={`Message ${clubName}`}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              if (
+                event.target.value.trim() &&
+                Date.now() - lastTypingSent.current > 3000
+              ) {
+                lastTypingSent.current = Date.now();
+                void api
+                  .post(`/chat/threads/${threadId}/typing`)
+                  .catch(() => undefined);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && replyTo) {
+                event.preventDefault();
+                setReplyTo(null);
+                return;
+              }
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            rows={1}
+            maxLength={2000}
+            placeholder={`Message ${clubName}…`}
+            className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-dim focus:outline-none focus:ring-1 focus:ring-lime/40"
+          />
+          <Button type="submit" loading={sending} disabled={!draft.trim()}>
+            <Send className="size-3.5" />
+          </Button>
+        </form>
+      </div>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deletingMessage) setDeleteTarget(null);
+        }}
+        title="Delete this message?"
+        subtitle="This removes the message for everyone in the club."
+      >
+        <p className="text-sm text-muted">
+          You can delete your own messages for up to 24 hours after sending
+          them. This action cannot be undone.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => setDeleteTarget(null)}
+            disabled={deletingMessage}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => void removeMessage()}
+            loading={deletingMessage}
+          >
+            <Trash2 className="size-3.5" /> Delete
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
