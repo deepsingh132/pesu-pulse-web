@@ -851,3 +851,78 @@ function ClubRoom({
         </div>
       </Modal>
 
+      <Modal
+        open={confirmAction !== null}
+        onClose={() => {
+          if (!busy) setConfirmAction(null);
+        }}
+        title={
+          confirmAction === "delete" ? "Delete this club?" : "Leave this club?"
+        }
+        subtitle={
+          confirmAction === "delete"
+            ? "The club, its members and every message will be removed."
+            : "You can join this public club again later."
+        }
+      >
+        <p className="text-sm text-muted">
+          {confirmAction === "delete"
+            ? `Delete ${club.name}? This cannot be undone.`
+            : `Leave ${club.name}? You will stop receiving its messages.`}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setConfirmAction(null)}
+            disabled={busy}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant={confirmAction === "delete" ? "danger" : "secondary"}
+            onClick={() => void performAction()}
+            loading={busy}
+          >
+            {confirmAction === "delete" ? (
+              <Trash2 className="size-3.5" />
+            ) : (
+              <LogOut className="size-3.5" />
+            )}
+            {confirmAction === "delete" ? "Delete club" : "Leave"}
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+function MemberRow({ member }: { member: ClubMember }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+      <Avatar photo={member.photo} name={member.name} />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 truncate text-sm text-ink">
+          <span className="truncate">{member.name}</span>
+          {member.role === "owner" ? (
+            <span className="rounded bg-lime/10 px-1 text-[9px] uppercase tracking-wider text-lime">
+              owner
+            </span>
+          ) : null}
+        </p>
+        <p className="truncate text-[11px] text-dim">
+          {member.srn || "PESU Pulse member"}
+        </p>
+      </div>
+      <span
+        role="img"
+        aria-label={member.online ? "Online" : "Offline"}
+        className={cx(
+          "size-1.5 shrink-0 rounded-full",
+          member.online ? "bg-lime" : "bg-line",
+        )}
+        title={member.online ? "Online" : "Offline"}
+      />
+    </div>
+  );
+}
+
