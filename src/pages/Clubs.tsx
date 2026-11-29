@@ -194,3 +194,93 @@ function mergeMessages(prev: ChatMessage[], batch: ChatMessage[]): ChatMessage[]
   ];
 }
 
+function applyDeletions(
+  messages: ChatMessage[],
+  deletions: Array<{ id: number }> | undefined,
+): ChatMessage[] {
+  if (!deletions?.length) return messages;
+  const ids = new Set(deletions.map((item) => item.id));
+  return messages.map((message) => {
+    const ownsDeletion = ids.has(message.id);
+    const quoteDeletion = ids.has(message.reply_to?.id ?? -1);
+    if (!ownsDeletion && !quoteDeletion) return message;
+    return {
+      ...message,
+      ...(ownsDeletion
+        ? { deleted: true, body: "", reply_to: null }
+        : {}),
+      ...(quoteDeletion && message.reply_to
+        ? {
+            reply_to: {
+              ...message.reply_to,
+              deleted: true,
+              body: "",
+            },
+          }
+        : {}),
+    };
+  });
+}
+
+function applyReceipts(
+  messages: ChatMessage[],
+  receipts: ChatReceipt[] | undefined,
+): ChatMessage[] {
+  if (!receipts?.length) return messages;
+  const byId = new Map(receipts.map((receipt) => [receipt.message_id, receipt]));
+  return messages.map((message) => {
+    const receipt = byId.get(message.id);
+    if (!receipt) return message;
+    return {
+      ...message,
+      receipt: receipt.state,
+      read_count: receipt.read_count,
+      delivered_count: receipt.delivered_count,
+    };
+  });
+}
+
+function MessageTicks({ message }: { message: ChatMessage }) {
+  if (!message.is_mine) return null;
+  const state = message.receipt ?? "sent";
+  const readCount = message.read_count ?? 0;
+  const deliveredCount = message.delivered_count ?? 0;
+  const title =
+    state === "read"
+      ? `Read by ${readCount} ${readCount === 1 ? "person" : "people"}`
+      : state === "delivered"
+        ? `Delivered to ${deliveredCount} ${
+            deliveredCount === 1 ? "person" : "people"
+          }`
+        : state === "sending"
+          ? "Sending"
+          : "Sent";
+
+  if (state === "sending") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <Clock3 className="size-3 text-on-primary/45" />
+      </span>
+    );
+  }
+  if (state === "sent") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <Check className="size-3 text-on-primary/55" />
+      </span>
+    );
+  }
+  if (state === "delivered") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <CheckCheck className="size-3 text-on-primary/55" />
+      </span>
+    );
+  }
+  return (
+    <span role="img" aria-label={title} title={title}>
+      <CheckCheck className="size-3 text-[#075985] drop-shadow-[0_0_3px_rgba(124,199,255,0.9)]" />
+    </span>
+  );
+}
+
