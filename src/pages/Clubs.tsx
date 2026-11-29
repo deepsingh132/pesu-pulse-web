@@ -1165,3 +1165,130 @@ function ClubChat({
     }
   }
 
+  return (
+    <>
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <ChatWallpaper wallpaper={wallpaper} />
+        <div className="relative z-10 h-full space-y-2 overflow-y-auto px-4 py-4">
+        {messages.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="text-sm font-medium text-ink">
+              Welcome to {clubName}
+            </p>
+            <p className="mt-1 text-[11px] text-dim">
+              No messages yet. Say hi and start the conversation.
+            </p>
+          </div>
+        ) : (
+          messages.map((message) => (
+            <div
+              key={message.id}
+              id={`club-message-${message.id}`}
+              className={cx(
+                "flex items-end gap-2",
+                message.is_mine ? "justify-end" : "justify-start",
+              )}
+            >
+              {!message.is_mine ? (
+                <Avatar
+                  photo={message.author_photo ?? null}
+                  name={message.author_name}
+                />
+              ) : null}
+              <div className="group relative max-w-[78%]">
+                {!message.deleted ? (
+                  <ReplyHoverButton
+                    mine={message.is_mine}
+                    label={`Reply to ${
+                      message.is_mine ? "your message" : message.author_name
+                    }`}
+                    onClick={() => startReply(message)}
+                  />
+                ) : null}
+                <SwipeToReply
+                  onReply={() => startReply(message)}
+                  disabled={message.deleted}
+                >
+                  <div
+                    className={cx(
+                      "rounded-2xl px-3.5 py-2 transition-shadow",
+                      message.is_mine
+                        ? "rounded-br-md bg-lime text-on-primary"
+                        : "rounded-bl-md border border-line bg-elevated text-ink",
+                      flashId === message.id &&
+                        "ring-2 ring-sky/60 ring-offset-2 ring-offset-base",
+                    )}
+                  >
+                    {!message.is_mine ? (
+                      <p className="mb-0.5 text-[10px] font-semibold text-lime">
+                        {message.author_name}
+                      </p>
+                    ) : null}
+                    {message.reply_to ? (
+                      <QuotedChatReply
+                        reply={message.reply_to}
+                        mine={message.is_mine}
+                        onJump={() => jumpToMessage(message.reply_to!.id)}
+                      />
+                    ) : null}
+                    {message.deleted ? (
+                      <p className="text-sm italic text-current/65">
+                        This message was deleted
+                      </p>
+                    ) : message.kind === "gif" ? (
+                      <ChatGif url={message.body} />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words text-sm">
+                        {message.body}
+                      </p>
+                    )}
+                    <p
+                      className={cx(
+                        "mt-0.5 flex items-center justify-end gap-1 text-[9px]",
+                        message.is_mine
+                          ? "text-on-primary/60"
+                          : "text-dim",
+                      )}
+                    >
+                      <span>
+                        {message.created_at
+                          ? new Date(message.created_at).toLocaleTimeString(
+                              "en-IN",
+                              { hour: "2-digit", minute: "2-digit" },
+                            )
+                          : ""}
+                      </span>
+                      <MessageTicks message={message} />
+                      {canDeleteMessage(message) ? (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(message)}
+                          aria-label="Delete message"
+                          title="Delete message"
+                          className={cx(
+                            "ml-0.5 flex size-6 items-center justify-center rounded transition",
+                            message.is_mine
+                              ? "text-on-primary/55 hover:bg-black/10 hover:text-on-primary"
+                              : "text-dim hover:bg-elevated hover:text-danger",
+                          )}
+                        >
+                          <Trash2 className="size-3" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </p>
+                  </div>
+                </SwipeToReply>
+              </div>
+            </div>
+          ))
+        )}
+        <div ref={bottomRef} />
+        </div>
+      </div>
+
+      {typing.length > 0 ? (
+        <p className="px-4 pb-1 text-[11px] text-lime">
+          {typing.join(", ")} {typing.length === 1 ? "is" : "are"} typing…
+        </p>
+      ) : null}
+
