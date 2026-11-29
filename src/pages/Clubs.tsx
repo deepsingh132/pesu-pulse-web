@@ -389,3 +389,117 @@ export function ClubsPage() {
         </div>
       </header>
 
+      <Card className="p-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-dim" />
+            <input
+              aria-label="Search clubs, topics or ideas"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search clubs, topics or ideas…"
+              className="w-full rounded-xl border border-line bg-elevated py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/60"
+            />
+          </div>
+          <div className="flex gap-1 overflow-x-auto pb-1 lg:pb-0">
+            <TopicChip
+              active={topic === "all"}
+              label="All"
+              onClick={() => setTopic("all")}
+            />
+            {topics.map((item) => (
+              <TopicChip
+                key={item.key}
+                active={topic === item.key}
+                label={item.label}
+                onClick={() => setTopic(item.key)}
+              />
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {loading && !data ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+        </div>
+      ) : visible.length === 0 ? (
+        <Card>
+          <EmptyState
+            title={query || topic !== "all" ? "No clubs match" : "No clubs yet"}
+            body={
+              query || topic !== "all"
+                ? "Try a different topic or search term."
+                : "Start the first E-Club for something you care about."
+            }
+            action={
+              !query && topic === "all" ? (
+                <Button onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" />
+                  Create the first club
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-7">
+          {joined.length > 0 ? (
+            <ClubSection
+              title="Your clubs"
+              subtitle="Rooms you already belong to"
+              clubs={joined}
+              joining={joining}
+              onOpen={setSelectedId}
+              onJoin={joinClub}
+            />
+          ) : null}
+          <ClubSection
+            title={joined.length > 0 ? "Discover more" : "Discover clubs"}
+            subtitle="Public clubs open to approved PESU Pulse students"
+            clubs={discover}
+            joining={joining}
+            onOpen={setSelectedId}
+            onJoin={joinClub}
+            createTile
+            onCreate={() => setCreateOpen(true)}
+          />
+        </div>
+      )}
+
+      <p className="pb-1 text-[11px] leading-relaxed text-dim">
+        E-Clubs are public to approved students. Be kind, stay on topic, and
+        report anything that breaks the classroom code of conduct.
+      </p>
+
+    </div>
+  );
+}
+
+function TopicChip({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium transition",
+        active
+          ? "border-lime/40 bg-lime/10 text-lime"
+          : "border-line bg-elevated/60 text-muted hover:text-ink",
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
