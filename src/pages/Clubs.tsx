@@ -284,3 +284,108 @@ function MessageTicks({ message }: { message: ChatMessage }) {
   );
 }
 
+export function ClubsPage() {
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const { data, loading, refetch } = useApi<ClubListPayload>("/clubs", {
+    pollMs: 30_000,
+  });
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState("all");
+  const [joining, setJoining] = useState<number | null>(null);
+
+  useEffect(() => {
+    const clubParam = params.get("club");
+    if (!clubParam) return;
+    const id = Number(clubParam);
+    if (Number.isFinite(id)) setSelectedId(id);
+    const next = new URLSearchParams(params);
+    next.delete("club");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
+  const topics = data?.topics?.length ? data.topics : FALLBACK_TOPICS;
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const clubs = data?.clubs ?? [];
+    return clubs.filter((club) => {
+      if (topic !== "all" && club.topic !== topic) return false;
+      if (!needle) return true;
+      return `${club.name} ${club.description} ${club.topic_label}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [data, query, topic]);
+  const joined = visible.filter((club) => club.joined);
+  const discover = visible.filter((club) => !club.joined);
+
+  async function joinClub(club: Club) {
+    setJoining(club.id);
+    try {
+      await api.post(`/clubs/${club.id}/join`);
+      await refetch(true);
+      setSelectedId(club.id);
+      toast.push(`Joined ${club.name}`, "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not join this club",
+        "error",
+      );
+    } finally {
+      setJoining(null);
+    }
+  }
+
+  if (createOpen) {
+    return (
+      <CreateClubPage
+        topics={topics}
+        onClose={() => setCreateOpen(false)}
+        onCreated={async (id) => {
+          setCreateOpen(false);
+          await refetch(true);
+          setSelectedId(id);
+        }}
+      />
+    );
+  }
+
+  if (selectedId !== null) {
+    return (
+      <div className="space-y-4">
+        <ClubRoom
+          clubId={selectedId}
+          onBack={() => setSelectedId(null)}
+          onChanged={() => void refetch(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
+            Student communities
+          </p>
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            <Compass className="size-6 text-lime" />
+            E-Clubs
+          </h1>
+          <p className="mt-1 max-w-xl text-sm text-muted">
+            Topic-led clubs for tech, cybersecurity, sports, music and everything
+            in between. Join a room, meet your people and keep the conversation
+            going.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            Create club
+          </Button>
+        </div>
+      </header>
+
