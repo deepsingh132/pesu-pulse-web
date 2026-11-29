@@ -503,3 +503,133 @@ function TopicChip({
   );
 }
 
+function ClubSection({
+  title,
+  subtitle,
+  clubs,
+  joining,
+  onOpen,
+  onJoin,
+  createTile = false,
+  onCreate,
+}: {
+  title: string;
+  subtitle: string;
+  clubs: Club[];
+  joining: number | null;
+  onOpen: (id: number) => void;
+  onJoin: (club: Club) => void;
+  createTile?: boolean;
+  onCreate?: () => void;
+}) {
+  return (
+    <section>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          <p className="text-[11px] text-dim">{subtitle}</p>
+        </div>
+        <span className="text-[10px] text-dim">
+          {clubs.length} {clubs.length === 1 ? "club" : "clubs"}
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {clubs.map((club) => (
+          <ClubCard
+            key={club.id}
+            club={club}
+            joining={joining === club.id}
+            onOpen={() => onOpen(club.id)}
+            onJoin={() => onJoin(club)}
+          />
+        ))}
+        {createTile ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface/40 p-5 text-center transition hover:border-lime/40 hover:bg-lime/[0.03]"
+          >
+            <span className="grid size-11 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+              <Plus className="size-5" />
+            </span>
+            <span className="text-sm font-medium text-ink">Start a club</span>
+            <span className="max-w-[14rem] text-[11px] leading-relaxed text-dim">
+              Pick a topic, name your room and invite people in.
+            </span>
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function ClubCard({
+  club,
+  joining,
+  onOpen,
+  onJoin,
+}: {
+  club: Club;
+  joining: boolean;
+  onOpen: () => void;
+  onJoin: () => void;
+}) {
+  return (
+    <div
+      className={cx(
+        "group flex min-h-44 flex-col rounded-2xl border bg-surface p-4 transition",
+        club.joined
+          ? "border-lime/20 hover:border-lime/35"
+          : "border-line hover:border-lime/25",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <TopicMark topic={club.topic} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="min-w-0 text-left"
+            >
+              <p className="truncate text-sm font-semibold text-ink group-hover:text-ink">
+                {club.name}
+              </p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-wider text-dim">
+                {club.topic_label}
+              </p>
+            </button>
+            {club.unread > 0 ? (
+              <span className="mt-0.5 min-w-4 rounded-full bg-lime px-1 text-center text-[9px] font-bold leading-4 text-on-primary">
+                {club.unread}
+              </span>
+            ) : club.joined ? (
+              <Badge tone="lime">joined</Badge>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 line-clamp-2 min-h-8 text-[11px] leading-relaxed text-muted">
+        {club.description || "A new student club. Drop in and say hello."}
+      </p>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+        <span className="inline-flex items-center gap-1 text-[10px] text-dim">
+          <Users className="size-3" />
+          {club.member_count} {club.member_count === 1 ? "member" : "members"}
+          {club.last_activity_at ? (
+            <>
+              <span className="text-line">·</span>
+              {relativeTime(club.last_activity_at)}
+            </>
+          ) : null}
+        </span>
+        {club.joined ? (
+          <Button size="sm" variant="secondary" onClick={onOpen}>
+            Open
+          </Button>
+        ) : (
+          <Button size="sm" onClick={onJoin} loading={joining}>
+            Join
+          </Button>
+        )}
+      </div>
