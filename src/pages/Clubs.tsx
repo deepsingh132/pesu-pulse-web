@@ -633,3 +633,100 @@ function ClubCard({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+function ClubRoom({
+  clubId,
+  onBack,
+  onChanged,
+}: {
+  clubId: number;
+  onBack: () => void;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const { data, loading, error, refetch } = useApi<ClubDetail>(
+    `/clubs/${clubId}`,
+    { pollMs: 30_000 },
+  );
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<"leave" | "delete" | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+
+  const club = data?.club;
+  const style = club ? topicStyle(club.topic) : TOPIC_STYLE.other;
+  const Icon = style.icon;
+
+  async function join() {
+    setBusy(true);
+    try {
+      await api.post(`/clubs/${clubId}/join`);
+      await refetch(true);
+      onChanged();
+      toast.push("Joined the club", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not join this club",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function performAction() {
+    if (!confirmAction) return;
+    setBusy(true);
+    try {
+      if (confirmAction === "delete") {
+        await api.del(`/clubs/${clubId}`);
+      } else {
+        await api.del(`/clubs/${clubId}/leave`);
+      }
+      setConfirmAction(null);
+      onChanged();
+      onBack();
+      toast.push(
+        confirmAction === "delete" ? "Club deleted" : "Left the club",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update the club",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-80 w-full" />
+      </div>
+    );
+  }
+
+  if (!data || !club) {
+    return (
+      <Card>
+        <EmptyState
+          title="Club not found"
+          body={error ?? "This club may have been deleted."}
+          action={
+            <Button variant="secondary" onClick={onBack}>
+              <ArrowLeft className="size-4" />
+              Back to clubs
+            </Button>
+          }
+        />
+      </Card>
+    );
+  }
+
