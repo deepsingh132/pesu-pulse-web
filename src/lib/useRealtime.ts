@@ -105,3 +105,70 @@ export function useRealtime(
           };
           const connectTimeout = window.setTimeout(fail, 4000);
 
+          ws.onopen = () => {
+            if (settled || disposed) {
+              ws.close();
+              return;
+            }
+            settled = true;
+            window.clearTimeout(connectTimeout);
+            socket = ws;
+            attempt = 0;
+            setConnected(true);
+            pingTimer = window.setInterval(() => {
+              try {
+                ws.send(JSON.stringify({ type: "ping" }));
+              } catch {
+                /* ignore */
+              }
+            }, 25_000);
+          };
+          ws.onmessage = (message) => {
+            try {
+              const parsed = JSON.parse(String(message.data));
+              if (parsed && typeof parsed.type === "string") {
+                handlerRef.current(parsed as RealtimeEvent);
+              }
+            } catch {
+              /* ignore malformed frame */
+            }
+          };
+          ws.onerror = () => fail();
+          ws.onclose = () => {
+            if (!settled) {
+              fail();
+              return;
+            }
+            if (socket === ws) {
+              socket = undefined;
+              if (pingTimer !== undefined) {
+                window.clearInterval(pingTimer);
+                pingTimer = undefined;
+              }
+              setConnected(false);
+              schedule();
+            }
+          };
+        };
+
+        tryAt(0);
+      })();
+    }
+
+    void connect();
+    return () => {
+      disposed = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      if (pingTimer !== undefined) window.clearInterval(pingTimer);
+      if (socket) {
+        try {
+          socket.close();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+  }, [kind, matchId]);
+
+  return connected;
+}
