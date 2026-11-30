@@ -118,3 +118,108 @@ export function SwipeToReply({
   );
 }
 
+export function ReplyHoverButton({
+  mine,
+  label,
+  onClick,
+}: {
+  mine: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title="Reply"
+      className={cx(
+        "absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-line bg-surface p-1.5 text-muted opacity-0 shadow-sm transition hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 sm:flex",
+        mine ? "-left-9" : "-right-9",
+      )}
+    >
+      <Reply className="size-3.5" aria-hidden="true" />
+    </button>
+  );
+}
+
+function replyText(reply: ChatReplyPreview): string {
+  if (reply.deleted) return "This message was deleted";
+  if (reply.kind === "gif") return "GIF";
+  return reply.body;
+}
+
+export function QuotedChatReply({
+  reply,
+  mine,
+  onJump,
+}: {
+  reply: ChatReplyPreview;
+  mine: boolean;
+  onJump: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onJump}
+      className={cx(
+        "mb-1.5 flex w-full flex-col items-start gap-0.5 rounded-md border-l-[3px] px-2 py-1 text-left",
+        mine
+          ? "border-on-primary/45 bg-on-primary/10"
+          : "border-lime bg-black/10",
+      )}
+    >
+      <span
+        className={cx(
+          "max-w-full truncate text-[10px] font-semibold",
+          mine ? "text-on-primary/80" : "text-lime",
+        )}
+      >
+        {reply.is_mine ? "You" : reply.author_name}
+      </span>
+      <span
+        className={cx(
+          "line-clamp-2 text-[11px] leading-snug",
+          mine ? "text-on-primary/75" : "text-muted",
+          reply.deleted && "italic opacity-80",
+        )}
+      >
+        {replyText(reply)}
+      </span>
+    </button>
+  );
+}
+
+export function ReplyComposerBar({
+  reply,
+  onCancel,
+}: {
+  reply: ChatReplyPreview;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex items-start gap-2 border-b border-line/60 bg-elevated/40 px-3 py-2">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 h-9 w-1 shrink-0 rounded-full bg-lime"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[10px] font-semibold text-lime">
+          Replying to {reply.is_mine ? "You" : reply.author_name}
+        </p>
+        <p className="line-clamp-1 text-[11px] leading-snug text-muted">
+          {replyText(reply)}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onCancel}
+        aria-label="Cancel reply"
+        title="Cancel reply"
+        className="tap-target flex shrink-0 items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink"
+      >
+        <X className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
