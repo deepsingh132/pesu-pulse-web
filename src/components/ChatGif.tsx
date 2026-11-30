@@ -293,3 +293,51 @@ export function ChatGifButton({
             />
           </label>
 
+          {valid ? (
+            <div className="overflow-hidden rounded-xl border border-line bg-elevated/40 p-2">
+              {previewError ? (
+                <p className="py-6 text-center text-xs text-danger">
+                  That link could not be loaded as an image. Check that it is a
+                  direct GIF URL.
+                </p>
+              ) : (
+                <img
+                  src={trimmed}
+                  alt="GIF preview"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPreviewError(true)}
+                  className="mx-auto max-h-64 rounded-lg object-contain"
+                />
+              )}
+            </div>
+          ) : trimmed ? (
+            <p className="text-[11px] text-amber">
+              Enter a valid https link to a direct GIF.
+            </p>
+          ) : (
+            <p className="text-[11px] text-dim">
+              Tip: use the direct media link from Giphy or Tenor, usually ending
+              in <span className="font-mono">.gif</span>.
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOpen(false)}
+              disabled={sending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={sending} disabled={!valid}>
+              Send GIF
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
