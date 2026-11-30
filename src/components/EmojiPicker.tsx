@@ -310,3 +310,57 @@ export function ChatEmojiPicker({
         <Smile className="size-4" aria-hidden="true" />
       </button>
 
+      {open ? (
+        <div
+          id={panelId}
+          role="dialog"
+          aria-label="Choose an emoji"
+          className="absolute bottom-full left-0 z-[70] mb-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        >
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-line/60 p-2">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setCategory(tab.key)}
+                aria-pressed={active?.key === tab.key}
+                className={cx(
+                  "shrink-0 rounded-lg px-2 py-1 text-[10px] font-medium transition",
+                  active?.key === tab.key
+                    ? "bg-elevated text-ink"
+                    : "text-dim hover:text-ink",
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close emoji picker"
+              className="ml-auto rounded-lg p-1 text-dim hover:bg-elevated hover:text-ink"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <div className="grid max-h-64 grid-cols-8 gap-0.5 overflow-y-auto p-2">
+            {active?.emojis.map((emoji, index) => (
+              <button
+                key={`${emoji}-${index}`}
+                type="button"
+                onClick={() => pick(emoji)}
+                aria-label={`Insert ${emoji}`}
+                className="flex size-9 items-center justify-center rounded-lg text-lg transition hover:bg-elevated active:scale-90"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <p className="border-t border-line/60 px-3 py-1.5 text-[9px] text-dim">
+            Tap an emoji to insert it at the cursor.
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
