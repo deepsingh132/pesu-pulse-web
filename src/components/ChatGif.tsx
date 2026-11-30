@@ -99,3 +99,82 @@ export function ChatGifButton({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || searchConfigured !== true) return;
+    const text = query.trim();
+    if (text.length < 2) {
+      setResults([]);
+      setSearching(false);
+      setSearchError(null);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await api.get<GifSearchPayload>(
+          `/chat/gifs/search?q=${encodeURIComponent(text)}&limit=18`,
+        );
+        if (cancelled) return;
+        setResults(result.results);
+        setProvider(result.provider);
+        setSearchError(null);
+      } catch (err) {
+        if (!cancelled) {
+          setResults([]);
+          setSearchError(
+            err instanceof ApiError
+              ? err.message
+              : "Could not search for GIFs.",
+          );
+        }
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, query, searchConfigured]);
+
+  const trimmed = url.trim();
+  let valid = false;
+  try {
+    const parsed = new URL(trimmed);
+    valid = parsed.protocol === "https:" && trimmed.length <= 1000;
+  } catch {
+    valid = false;
+  }
+
+  async function submit() {
+    if (!valid || sending) return;
+    setSending(true);
+    try {
+      const sent = await onSend(trimmed);
+      if (sent) {
+        setOpen(false);
+        setUrl("");
+        setPreviewError(false);
+        setQuery("");
+        setResults([]);
+        setProvider(null);
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+        aria-label="Send a GIF"
+        title="Send a GIF"
+        className="tap-target flex shrink-0 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-elevated hover:text-ink disabled:opacity-50"
+      >
+        <Film className="size-4" aria-hidden="true" />
+      </button>
+
