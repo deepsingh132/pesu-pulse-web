@@ -228,3 +228,85 @@ function readRecent(): string[] {
   }
 }
 
+export function ChatEmojiPicker({
+  value,
+  onChange,
+  textareaRef,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<string>("smileys");
+  const [recent, setRecent] = useState<string[]>(readRecent);
+  const wrapper = useRef<HTMLDivElement | null>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function pick(emoji: string) {
+    const textarea = textareaRef.current;
+    const start = textarea?.selectionStart ?? value.length;
+    const end = textarea?.selectionEnd ?? start;
+    onChange(value.slice(0, start) + emoji + value.slice(end));
+    const nextRecent = [emoji, ...recent.filter((item) => item !== emoji)].slice(
+      0,
+      16,
+    );
+    setRecent(nextRecent);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(nextRecent));
+    } catch {
+      /* private mode */
+    }
+    window.requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(
+        start + emoji.length,
+        start + emoji.length,
+      );
+    });
+  }
+
+  const tabs = [
+    ...(recent.length
+      ? [{ key: "recent", label: "Recent", emojis: recent }]
+      : []),
+    ...CATEGORIES,
+  ];
+  const active = tabs.find((tab) => tab.key === category) ?? tabs[0];
+
+  return (
+    <div ref={wrapper} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-label="Choose an emoji"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        title="Emoji"
+        className={cx(
+          "tap-target flex items-center justify-center rounded-xl border transition",
+          open
+            ? "border-lime/40 bg-lime/10 text-lime"
+            : "border-line text-muted hover:bg-elevated hover:text-ink",
+        )}
+      >
+        <Smile className="size-4" aria-hidden="true" />
+      </button>
+
