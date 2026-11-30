@@ -1514,3 +1514,22 @@ function CreateClubPage({
             />
           </Field>
 
+          <div className="flex justify-end gap-2 border-t border-line/60 pt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onClose}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={busy}>
+              <Plus className="size-4" />
+              Create club
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}
