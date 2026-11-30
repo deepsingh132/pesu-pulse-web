@@ -219,3 +219,89 @@ export function ChatWallpaperSettings({
           )}
         </div>
 
+        <div>
+          <p className="text-[11px] font-semibold text-ink">Doodles</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {DOODLES.map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                aria-pressed={draft.doodle === entry.key}
+                onClick={() => patch({ doodle: entry.key })}
+                className={cx(
+                  "rounded-lg border px-3 py-1.5 text-[11px] font-medium transition",
+                  draft.doodle === entry.key
+                    ? "border-lime/50 bg-lime/10 text-lime"
+                    : "border-line text-muted hover:text-ink",
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[11px] font-semibold text-ink">Doodle colour</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={!draft.doodle_color}
+              onClick={() => patch({ doodle_color: "" })}
+              className={cx(
+                "rounded-lg border px-2.5 py-1.5 text-[10px] transition",
+                !draft.doodle_color
+                  ? "border-lime/50 bg-lime/10 text-lime"
+                  : "border-line text-muted hover:text-ink",
+              )}
+            >
+              Auto
+            </button>
+            {DOODLE_COLORS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={`Doodle colour ${color}`}
+                aria-pressed={draft.doodle_color === color}
+                onClick={() => patch({ doodle_color: color })}
+                className={cx(
+                  "size-7 rounded-full border-2 transition",
+                  draft.doodle_color === color
+                    ? "scale-110 border-ink"
+                    : "border-transparent hover:scale-105",
+                )}
+                style={{ backgroundColor: color }}
+              />
+            ))}
+            <input
+              type="color"
+              value={draft.doodle_color || "#4b5563"}
+              onChange={(event) =>
+                patch({ doodle_color: event.target.value })
+              }
+              aria-label="Custom doodle colour"
+              className="size-8 cursor-pointer rounded-lg border border-line bg-transparent p-0.5"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+          <Button
+            variant="ghost"
+            onClick={() => setDraft(DEFAULT_CHAT_WALLPAPER)}
+          >
+            <RotateCcw className="size-3.5" /> Reset
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={() => onSave(draft)} loading={saving}>
+              Save wallpaper
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
