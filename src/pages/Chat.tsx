@@ -1844,3 +1844,114 @@ function NewChatModal({
         />
       </div>
 
+      {tab === "section" ? (
+        sectionApi.loading && !sectionApi.data ? (
+          <div className="space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : members.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted">
+            {search
+              ? "No one in your section matches that search."
+              : "No classmates to message yet. Invite someone to PESU Pulse first."}
+          </p>
+        ) : (
+          <div className="-mx-2 max-h-[22rem] overflow-y-auto">
+            {members.map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                disabled={busy !== null || member.can_message === false}
+                onClick={() => void start(member.id)}
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-elevated disabled:opacity-60"
+              >
+                <Avatar photo={member.photo} name={member.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-ink">{member.name}</p>
+                  <p className="truncate text-[11px] text-dim">{member.srn ?? ""}</p>
+                </div>
+                {busy === member.id ? (
+                  <span className="text-[10px] text-dim">opening…</span>
+                ) : member.blocked_by_me ? (
+                  <span className="text-[10px] text-danger">blocked</span>
+                ) : member.blocked ? (
+                  <span className="text-[10px] text-dim">unavailable</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        )
+      ) : courseApi.loading && !courseApi.data ? (
+        <div className="space-y-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : courseApi.data?.eligible === false ? (
+        <div className="rounded-xl border border-line bg-elevated/40 p-4">
+          <p className="text-sm text-muted">{courseApi.data.reason}</p>
+          <Link
+            to="/settings#chat"
+            className="mt-3 inline-flex items-center gap-1 text-xs text-lime hover:underline"
+          >
+            Open chat settings
+          </Link>
+        </div>
+      ) : people.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted">
+          {courseApi.data?.reason ??
+            "No one from other sections has opted in yet."}
+        </p>
+      ) : (
+        <>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-dim">
+            {courseApi.data?.course || "Your course"} · other sections
+          </p>
+          <div className="-mx-2 max-h-[22rem] overflow-y-auto">
+            {people.map((person) => (
+              <button
+                key={person.id}
+                type="button"
+                disabled={busy !== null || person.can_message === false}
+                onClick={() => void start(person.id, person.thread_id)}
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-elevated disabled:opacity-60"
+              >
+                <Avatar photo={person.photo} name={person.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 truncate text-sm text-ink">
+                    <span className="truncate">{person.name}</span>
+                    {person.online ? (
+                      <span
+                        role="img"
+                        aria-label="Online"
+                        title="Online"
+                        className="size-1.5 shrink-0 rounded-full bg-lime"
+                      />
+                    ) : null}
+                  </p>
+                  <p className="truncate text-[11px] text-dim">
+                    {person.srn} · Section {person.section}
+                  </p>
+                </div>
+                {busy === person.id ? (
+                  <span className="text-[10px] text-dim">opening…</span>
+                ) : person.blocked ? (
+                  <span className="text-[10px] text-danger">blocked</span>
+                ) : person.thread_id ? (
+                  <span className="text-[10px] text-lime">Open</span>
+                ) : (
+                  <span className="text-[10px] text-dim">request</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-dim">
+            Only students who chose “My course” or “Anyone” in Settings → Chat
+            appear here.
+          </p>
+        </>
+      )}
+    </Modal>
+  );
+}
+
