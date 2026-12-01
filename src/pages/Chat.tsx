@@ -824,3 +824,85 @@ export function ChatPage() {
     }
   }
 
+  const mutedUntil = user?.chat_muted_until
+    ? new Date(user.chat_muted_until)
+    : null;
+  const isChatMuted = Boolean(mutedUntil && mutedUntil.getTime() > now);
+
+  async function removeMessage() {
+    if (!deleteTarget || activeId === null) return;
+    setDeletingMessage(true);
+    try {
+      await api.del(
+        `/chat/threads/${activeId}/messages/${deleteTarget.id}`,
+      );
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (message.id === deleteTarget.id) {
+            return {
+              ...message,
+              deleted: true,
+              body: "",
+              reply_to: null,
+            };
+          }
+          if (message.reply_to?.id === deleteTarget.id) {
+            return {
+              ...message,
+              reply_to: { ...message.reply_to, deleted: true, body: "" },
+            };
+          }
+          return message;
+        }),
+      );
+      if (replyTo?.id === deleteTarget.id) setReplyTo(null);
+      setDeleteTarget(null);
+      toast.push("Message deleted", "success");
+      void refetchThreads(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not delete the message",
+        "error",
+      );
+    } finally {
+      setDeletingMessage(false);
+    }
+  }
+
+  function startReply(message: ChatMessage) {
+    if (message.id < 1 || message.deleted || !activeCanSend) return;
+    setReplyTo({
+      id: message.id,
+      body: message.body,
+      kind: message.kind,
+      deleted: false,
+      author_id: message.author_id,
+      author_name: message.is_mine ? "You" : message.author_name,
+      is_mine: message.is_mine,
+    });
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
+  function jumpToMessage(id: number) {
+    const node = document.getElementById(`chat-message-${id}`);
+    const container = messagesRef.current;
+    if (!node) return;
+    if (container) {
+      const containerRect = container.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      container.scrollTo({
+        top:
+          container.scrollTop +
+          nodeRect.top -
+          containerRect.top -
+          container.clientHeight / 2 +
+          nodeRect.height / 2,
+        behavior: "smooth",
+      });
+    }
+    setFlashId(id);
+    window.setTimeout(() => {
+      setFlashId((current) => (current === id ? null : current));
+    }, 1500);
+  }
+
