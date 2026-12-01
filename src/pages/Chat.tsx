@@ -1159,3 +1159,117 @@ export function ChatPage() {
                           role="img"
                           aria-label="Online"
                           title="Online"
+                          className="size-1.5 rounded-full bg-lime"
+                        />
+                      ) : null}
+                    </p>
+                    <p className="truncate text-[11px] text-dim">
+                      {thread.request_status === "pending"
+                        ? thread.requested_by_me
+                          ? `Request sent${
+                              thread.last_message
+                                ? ` · ${thread.last_message}`
+                                : ""
+                            }`
+                          : `Wants to message you${
+                              thread.last_message
+                                ? ` · ${thread.last_message}`
+                                : ""
+                            }`
+                        : thread.blocked_by_me
+                          ? "Blocked · open to unblock"
+                          : thread.last_message ||
+                            thread.subtitle ||
+                            "No messages yet"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[9px] text-dim">
+                      {relativeTime(thread.last_message_at)}
+                    </p>
+                    {thread.unread > 0 ? (
+                      <span className="mt-1 inline-flex min-w-4 justify-center rounded-full bg-lime px-1 text-[9px] font-bold text-on-primary">
+                        {thread.unread}
+                      </span>
+                    ) : null}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          </div>
+        </Card>
+
+        {/* conversation */}
+        <Card
+          className={cx(
+            "flex h-full min-h-0 flex-col overflow-hidden p-0",
+            mobileOpen ? "flex" : "hidden md:flex",
+          )}
+        >
+          {active ? (
+            <>
+              <div className="flex shrink-0 items-center gap-2 border-b border-line/70 px-3 py-2.5">
+                <button
+                  type="button"
+                  className="rounded-lg p-1 text-muted md:hidden"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Back to conversations"
+                >
+                  <ArrowLeft className="size-4" />
+                </button>
+                <Avatar photo={active.photo} name={active.title} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">{active.title}</p>
+                  <p className="truncate text-[10px] text-dim">
+                    {active.kind === "section"
+                      ? active.subtitle
+                      : active.request_status === "pending"
+                        ? active.can_accept
+                          ? "Wants to message you"
+                          : "Chat request pending"
+                        : active.blocked_by_me
+                          ? "Blocked"
+                          : active.online
+                            ? "online"
+                            : active.last_seen_at
+                              ? `last seen ${relativeTime(active.last_seen_at)}`
+                              : "Direct message"}
+                  </p>
+                </div>
+                {active.kind === "section" ? (
+                  <Badge tone="lime">section</Badge>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void toggleBlock()}
+                    disabled={blockBusy}
+                    title={
+                      active.blocked_by_me
+                        ? `Unblock ${active.title}`
+                        : `Block ${active.title}`
+                    }
+                    aria-label={
+                      active.blocked_by_me
+                        ? `Unblock ${active.title}`
+                        : `Block ${active.title}`
+                    }
+                    className={cx(
+                      "flex items-center gap-1 rounded-lg p-1.5 text-[10px] transition disabled:opacity-50",
+                      active.blocked_by_me
+                        ? "text-danger hover:bg-danger/10"
+                        : "text-muted hover:bg-elevated hover:text-ink",
+                    )}
+                  >
+                    {active.blocked_by_me ? (
+                      <ShieldCheck className="size-4" />
+                    ) : (
+                      <ShieldOff className="size-4" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {active.blocked_by_me ? "Unblock" : "Block"}
+                    </span>
+                  </button>
+                )}
+              </div>
+
