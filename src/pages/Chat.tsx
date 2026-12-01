@@ -694,3 +694,133 @@ export function ChatPage() {
     }
   }
 
+  async function acceptRequest() {
+    if (!active) return;
+    setRequestBusy("accept");
+    try {
+      await api.post(`/chat/threads/${active.id}/accept`);
+      await refetchThreads(true);
+      setListTab("chats");
+      toast.push("Chat request accepted", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not accept the request",
+        "error",
+      );
+    } finally {
+      setRequestBusy(null);
+    }
+  }
+
+  async function performDecline() {
+    if (!active) return;
+    setRequestBusy("decline");
+    try {
+      await api.post(`/chat/threads/${active.id}/decline`);
+      setDeclineConfirm(false);
+      setActiveId(null);
+      setMobileOpen(false);
+      await refetchThreads(true);
+      toast.push("Chat request declined", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not decline the request",
+        "error",
+      );
+    } finally {
+      setRequestBusy(null);
+    }
+  }
+
+  function toggleBlock() {
+    if (!active || active.kind !== "dm" || !active.peer_id) return;
+    setBlockConfirm({
+      thread: active,
+      blocking: !active.blocked_by_me,
+    });
+  }
+
+  async function performBlock() {
+    if (!blockConfirm) return;
+    const { thread, blocking } = blockConfirm;
+    if (!thread.peer_id) return;
+    setBlockBusy(true);
+    try {
+      if (blocking) {
+        await api.post(`/chat/blocks/${thread.peer_id}`);
+      } else {
+        await api.del(`/chat/blocks/${thread.peer_id}`);
+      }
+      if (blocking && thread.request_status === "pending") {
+        setActiveId(null);
+        setMobileOpen(false);
+      }
+      setBlockConfirm(null);
+      await refetchThreads(true);
+      toast.push(blocking ? "Student blocked" : "Student unblocked", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update the block",
+        "error",
+      );
+    } finally {
+      setBlockBusy(false);
+    }
+  }
+
+  async function saveWallpaper(next: ChatWallpaperConfig) {
+    setSavingWallpaper(true);
+    try {
+      const saved = await api.patch<ChatWallpaperConfig>(
+        "/chat/wallpaper",
+        next,
+      );
+      setWallpaperData(saved);
+      setWallpaperOpen(false);
+      toast.push("Chat wallpaper saved", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not save the wallpaper",
+        "error",
+      );
+    } finally {
+      setSavingWallpaper(false);
+    }
+  }
+
+  function canDeleteMessage(message: ChatMessage): boolean {
+    if (!message.is_mine || message.deleted || message.id < 1) return false;
+    if (!message.created_at) return false;
+    return (
+      now - new Date(message.created_at).getTime() <
+      24 * 60 * 60 * 1000
+    );
+  }
+
+  async function reportMessage(message: ChatMessage) {
+    const reason = window.prompt(
+      "Why are you reporting this message? Moderators will review it.",
+      "Harassment or spam",
+    );
+    if (reason === null) return;
+    try {
+      const result = await api.post<{ already_reported: boolean }>(
+        `/chat/messages/${message.id}/report`,
+        { reason: reason.trim() },
+      );
+      toast.push(
+        result.already_reported
+          ? "You already reported this message."
+          : "Report sent to moderators.",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not report message",
+        "error",
+      );
+    }
+  }
+
