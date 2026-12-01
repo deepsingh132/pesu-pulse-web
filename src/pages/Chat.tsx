@@ -117,3 +117,127 @@ function applyDeletions(
   });
 }
 
+function applyReceipts(
+  messages: ChatMessage[],
+  receipts: ChatReceipt[] | undefined,
+): ChatMessage[] {
+  if (!receipts?.length) return messages;
+  const byId = new Map(receipts.map((receipt) => [receipt.message_id, receipt]));
+  return messages.map((message) => {
+    const receipt = byId.get(message.id);
+    if (!receipt) return message;
+    return {
+      ...message,
+      receipt: receipt.state,
+      read_count: receipt.read_count,
+      delivered_count: receipt.delivered_count,
+    };
+  });
+}
+
+interface ChatMessagesResponse {
+  messages: ChatMessage[];
+  typing: string[];
+  receipts?: ChatReceipt[];
+  deletions?: Array<{ id: number }>;
+}
+
+interface CachedChatMessages {
+  messages: ChatMessage[];
+  typing: string[];
+  at: number;
+}
+
+const chatMessageCache = new Map<string, CachedChatMessages>();
+const chatMessageRequests = new Map<string, Promise<ChatMessagesResponse>>();
+
+function chatCacheKey(userId: number | undefined, threadId: number): string {
+  return `${userId ?? 0}:${threadId}`;
+}
+
+function readCachedChatMessages(
+  userId: number | undefined,
+  threadId: number,
+): CachedChatMessages | null {
+  const key = chatCacheKey(userId, threadId);
+  const entry = chatMessageCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > CHAT_MESSAGE_CACHE_TTL_MS) {
+    chatMessageCache.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function writeCachedChatMessages(
+  userId: number | undefined,
+  threadId: number,
+  messages: ChatMessage[],
+  typing: string[],
+): void {
+  const now = Date.now();
+  for (const [key, entry] of chatMessageCache) {
+    if (now - entry.at > CHAT_MESSAGE_CACHE_TTL_MS) {
+      chatMessageCache.delete(key);
+    }
+  }
+  chatMessageCache.set(chatCacheKey(userId, threadId), {
+    messages,
+    typing,
+    at: now,
+  });
+}
+
+function fetchChatMessagesPage(
+  threadId: number,
+  afterId: number,
+  limit = 200,
+): Promise<ChatMessagesResponse> {
+  const key = `${threadId}:${afterId}:${limit}`;
+  const existing = chatMessageRequests.get(key);
+  if (existing) return existing;
+  const request = api
+    .get<ChatMessagesResponse>(
+      `/chat/threads/${threadId}/messages?after_id=${afterId}&limit=${limit}`,
+    )
+    .finally(() => {
+      if (chatMessageRequests.get(key) === request) {
+        chatMessageRequests.delete(key);
+      }
+    });
+  chatMessageRequests.set(key, request);
+  return request;
+}
+
+function normalizeChatMessages(res: ChatMessagesResponse): {
+  messages: ChatMessage[];
+  typing: string[];
+} {
+  return {
+    messages: applyDeletions(
+      applyReceipts(mergeMessages([], res.messages ?? []), res.receipts),
+      res.deletions,
+    ),
+    typing: res.typing ?? [],
+  };
+}
+
+async function prefetchThreadMessages(
+  userId: number | undefined,
+  threadId: number,
+): Promise<void> {
+  if (readCachedChatMessages(userId, threadId)) return;
+  try {
+    const res = await fetchChatMessagesPage(threadId, 0, 200);
+    const normalized = normalizeChatMessages(res);
+    writeCachedChatMessages(
+      userId,
+      threadId,
+      normalized.messages,
+      normalized.typing,
+    );
+  } catch {
+    /* best-effort background prefetch */
+  }
+}
+
