@@ -1029,3 +1029,133 @@ export function ChatPage() {
         </div>
       </header>
 
+      {error && !data ? (
+        <Card>
+          <ErrorState
+            title="Could not load conversations"
+            body={error}
+            onRetry={() => void refetchThreads()}
+          />
+        </Card>
+      ) : null}
+
+      <div className="grid min-h-0 flex-1 gap-0 md:gap-4 md:grid-cols-[280px_1fr]">
+        {/* thread list */}
+        <Card
+          className={cx(
+            "flex h-full min-h-0 flex-col overflow-hidden p-0",
+            mobileOpen ? "hidden md:flex" : "flex",
+          )}
+        >
+          <div
+            role="tablist"
+            aria-label="Conversation lists"
+            className="flex shrink-0 gap-1 border-b border-line/60 p-2"
+          >
+            {(
+              [
+                ["chats", "Chats", chats.length],
+                ["requests", "Requests", requests.length],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={listTab === key}
+                onClick={() => setListTab(key)}
+                className={cx(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition",
+                  listTab === key
+                    ? "bg-elevated text-ink"
+                    : "text-dim hover:text-ink",
+                )}
+              >
+                {key === "requests" ? (
+                  <Inbox className="size-3.5" />
+                ) : (
+                  <MessageCirclePlus className="size-3.5" />
+                )}
+                {label}
+                {count > 0 ? (
+                  <span
+                    className={cx(
+                      "min-w-4 rounded-full px-1 text-[9px] font-bold leading-4",
+                      key === "requests"
+                        ? "bg-amber text-surface"
+                        : "bg-lime text-on-primary",
+                    )}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <div
+            aria-label="Conversations"
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
+          {loading && !data ? (
+            <div className="space-y-2 p-3">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ) : visibleThreads.length === 0 ? (
+            <EmptyState
+              title={
+                listTab === "requests"
+                  ? "No chat requests"
+                  : "No conversations yet"
+              }
+              body={
+                listTab === "requests"
+                  ? "When someone new wants to message you, their request appears here."
+                  : "Link your PESU account to get your section room, or start a direct message."
+              }
+            />
+          ) : (
+            <div className="divide-y divide-line/60">
+              {visibleThreads.map((thread) => (
+                <button
+                  key={thread.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveId(thread.id);
+                    setMobileOpen(true);
+                  }}
+                  className={cx(
+                    "flex w-full items-center gap-3 px-3 py-3 text-left transition",
+                    thread.id === activeId ? "bg-elevated" : "hover:bg-elevated/60",
+                  )}
+                >
+                  <Avatar photo={thread.photo} name={thread.title} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-medium text-ink">
+                        {thread.title}
+                      </span>
+                      {thread.kind === "section" ? (
+                        <span className="rounded bg-lime/15 px-1 text-[9px] uppercase tracking-wider text-lime">
+                          room
+                        </span>
+                      ) : thread.request_status === "pending" ? (
+                        <span
+                          className={cx(
+                            "rounded px-1 text-[9px] uppercase tracking-wider",
+                            thread.requested_by_me
+                              ? "bg-sky/15 text-sky"
+                              : "bg-amber/15 text-amber",
+                          )}
+                        >
+                          {thread.requested_by_me ? "sent" : "request"}
+                        </span>
+                      ) : thread.blocked_by_me ? (
+                        <span className="rounded bg-danger/15 px-1 text-[9px] uppercase tracking-wider text-danger">
+                          blocked
+                        </span>
+                      ) : thread.online ? (
+                        <span
+                          role="img"
+                          aria-label="Online"
+                          title="Online"
