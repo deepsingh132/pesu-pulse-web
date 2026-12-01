@@ -1955,3 +1955,83 @@ function NewChatModal({
   );
 }
 
+function BlockedUsersModal({
+  open,
+  onClose,
+  onChanged,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const { data, loading, refetch } = useApi<{ users: BlockedUser[] }>(
+    open ? "/chat/blocks" : null,
+  );
+  const [busy, setBusy] = useState<number | null>(null);
+
+  async function unblock(user: BlockedUser) {
+    setBusy(user.id);
+    try {
+      await api.del(`/chat/blocks/${user.id}`);
+      await refetch(true);
+      onChanged();
+      toast.push(`${user.name} unblocked`, "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not unblock this student",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const users = data?.users ?? [];
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Blocked students"
+      subtitle="Blocked students can't message you or send new chat requests."
+    >
+      {loading && !data ? (
+        <div className="space-y-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : users.length === 0 ? (
+        <EmptyState
+          title="No blocked students"
+          body="Use the shield button in a direct message to block someone."
+        />
+      ) : (
+        <div className="-mx-2 max-h-[24rem] overflow-y-auto">
+          {users.map((user) => (
+            <div
+              key={user.id}
+              className="flex items-center gap-3 rounded-lg px-2 py-2"
+            >
+              <Avatar photo={user.photo} name={user.name} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm text-ink">{user.name}</p>
+                <p className="truncate text-[11px] text-dim">
+                  {user.srn || "Blocked"}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void unblock(user)}
+                loading={busy === user.id}
+              >
+                <ShieldCheck className="size-3.5" />
+                Unblock
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
