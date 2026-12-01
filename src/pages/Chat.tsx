@@ -241,3 +241,118 @@ async function prefetchThreadMessages(
   }
 }
 
+function MessageTicks({
+  message,
+  section,
+}: {
+  message: ChatMessage;
+  section: boolean;
+}) {
+  if (!message.is_mine) return null;
+  const state = message.receipt ?? "sent";
+  const readCount = message.read_count ?? 0;
+  const deliveredCount = message.delivered_count ?? 0;
+  const title =
+    state === "read"
+      ? section
+        ? `Read by ${readCount} ${readCount === 1 ? "person" : "people"}`
+        : "Read"
+      : state === "delivered"
+        ? section
+          ? `Delivered to ${deliveredCount} ${
+              deliveredCount === 1 ? "person" : "people"
+            }`
+          : "Delivered"
+        : state === "sending"
+          ? "Sending"
+          : "Sent";
+
+  if (state === "sending") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <Clock3 className="size-3 text-on-primary/45" />
+      </span>
+    );
+  }
+  if (state === "sent") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <Check className="size-3 text-on-primary/55" />
+      </span>
+    );
+  }
+  if (state === "delivered") {
+    return (
+      <span role="img" aria-label={title} title={title}>
+        <CheckCheck className="size-3 text-on-primary/55" />
+      </span>
+    );
+  }
+  return (
+    <span role="img" aria-label={title} title={title}>
+      <CheckCheck className="size-3 text-[#075985] drop-shadow-[0_0_3px_rgba(124,199,255,0.9)]" />
+    </span>
+  );
+}
+
+function Avatar({ photo, name }: { photo: string | null; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (photo && !broken) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        onError={() => setBroken(true)}
+        className="size-9 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-elevated text-[11px] font-semibold text-ink">
+      {initials(name)}
+    </span>
+  );
+}
+
+function MessageAvatar({ photo, name }: { photo: string | null; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (photo && !broken) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        onError={() => setBroken(true)}
+        className="size-6 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-[9px] font-semibold text-ink">
+      {initials(name)}
+    </span>
+  );
+}
+
+function ChatText({ body, mine }: { body: string; mine: boolean }) {
+  const parts = body.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <p className="whitespace-pre-wrap break-words text-sm">
+      {parts.map((part, index) =>
+        /^https?:\/\//.test(part) ? (
+          <a
+            key={`${index}-${part}`}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={mine ? "underline text-on-primary" : "text-sky underline"}
+          >
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </p>
+  );
+}
+
