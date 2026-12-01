@@ -1403,3 +1403,89 @@ export function ChatPage() {
                             {message.reply_to ? (
                               <QuotedChatReply
                                 reply={message.reply_to}
+                                mine={message.is_mine}
+                                onJump={() =>
+                                  jumpToMessage(message.reply_to!.id)
+                                }
+                              />
+                            ) : null}
+                            {!message.is_mine && active.kind === "section" ? (
+                              <p className="mb-0.5 text-[10px] font-semibold text-lime">
+                                {message.author_name}
+                              </p>
+                            ) : null}
+                            {message.deleted ? (
+                              <p className="text-sm italic text-current/65">
+                                This message was deleted
+                              </p>
+                            ) : message.kind === "gif" ? (
+                              <ChatGif url={message.body} />
+                            ) : (
+                              <ChatText body={message.body} mine={message.is_mine} />
+                            )}
+                            <p
+                              className={cx(
+                                "mt-0.5 flex items-center justify-end gap-1 text-[9px]",
+                                message.is_mine
+                                  ? "text-on-primary/60"
+                                  : "text-dim",
+                              )}
+                            >
+                              <span>
+                                {message.created_at
+                                  ? new Date(message.created_at).toLocaleTimeString(
+                                      "en-IN",
+                                      {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      },
+                                    )
+                                  : ""}
+                              </span>
+                              <MessageTicks
+                                message={message}
+                                section={active.kind === "section"}
+                              />
+                              {canDeleteMessage(message) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(message)}
+                                  aria-label="Delete message"
+                                  title="Delete message"
+                                  className={cx(
+                                    "ml-0.5 flex size-6 items-center justify-center rounded transition",
+                                    message.is_mine
+                                      ? "text-on-primary/55 hover:bg-black/10 hover:text-on-primary"
+                                      : "text-dim hover:bg-elevated hover:text-danger",
+                                  )}
+                                >
+                                  <Trash2 className="size-3" aria-hidden="true" />
+                                </button>
+                              ) : null}
+                              {!message.is_mine && !message.deleted && message.id > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void reportMessage(message)}
+                                  aria-label="Report message"
+                                  title="Report message to moderators"
+                                  className="ml-0.5 flex size-6 items-center justify-center rounded text-dim transition hover:bg-elevated hover:text-amber"
+                                >
+                                  <Flag className="size-3" aria-hidden="true" />
+                                </button>
+                              ) : null}
+                            </p>
+                          </div>
+                        </SwipeToReply>
+                      </div>
+                    </div>
+                  ))
+                )}
+                </div>
+              </div>
+
+              {displayedTyping.length > 0 ? (
+                <p className="shrink-0 px-4 pb-1 text-[11px] text-lime">
+                  {displayedTyping.join(", ")} {displayedTyping.length === 1 ? "is" : "are"} typing…
+                </p>
+              ) : null}
+
