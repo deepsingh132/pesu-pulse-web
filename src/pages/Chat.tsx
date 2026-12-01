@@ -1489,3 +1489,127 @@ export function ChatPage() {
                 </p>
               ) : null}
 
+              {activeCanSend ? (
+                <div className="shrink-0 border-t border-line/70">
+                  {isChatMuted ? (
+                    <p className="px-4 py-3 text-center text-[11px] leading-relaxed text-amber">
+                      Chat access is muted until{" "}
+                      {mutedUntil ? mutedUntil.toLocaleString() : "later"}
+                      {user?.chat_mute_reason
+                        ? ` · ${user.chat_mute_reason}`
+                        : ""}
+                      .
+                    </p>
+                  ) : (
+                  <>
+                  {replyTo ? (
+                    <ReplyComposerBar
+                      reply={replyTo}
+                      onCancel={() => {
+                        setReplyTo(null);
+                        window.requestAnimationFrame(() =>
+                          textareaRef.current?.focus(),
+                        );
+                      }}
+                    />
+                  ) : null}
+                  <form
+                    className="flex items-end gap-2 p-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void send();
+                    }}
+                  >
+                    <ChatEmojiPicker
+                      value={draft}
+                      onChange={setDraft}
+                      textareaRef={textareaRef}
+                    />
+                    <ChatGifButton
+                      onSend={sendGif}
+                      disabled={sending}
+                    />
+                    <textarea
+                      ref={textareaRef}
+                      aria-label={`Message ${active.title}`}
+                      value={draft}
+                      onChange={(event) => {
+                        setDraft(event.target.value);
+                        if (
+                          event.target.value.trim() &&
+                          activeId !== null &&
+                          !isChatMuted &&
+                          Date.now() - lastTypingSent.current > 3000
+                        ) {
+                          lastTypingSent.current = Date.now();
+                          void api
+                            .post(`/chat/threads/${activeId}/typing`)
+                            .catch(() => undefined);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape" && replyTo) {
+                          event.preventDefault();
+                          setReplyTo(null);
+                          return;
+                        }
+                        if (event.key === "Enter" && !event.shiftKey) {
+                          event.preventDefault();
+                          void send();
+                        }
+                      }}
+                      rows={1}
+                      maxLength={2000}
+                      placeholder={`Message ${active.title}…`}
+                      className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-dim focus:outline-none focus:ring-1 focus:ring-lime/40"
+                    />
+                    <Button type="submit" loading={sending} disabled={!draft.trim()}>
+                      <Send className="size-3.5" />
+                    </Button>
+                  </form>
+                  </>
+                  )}
+                </div>
+              ) : (
+                <p className="shrink-0 border-t border-line/70 px-4 py-3 text-center text-[11px] text-dim">
+                  {active.blocked_by_me
+                    ? "Unblock this student to send messages."
+                    : active.request_status === "pending"
+                      ? active.can_accept
+                        ? "Accept the chat request to reply."
+                        : "Waiting for them to accept your chat request."
+                      : "You can't send messages in this conversation."}
+                </p>
+              )}
+            </>
+          ) : (
+            <EmptyState
+              title="Pick a conversation"
+              body={
+                sectionRoom
+                  ? "Start with your section room on the left."
+                  : "Link your PESU account to unlock the section room."
+              }
+            />
+          )}
+        </Card>
+      </div>
+
+      <p className="hidden shrink-0 text-[11px] leading-relaxed text-dim md:block">
+        Demo conversations live only in this browser tab and reset when you reload.
+        New direct messages need acceptance in the full product; blocking applies to
+        direct messages and can be changed in Settings → Chat.
+      </p>
+
+      <NewChatModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onOpened={async (id, pending) => {
+          setPickerOpen(false);
+          await refetchThreads(true);
+          setActiveId(id);
+          setMobileOpen(true);
+          setListTab(pending ? "requests" : "chats");
+        }}
+      />
+
