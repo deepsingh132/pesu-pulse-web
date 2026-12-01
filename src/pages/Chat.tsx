@@ -906,3 +906,126 @@ export function ChatPage() {
     }, 1500);
   }
 
+  async function deliver(
+    bodyText: string,
+    kind: "text" | "gif",
+  ): Promise<boolean> {
+    const body = bodyText.trim();
+    if (!body || activeId === null || sending || !activeCanSend) return false;
+    const resolvedKind =
+      kind === "text" && isDirectGifUrl(body) ? "gif" : kind;
+    const replyingTo = replyTo;
+    setSending(true);
+    const optimistic: ChatMessage = {
+      id: -Date.now(),
+      body,
+      kind: resolvedKind,
+      deleted: false,
+      author_id: -1,
+      author_name: "You",
+      created_at: new Date().toISOString(),
+      is_mine: true,
+      reply_to: replyingTo,
+      receipt: "sending",
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    if (kind === "text") setDraft("");
+    setReplyTo(null);
+    try {
+      const saved = await api.post<ChatMessage>(
+        `/chat/threads/${activeId}/messages`,
+        { body, kind: resolvedKind, reply_to_id: replyingTo?.id ?? null },
+      );
+      setMessages((prev) =>
+        mergeMessages(
+          prev.filter((message) => message.id !== optimistic.id),
+          [saved],
+        ),
+      );
+      lastIdRef.current = Math.max(lastIdRef.current, saved.id);
+      void refetchThreads(true);
+      return true;
+    } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
+      if (kind === "text") setDraft(body);
+      setReplyTo(replyingTo);
+      toast.push(err instanceof ApiError ? err.message : "Could not send", "error");
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function send() {
+    void deliver(draft, "text");
+  }
+
+  async function sendGif(url: string): Promise<boolean> {
+    return deliver(url, "gif");
+  }
+
+  const sectionRoom = useMemo(() => threads.find((t) => t.kind === "section"), [threads]);
+
+  return (
+    <div
+      className={cx(
+        "flex min-h-0 flex-col overflow-hidden",
+        embedded
+          ? "h-[calc(100dvh-8rem)] gap-3"
+          : "h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] gap-2 md:h-[calc(100dvh-13.5rem)] md:gap-4 lg:h-[calc(100dvh-6.5rem)]",
+      )}
+    >
+      {embedded ? (
+        <Link
+          to="/section?embed=1"
+          className="inline-flex items-center gap-1 text-xs text-sky hover:underline"
+        >
+          <ArrowLeft className="size-3.5" />
+          Back to section
+        </Link>
+      ) : null}
+      <header
+        className={cx(
+          "shrink-0 flex-col gap-2 md:flex md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-3",
+          mobileOpen ? "hidden" : "flex",
+        )}
+      >
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight max-md:sr-only">
+            Chat
+          </h1>
+          <p className="mt-1 hidden text-sm text-muted md:block">
+            Your section room, opted-in course-mates and direct messages. New DMs
+            start with a chat request, and you can block anyone from messaging you.
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
+          {notifyPermission === "default" ? (
+            <Button variant="ghost" size="sm" onClick={() => void enableAlerts()}>
+              <BellRing className="size-3.5" />
+              Enable alerts
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setBlockedOpen(true)}
+          >
+            <UserX className="size-3.5" />
+            Blocked
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setWallpaperOpen(true)}
+          >
+            <Palette className="size-3.5" />
+            Wallpaper
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
+            <MessageCirclePlus className="size-3.5" />
+            New message
+          </Button>
+        </div>
+      </header>
+
