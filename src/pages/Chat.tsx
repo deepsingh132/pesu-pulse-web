@@ -455,3 +455,124 @@ export function ChatPage() {
     return () => window.clearInterval(timer);
   }, [visible]);
 
+  const threads = (data?.threads ?? []).filter(
+    (thread) => thread.kind !== "club",
+  );
+  const requests = threads.filter(
+    (thread) => thread.kind === "dm" && thread.request_status === "pending",
+  );
+  const chats = threads.filter(
+    (thread) => !(thread.kind === "dm" && thread.request_status === "pending"),
+  );
+  const visibleThreads = listTab === "requests" ? requests : chats;
+  const active = threads.find((thread) => thread.id === activeId) ?? null;
+  const activeCanSend = active ? active.can_send !== false : false;
+  const prefetchKey = chats
+    .slice(0, CHAT_PREFETCH_COUNT)
+    .map((thread) => thread.id)
+    .join(",");
+  // Show a prefetched snapshot synchronously before the effect copies it into
+  // state, so opening a warm conversation never flashes a spinner.
+  const cachedActiveMessages =
+    activeId !== null && messagesThreadId !== activeId
+      ? readCachedChatMessages(user?.id, activeId)
+      : null;
+  const displayedMessages =
+    activeId !== null && messagesThreadId === activeId
+      ? messages
+      : cachedActiveMessages?.messages ?? [];
+  const displayedTyping =
+    activeId !== null && messagesThreadId === activeId
+      ? typing
+      : cachedActiveMessages?.typing ?? [];
+  const messagesInitialLoading =
+    activeId !== null &&
+    messagesThreadId !== activeId &&
+    cachedActiveMessages === null;
+
+  useEffect(() => {
+    if (chats.length === 0 && requests.length > 0) setListTab("requests");
+    if (requests.length === 0 && chats.length > 0) setListTab("chats");
+  }, [chats.length, requests.length]);
+
+  useEffect(() => {
+    if (active?.request_status === "pending") setListTab("requests");
+  }, [active?.id, active?.request_status]);
+
+  // Warm the top conversations so switching between them is instant.
+  useEffect(() => {
+    if (!visible || lowData || !user?.id || !prefetchKey) return;
+    const ids = prefetchKey.split(",").map(Number);
+    let cancelled = false;
+    void (async () => {
+      for (const id of ids) {
+        if (cancelled) return;
+        await prefetchThreadMessages(user.id, id);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, lowData, user?.id, prefetchKey]);
+
+  // ?dm=<user id> opens (or creates) a conversation with that student.
+  useEffect(() => {
+    const dm = params.get("dm");
+    if (!dm) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const created = await api.post<{
+          id: number;
+          request_status?: "active" | "pending" | "declined";
+        }>("/chat/threads", {
+          user_id: Number(dm),
+        });
+        if (!cancelled) {
+          setListTab(
+            created.request_status === "pending" ? "requests" : "chats",
+          );
+          await refetchThreads(true);
+          setActiveId(created.id);
+          setMobileOpen(true);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast.push(
+            err instanceof ApiError ? err.message : "Could not open that chat",
+            "error",
+          );
+        }
+      } finally {
+        const next = new URLSearchParams(params);
+        next.delete("dm");
+        setParams(next, { replace: true });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params, refetchThreads, setParams, toast]);
+
+  // First conversation by default; pending requests stay in their own tab.
+  useEffect(() => {
+    if (activeId === null && chats.length > 0) {
+      setActiveId(chats[0].id);
+    }
+  }, [chats, activeId]);
+
+  // Deep link: /chat?thread=<id> opens that conversation once threads load.
+  // Runs after the default-selection effect so it wins on initial mount.
+  useEffect(() => {
+    const threadParam = params.get("thread");
+    if (!threadParam || !data?.threads) return;
+    const id = Number(threadParam);
+    if (Number.isFinite(id) && threads.some((thread) => thread.id === id)) {
+      setActiveId(id);
+      setMobileOpen(true);
+    }
+    const next = new URLSearchParams(params);
+    next.delete("thread");
+    setParams(next, { replace: true });
+  }, [data, params, setParams, threads]);
+
