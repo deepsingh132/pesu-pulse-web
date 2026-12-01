@@ -1613,3 +1613,119 @@ export function ChatPage() {
         }}
       />
 
+      <Modal
+        open={declineConfirm}
+        onClose={() => {
+          if (requestBusy !== "decline") setDeclineConfirm(false);
+        }}
+        title="Decline this chat request?"
+        subtitle={`${active?.title ?? "This student"} will not be able to message you unless they start a new request.`}
+      >
+        <p className="text-sm text-muted">
+          The request and its introductory message will disappear from your
+          Requests tab. You can start a new conversation with them later.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setDeclineConfirm(false)}
+            disabled={requestBusy === "decline"}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => void performDecline()}
+            loading={requestBusy === "decline"}
+          >
+            <X className="size-3.5" />
+            Decline
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(blockConfirm)}
+        onClose={() => {
+          if (!blockBusy) setBlockConfirm(null);
+        }}
+        title={blockConfirm?.blocking ? "Block this student?" : "Unblock this student?"}
+        subtitle={
+          blockConfirm?.blocking
+            ? "They won't be able to message you or send a new chat request."
+            : "They will be able to message you again."
+        }
+      >
+        <p className="text-sm text-muted">
+          {blockConfirm?.blocking
+            ? `${blockConfirm.thread.title} will disappear from your chat list. You can unblock them from the Blocked list at any time.`
+            : `${blockConfirm?.thread.title ?? "This student"} will appear in your chat list again.`}
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setBlockConfirm(null)}
+            disabled={blockBusy}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant={blockConfirm?.blocking ? "danger" : "secondary"}
+            onClick={() => void performBlock()}
+            loading={blockBusy}
+          >
+            {blockConfirm?.blocking ? (
+              <ShieldOff className="size-3.5" />
+            ) : (
+              <ShieldCheck className="size-3.5" />
+            )}
+            {blockConfirm?.blocking ? "Block" : "Unblock"}
+          </Button>
+        </div>
+      </Modal>
+
+      <BlockedUsersModal
+        open={blockedOpen}
+        onClose={() => setBlockedOpen(false)}
+        onChanged={() => void refetchThreads(true)}
+      />
+      <ChatWallpaperSettings
+        open={wallpaperOpen}
+        onClose={() => setWallpaperOpen(false)}
+        wallpaper={wallpaper}
+        saving={savingWallpaper}
+        onSave={(next) => void saveWallpaper(next)}
+      />
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deletingMessage) setDeleteTarget(null);
+        }}
+        title="Delete this message?"
+        subtitle="This removes the message for everyone in the conversation."
+      >
+        <p className="text-sm text-muted">
+          You can delete your own messages for up to 24 hours after sending
+          them. This action cannot be undone.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => setDeleteTarget(null)}
+            disabled={deletingMessage}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => void removeMessage()}
+            loading={deletingMessage}
+          >
+            <Trash2 className="size-3.5" /> Delete
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
