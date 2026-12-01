@@ -576,3 +576,121 @@ export function ChatPage() {
     setParams(next, { replace: true });
   }, [data, params, setParams, threads]);
 
+  // Keep the message pane pinned to the newest message without moving the page.
+  useEffect(() => {
+    const container = messagesRef.current;
+    if (!container) return;
+    const frame = window.requestAnimationFrame(() => {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeId, messages, mobileOpen]);
+
+  // Poll messages for the open conversation. Prefetched snapshots render
+  // immediately, then a quiet background pull catches up new messages/ticks.
+  useEffect(() => {
+    if (activeId === null) return;
+    const threadId = activeId;
+    let cancelled = false;
+    let inFlight = false;
+    let timer: number | undefined;
+    const cached = readCachedChatMessages(user?.id, threadId);
+    if (cached) {
+      setMessages(cached.messages);
+      setTyping(cached.typing);
+      lastIdRef.current = cached.messages.reduce(
+        (max, message) => Math.max(max, message.id),
+        0,
+      );
+      setMessagesThreadId(threadId);
+    } else {
+      setMessages([]);
+      setTyping([]);
+      lastIdRef.current = 0;
+      setMessagesThreadId(null);
+    }
+
+    async function pull(first = false) {
+      if (inFlight || cancelled) return;
+      inFlight = true;
+      try {
+        const res = await fetchChatMessagesPage(
+          threadId,
+          first ? 0 : lastIdRef.current,
+          200,
+        );
+        if (cancelled) return;
+        setTyping(res.typing ?? []);
+        const batch = res.messages ?? [];
+        if (batch.length > 0) {
+          lastIdRef.current = Math.max(
+            lastIdRef.current,
+            ...batch.map((message) => message.id),
+          );
+        }
+        if (first) {
+          setMessages(normalizeChatMessages(res).messages);
+          setMessagesThreadId(threadId);
+        } else if (
+          batch.length > 0 ||
+          res.receipts?.length ||
+          res.deletions?.length
+        ) {
+          setMessages((prev) =>
+            applyDeletions(
+              applyReceipts(mergeMessages(prev, batch), res.receipts),
+              res.deletions,
+            ),
+          );
+        }
+        void api
+          .post(`/chat/threads/${threadId}/read`)
+          .catch(() => undefined);
+      } catch {
+        /* keep the last good state */
+        if (first && !cancelled) setMessagesThreadId(threadId);
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    // Poll only after the first page has landed, so a slow cold request cannot
+    // be fetched twice in parallel. WebSocket events trigger immediate pulls;
+    // the interval is only a fallback (and low-data mode backs off further).
+    if (!visible) {
+      return () => {
+        cancelled = true;
+        pullRef.current = null;
+      };
+    }
+    pullRef.current = () => void pull(false);
+    const pollMs = lowData ? 15_000 : wsConnected ? 15_000 : POLL_MS;
+    const initialPull = cached ? pull(false) : pull(true);
+    void initialPull.then(() => {
+      if (!cancelled) timer = window.setInterval(() => void pull(false), pollMs);
+    });
+    return () => {
+      cancelled = true;
+      pullRef.current = null;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [activeId, lowData, visible, wsConnected]);
+
+  useEffect(() => {
+    if (activeId === null || messagesThreadId !== activeId) return;
+    writeCachedChatMessages(user?.id, activeId, messages, typing);
+  }, [activeId, messages, typing, messagesThreadId, user?.id]);
+
+  async function enableAlerts() {
+    const result = await enableChatNotifications();
+    setNotifyPermission(result);
+    if (result === "granted") {
+      toast.push("Message notifications enabled", "success");
+    } else if (result === "denied") {
+      toast.push("Notifications are blocked in your browser settings", "error");
+    }
+  }
+
