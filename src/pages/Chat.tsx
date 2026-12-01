@@ -356,3 +356,102 @@ function ChatText({ body, mine }: { body: string; mine: boolean }) {
   );
 }
 
+export function ChatPage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const { enabled: lowData } = useLowData();
+  const visible = useDocumentVisible();
+  const embedded =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("embed");
+  const [params, setParams] = useSearchParams();
+  const {
+    data,
+    loading,
+    error,
+    refetch: refetchThreads,
+  } = useApi<{ threads: ChatThread[] }>("/chat/threads", {
+    pollMs: 15_000,
+  });
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messagesThreadId, setMessagesThreadId] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<ChatReplyPreview | null>(null);
+  const [flashId, setFlashId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChatMessage | null>(null);
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [wallpaperOpen, setWallpaperOpen] = useState(false);
+  const [savingWallpaper, setSavingWallpaper] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [typing, setTyping] = useState<string[]>([]);
+  const [notifyPermission, setNotifyPermission] =
+    useState<NotificationState>(notificationState());
+  const lastTypingSent = useRef(0);
+  const pullRef = useRef<(() => void) | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [listTab, setListTab] = useState<"chats" | "requests">("chats");
+  const [blockedOpen, setBlockedOpen] = useState(false);
+  const [requestBusy, setRequestBusy] = useState<"accept" | "decline" | null>(
+    null,
+  );
+  const [blockBusy, setBlockBusy] = useState(false);
+  const { data: wallpaperData, setData: setWallpaperData } =
+    useApi<ChatWallpaperConfig>("/chat/wallpaper");
+  const wallpaper = wallpaperData ?? DEFAULT_CHAT_WALLPAPER;
+  const [declineConfirm, setDeclineConfirm] = useState(false);
+  const [blockConfirm, setBlockConfirm] = useState<{
+    thread: ChatThread;
+    blocking: boolean;
+  } | null>(null);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastIdRef = useRef(0);
+
+  useEffect(() => {
+    setReplyTo(null);
+    setDeleteTarget(null);
+  }, [activeId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const wsConnected = useRealtime("chat", (event) => {
+    const payload = event.data as {
+      thread_id?: number;
+      name?: string;
+      user_id?: number;
+    };
+    if (event.type === "chat.message") {
+      if (payload.thread_id === activeId) pullRef.current?.();
+      void refetchThreads();
+    } else if (
+      event.type === "chat.typing" &&
+      payload.thread_id === activeId &&
+      payload.name
+    ) {
+      const name = payload.name;
+      setTyping((previous) =>
+        previous.includes(name) ? previous : [...previous, name],
+      );
+      window.setTimeout(() => {
+        setTyping((previous) => previous.filter((item) => item !== name));
+      }, 6500);
+    } else if (event.type === "chat.presence") {
+      void refetchThreads();
+    }
+  });
+
+  // Presence heartbeat: 30 s while the tab is visible.
+  useEffect(() => {
+    if (!visible) return;
+    const beat = () => void api.post("/chat/ping").catch(() => undefined);
+    beat();
+    const timer = window.setInterval(beat, 30_000);
+    return () => window.clearInterval(timer);
+  }, [visible]);
+
