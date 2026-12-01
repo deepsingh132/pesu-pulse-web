@@ -1729,3 +1729,118 @@ export function ChatPage() {
   );
 }
 
+function NewChatModal({
+  open,
+  onClose,
+  onOpened,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpened: (threadId: number, pending?: boolean) => void;
+}) {
+  const toast = useToast();
+  const [tab, setTab] = useState<"section" | "course">("section");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const sectionApi = useApi<SectionPayload>(open ? "/section" : null);
+  const courseApi = useApi<CourseDirectoryPayload>(
+    open && tab === "course" ? "/chat/course" : null,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setTab("section");
+    setQuery("");
+  }, [open]);
+
+  async function start(userId: number, threadId?: number | null) {
+    if (threadId) {
+      onOpened(threadId);
+      return;
+    }
+    setBusy(userId);
+    try {
+      const created = await api.post<{
+        id: number;
+        request_status: "active" | "pending";
+        requested_by_me: boolean;
+      }>("/chat/threads", {
+        user_id: userId,
+      });
+      if (created.request_status === "pending" && created.requested_by_me) {
+        toast.push("Chat request ready — send a message to ask", "success");
+      }
+      onOpened(created.id, created.request_status === "pending");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not start the chat",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const search = query.trim().toLowerCase();
+  const members = (sectionApi.data?.members ?? [])
+    .filter((member) => !member.is_self)
+    .filter((member) => {
+      if (!search) return true;
+      return `${member.name} ${member.srn ?? ""}`.toLowerCase().includes(search);
+    });
+  const people = (courseApi.data?.people ?? []).filter((person) => {
+    if (!search) return true;
+    return `${person.name} ${person.srn} ${person.section}`
+      .toLowerCase()
+      .includes(search);
+  });
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="New message"
+      subtitle="Your section and opted-in course-mates"
+    >
+      <div className="mb-3 inline-flex rounded-xl border border-line bg-surface p-1">
+        {(
+          [
+            ["section", "My section"],
+            ["course", "My course"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => {
+              setTab(key);
+              setQuery("");
+            }}
+            className={`min-h-10 rounded-lg px-3 text-xs font-medium transition ${
+              tab === key
+                ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="relative mb-2">
+        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-dim" />
+        <input
+          aria-label={
+            tab === "section"
+              ? "Search your section"
+              : "Search name, SRN or section"
+          }
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={tab === "section" ? "Search your section" : "Search name, SRN or section"}
+          className="w-full rounded-lg border border-line bg-elevated py-2 pl-8 pr-3 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/60"
+        />
+      </div>
+
