@@ -1273,3 +1273,133 @@ export function ChatPage() {
                 )}
               </div>
 
+              {active.request_status === "pending" ? (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-amber/20 bg-amber/[0.06] px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">
+                      {active.can_accept
+                        ? `${active.title} wants to message you`
+                        : activeCanSend
+                          ? "Start the chat request"
+                          : "Chat request sent"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                      {active.can_accept
+                        ? "Accept to reply, or decline to remove this request."
+                        : activeCanSend
+                          ? "Write your first message. They will see it as a chat request."
+                          : `You can reply once ${active.title} accepts.`}
+                    </p>
+                  </div>
+                  {active.can_accept ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => void acceptRequest()}
+                        loading={requestBusy === "accept"}
+                      >
+                        <Check className="size-3.5" />
+                        Accept
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDeclineConfirm(true)}
+                        loading={requestBusy === "decline"}
+                      >
+                        <X className="size-3.5" />
+                        Decline
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : active.blocked_by_me ? (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/[0.06] px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">
+                      You blocked {active.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                      They can no longer message you. Unblock to chat again.
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void toggleBlock()}
+                    loading={blockBusy}
+                  >
+                    <ShieldCheck className="size-3.5" />
+                    Unblock
+                  </Button>
+                </div>
+              ) : null}
+
+              <div className="relative min-h-0 flex-1 overflow-hidden">
+                <ChatWallpaper wallpaper={wallpaper} />
+                <div
+                  ref={messagesRef}
+                  aria-label="Messages"
+                  className="relative z-10 h-full space-y-2 overflow-y-auto px-4 py-4"
+                >
+                {messagesInitialLoading ? (
+                  <div
+                    role="status"
+                    aria-label="Loading messages"
+                    className="flex h-full items-center justify-center py-10"
+                  >
+                    <Loader2
+                      className="size-5 animate-spin text-lime"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">Loading messages…</span>
+                  </div>
+                ) : displayedMessages.length === 0 ? (
+                  <p className="py-10 text-center text-xs text-dim">
+                    No messages yet. Say hi.
+                  </p>
+                ) : (
+                  displayedMessages.map((message) => (
+                    <div
+                      key={message.id}
+                      id={`chat-message-${message.id}`}
+                      className={cx(
+                        "flex items-end gap-2",
+                        message.is_mine ? "justify-end" : "justify-start",
+                      )}
+                    >
+                      {!message.is_mine && active.kind === "section" ? (
+                        <MessageAvatar
+                          photo={message.author_photo ?? null}
+                          name={message.author_name}
+                        />
+                      ) : null}
+                      <div className="group relative max-w-[78%]">
+                        {activeCanSend && !message.deleted ? (
+                          <ReplyHoverButton
+                            mine={message.is_mine}
+                            label={`Reply to ${
+                              message.is_mine
+                                ? "your message"
+                                : message.author_name
+                            }`}
+                            onClick={() => startReply(message)}
+                          />
+                        ) : null}
+                        <SwipeToReply
+                          onReply={() => startReply(message)}
+                          disabled={!activeCanSend || message.deleted}
+                        >
+                          <div
+                            className={cx(
+                              "rounded-2xl px-3.5 py-2 transition-shadow",
+                              message.is_mine
+                                ? "rounded-br-md bg-lime text-on-primary"
+                                : "rounded-bl-md border border-line bg-elevated text-ink",
+                              flashId === message.id &&
+                                "ring-2 ring-sky/60 ring-offset-2 ring-offset-base",
+                            )}
+                          >
+                            {message.reply_to ? (
+                              <QuotedChatReply
+                                reply={message.reply_to}
