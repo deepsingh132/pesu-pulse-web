@@ -356,3 +356,122 @@ function ResourceDownloads() {
                                     className="min-w-0 truncate text-[11px] text-muted"
                                     title={unit.title}
                                   >
+                                    <span className="font-semibold text-ink">
+                                      Unit {index + 1}
+                                    </span>
+                                    {unit.title ? ` · ${unit.title}` : ""}
+                                  </p>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    loading={isDownloading}
+                                    disabled={isDownloading}
+                                    onClick={() =>
+                                      startDownload(
+                                        subject,
+                                        "unit",
+                                        unit.coursecontent_id,
+                                        index + 1,
+                                      )
+                                    }
+                                  >
+                                    <Download className="size-3.5" />
+                                    Unit ZIP
+                                  </Button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
+                      </>
+                    )}
+                    <p className="text-[10px] leading-relaxed text-dim">
+                      Zipped on demand from PESU Academy, so a large subject can take up
+                      to a minute to start. Folders follow Subject → Scope → Unit →
+                      Class, and SYLLABUS.md at the subject root lists the unit-wise
+                      topics for the deck prompt.
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const STUDY_CARD_TONES = {
+  lime: {
+    card: "border-lime/25 bg-lime/[0.04]",
+    icon: "border-lime/30 bg-lime/10 text-lime",
+  },
+  sky: {
+    card: "border-sky/25 bg-sky/[0.04]",
+    icon: "border-sky/30 bg-sky/10 text-sky",
+  },
+  amber: {
+    card: "border-amber/25 bg-amber/[0.04]",
+    icon: "border-amber/30 bg-amber/10 text-amber",
+  },
+} as const;
+
+function StudyFeatureCard({
+  to,
+  title,
+  badge,
+  description,
+  cta,
+  icon,
+  tone,
+  variant = "secondary",
+}: {
+  to: string;
+  title: string;
+  badge?: string;
+  description: string;
+  cta: string;
+  icon: ReactNode;
+  tone: keyof typeof STUDY_CARD_TONES;
+  variant?: "primary" | "secondary";
+}) {
+  const styles = STUDY_CARD_TONES[tone];
+  return (
+    <Card
+      className={cx(
+        "flex h-full flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5",
+        styles.card,
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span
+          className={cx(
+            "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+            styles.icon,
+          )}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm font-semibold leading-tight text-ink">{title}</p>
+            {badge ? (
+              <span className="rounded-full border border-line bg-elevated/70 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
+                {badge}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">{description}</p>
+        </div>
+      </div>
+      <Link to={to} className="block shrink-0 sm:self-center">
+        <Button size="sm" variant={variant} className="w-full sm:w-auto">
+          {cta} <ArrowRight className="size-3.5" />
+        </Button>
+      </Link>
+    </Card>
+  );
+}
+
