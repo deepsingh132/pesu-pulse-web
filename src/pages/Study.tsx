@@ -475,3 +475,110 @@ function StudyFeatureCard({
   );
 }
 
+export function StudyPage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const platform = user?.platform_features ?? {};
+  const gamificationOn = user?.gamification_enabled ?? true;
+  const showAchievements = gamificationOn && (platform.achievements ?? true);
+  const showRewards = gamificationOn && (platform.rewards ?? false);
+  const showLeaderboards = gamificationOn && (platform.leaderboards ?? false);
+  const showDuels = gamificationOn && (platform.duels ?? true);
+  const navigate = useNavigate();
+  const { data, loading, error, refetch } = useApi<{ decks: FlashcardDeck[] }>(
+    "/flashcards/decks",
+  );
+  const decks = data?.decks ?? [];
+  const sharedDeckCount = decks.filter((deck) => deck.is_shared).length;
+  const { data: summary } = useApi<FlashcardSummary>("/flashcards/summary", {
+    pollMs: 60_000,
+  });
+  const { data: attendance } = useApi<{ subjects: Subject[] }>("/attendance", {
+    pollMs: 120_000,
+  });
+  const { data: results } = useApi<ResultsPayload>("/results");
+  const { data: annotationsData, loading: annotationsLoading } =
+    useApi<PdfAnnotationsPayload>("/materials/annotations/recent?limit=6");
+  const stats = summary ?? deckStats(decks);
+  const [newDeckOpen, setNewDeckOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newSubjectCode, setNewSubjectCode] = useState("");
+  const [newSubjectTitle, setNewSubjectTitle] = useState("");
+  const [newDeckBusy, setNewDeckBusy] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importTitle, setImportTitle] = useState("");
+  const [importSubjectCode, setImportSubjectCode] = useState("");
+  const [importSubjectTitle, setImportSubjectTitle] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
+  const [inspectBusy, setInspectBusy] = useState(false);
+  const [inspection, setInspection] = useState<DeckInspection | null>(null);
+  const [prefillSource, setPrefillSource] = useState<{
+    title: string;
+    code: string;
+    name: string;
+  } | null>(null);
+  const [sharedImportBusy, setSharedImportBusy] = useState<number | null>(null);
+  const { data: sharedImportData, loading: sharedImportLoading } = useApi<{
+    decks: SharedDeck[];
+  }>(importOpen ? "/section/decks" : null);
+  const sharedDecks = sharedImportData?.decks ?? [];
+  const importInput = useRef<HTMLInputElement | null>(null);
+  const [goal, setGoal] = useState(() => {
+    try {
+      return Math.max(1, Number(localStorage.getItem("pesu-pulse-card-goal")) || 20);
+    } catch {
+      return 20;
+    }
+  });
+
+  function updateGoal(value: number) {
+    const next = Math.max(1, Math.min(200, value || 20));
+    setGoal(next);
+    try {
+      localStorage.setItem("pesu-pulse-card-goal", String(next));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  const progress = Math.min(1, stats.reviewed_today / goal);
+  const weakSubjects = (attendance?.subjects ?? [])
+    .filter((subject) => subject.percentage < subject.target_pct)
+    .sort((a, b) => a.percentage - b.percentage)
+    .slice(0, 3);
+  const weakIsa = new Set<string>();
+  for (const group of results?.isa ?? []) {
+    for (const row of group.subjects) {
+      const marks = Number(row.marks);
+      if (row.max_marks && Number.isFinite(marks) && marks / row.max_marks < 0.4) {
+        weakIsa.add(row.subject_code);
+      }
+    }
+  }
+  const focusDecks = (stats.weak_decks ?? []).slice(0, 3);
+
+  async function createManualDeck() {
+    if (newTitle.trim().length < 2) return;
+    setNewDeckBusy(true);
+    try {
+      const result = await api.post<{ deck: FlashcardDeck }>("/flashcards/decks", {
+        title: newTitle.trim(),
+        subject_code: newSubjectCode.trim(),
+        subject_title: newSubjectTitle.trim(),
+      });
+      setNewDeckOpen(false);
+      setNewTitle("");
+      setNewSubjectCode("");
+      setNewSubjectTitle("");
+      navigate(`/study/${result.deck.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not create deck",
+        "error",
+      );
+    } finally {
+      setNewDeckBusy(false);
+    }
+  }
+
