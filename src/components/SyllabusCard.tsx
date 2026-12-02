@@ -128,3 +128,43 @@ export function SyllabusCard({ className = "" }: { className?: string }) {
               />
             </button>
 
+            {open ? (
+              busy ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              ) : error ? (
+                <p className="rounded-lg border border-danger/25 bg-danger/10 px-3 py-2 text-[11px] text-danger">
+                  {error}
+                </p>
+              ) : currentSections && currentSections.length > 0 ? (
+                <div className="space-y-4">
+                  {currentSections.map((section, index) => (
+                    <section
+                      key={`${section.title}-${index}`}
+                      className="border-t border-line/60 pt-3 first:border-0 first:pt-0"
+                    >
+                      <h3 className="text-xs font-semibold text-ink">
+                        {section.title}
+                      </h3>
+                      {section.body ? (
+                        <p className="mt-1 whitespace-pre-line text-[11px] leading-relaxed text-muted">
+                          {section.body}
+                        </p>
+                      ) : null}
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] leading-relaxed text-muted">
+                  No syllabus is published for this subject on PESU Academy.
+                </p>
+              )
+            ) : null}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
