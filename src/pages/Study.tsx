@@ -881,3 +881,114 @@ export function StudyPage() {
         <Stat label="Decks" value={stats.decks} tone="sky" icon={<Layers className="size-4" />} />
       </div>
 
+      <Card>
+        <CardHeader
+          title="PDF annotations"
+          subtitle="Highlights and notes from your course files"
+          icon={<Highlighter className="size-4" />}
+          action={
+            <Link
+              to="/study/annotations"
+              className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
+            >
+              Review all <ArrowRight className="size-3.5" />
+            </Link>
+          }
+        />
+        {annotationsLoading && !annotationsData ? (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : (annotationsData?.annotations.length ?? 0) === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              title="No annotations yet"
+              body="Open a PDF in Course materials and use Highlight, Note or Draw. Your marks appear here for quick revision."
+              action={
+                <Link to="/materials">
+                  <Button size="sm" variant="secondary">
+                    Open materials
+                  </Button>
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className="divide-y divide-line/60">
+            {annotationsData?.annotations.slice(0, 5).map((annotation) => (
+              <Link
+                key={annotation.id}
+                to={annotationViewerHref(annotation)}
+                className="flex items-start gap-3 px-5 py-2.5 transition hover:bg-elevated/50"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mt-1 size-2.5 shrink-0 rounded-full border border-black/10"
+                  style={{ backgroundColor: annotation.color }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium text-ink">
+                    {annotation.title || "Course file"}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] text-dim">
+                    Page {annotation.page} · {annotationKindLabel(annotation.kind)}
+                    {annotation.body ? ` · ${annotation.body}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[9px] text-dim">
+                  {annotation.updated_at
+                    ? new Date(annotation.updated_at).toLocaleDateString()
+                    : ""}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Today’s loop</p>
+            <p className="text-[11px] text-dim">
+              {stats.reviewed_today} of {goal} cards reviewed ·{" "}
+              {stats.active_days} active day{stats.active_days === 1 ? "" : "s"} this
+              week
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] text-dim" htmlFor="card-goal">
+              Daily goal
+            </label>
+            <input
+              id="card-goal"
+              type="number"
+              min={1}
+              max={200}
+              value={goal}
+              onChange={(event) => updateGoal(Number(event.target.value))}
+              className="w-16 rounded-lg border border-line bg-elevated px-2 py-1 text-xs text-ink outline-none focus:border-lime/60"
+            />
+          </div>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-elevated">
+          <div
+            className="h-full rounded-full bg-lime transition-[width]"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-dim">
+          <span className="rounded-full border border-line px-2 py-0.5">
+            {stats.reviewed_week} reviewed this week
+          </span>
+          {progress >= 1 ? (
+            <Badge tone="lime">Daily goal complete</Badge>
+          ) : (
+            <span className="text-muted">
+              {Math.max(0, goal - stats.reviewed_today)} cards to hit today’s goal
+            </span>
+          )}
+        </div>
+      </Card>
+
