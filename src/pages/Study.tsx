@@ -1122,3 +1122,133 @@ export function StudyPage() {
                     {deck.is_shared ? (
                       <Badge tone="sky">
                         {SHARE_LABEL[deck.share_scope || "section"] ||
+                          "Shared"}
+                      </Badge>
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-dim">
+                    <span>{deck.card_count} cards</span>
+                    {deck.due_count ? (
+                      <span className="text-lime">{deck.due_count} due</span>
+                    ) : null}
+                    {deck.draft_count ? (
+                      <span className="text-amber">{deck.draft_count} drafts</span>
+                    ) : null}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {deck.due_count > 0 ? (
+                    <Link to={`/study/${deck.id}/review`}>
+                      <Button size="sm">
+                        {deck.kind === "mcqs" ? "Quiz" : "Study"}
+                      </Button>
+                    </Link>
+                  ) : (
+                    <Link to={`/study/${deck.id}`}>
+                      <Button size="sm" variant="secondary">
+                        Open
+                      </Button>
+                    </Link>
+                  )}
+                  <a
+                    href={`/api/flashcards/decks/${deck.id}/export.apkg`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-sky transition hover:bg-elevated"
+                    title="Export a text-first Anki package"
+                  >
+                    <Download className="size-3" /> Anki
+                  </a>
+                  <a
+                    href={`/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-dim transition hover:bg-elevated"
+                    title="Export CSV"
+                  >
+                    CSV
+                  </a>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${deck.title}`}
+                    onClick={() => void removeDeck(deck)}
+                    className="rounded-md p-1.5 text-dim transition hover:bg-surface hover:text-danger"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <ResourceDownloads />
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Decks stay private in your account. Imported Anki text, tags, review
+        history and referenced images/audio are stored privately. Export any
+        deck back to AnkiDroid as an .apkg or CSV.
+      </p>
+
+      <Modal
+        open={importOpen}
+        onClose={() => {
+          if (!importBusy) setImportOpen(false);
+        }}
+        title="Import a deck or mock ISA papers"
+        subtitle="Anki .apkg, CSV/TSV, combined AI bundle ZIP (cards + isa_papers.json), standalone isa_papers.json, or a shared deck."
+      >
+        <div className="space-y-3">
+          {sharedImportLoading || sharedDecks.length ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-ink">
+                      From your section or course
+                    </p>
+                    <p className="text-[10px] leading-relaxed text-dim">
+                      Import a private copy of a deck shared by your classmates.
+                    </p>
+                  </div>
+                  <Link
+                    to="/section"
+                    onClick={() => setImportOpen(false)}
+                    className="text-[10px] text-sky hover:underline"
+                  >
+                    View all
+                  </Link>
+                </div>
+                {sharedImportLoading ? (
+                  <Skeleton className="h-16 w-full" />
+                ) : (
+                  <div className="max-h-56 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line bg-elevated/30">
+                    {sharedDecks.map((deck) => (
+                      <div
+                        key={deck.id}
+                        className="flex flex-wrap items-center gap-2.5 px-3 py-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink">
+                            <span className="min-w-0 truncate">{deck.title}</span>
+                            <Badge
+                              tone={deck.share_scope === "course" ? "sky" : "muted"}
+                            >
+                              {deck.share_scope === "course" ? "Course" : "Section"}
+                            </Badge>
+                            {deck.is_mine ? <Badge tone="lime">Yours</Badge> : null}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-dim">
+                            {deck.author_name} · {deck.card_count} cards
+                            {deck.subject_title ? ` · ${deck.subject_title}` : ""}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          loading={sharedImportBusy === deck.id}
+                          disabled={sharedImportBusy !== null}
+                          onClick={() => void importSharedDeck(deck)}
+                        >
+                          {deck.is_mine ? "Copy" : "Import"}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
