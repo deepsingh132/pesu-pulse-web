@@ -582,3 +582,84 @@ export function StudyPage() {
     }
   }
 
+  async function importDeck() {
+    if (!importFile) return;
+    setImportBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", importFile);
+      if (importTitle.trim()) form.append("title", importTitle.trim());
+      if (importSubjectCode.trim()) form.append("subject_code", importSubjectCode.trim());
+      if (importSubjectTitle.trim()) form.append("subject_title", importSubjectTitle.trim());
+      const result = await api.postForm<FlashcardImportResult>(
+        "/flashcards/import",
+        form,
+      );
+      const label =
+        result.format === "anki"
+          ? "Anki deck"
+          : result.format === "zip"
+            ? "Media deck"
+            : result.format === "isa"
+              ? "ISA papers"
+              : "CSV deck";
+      const papersCreated = result.papers_imported ?? 0;
+      const papersUpdated = result.papers_updated ?? 0;
+      const messages: string[] = [];
+      if (result.created || result.updated) {
+        messages.push(
+          `${label} imported: ${result.created} new card${
+            result.created === 1 ? "" : "s"
+          }${result.updated ? `, ${result.updated} updated` : ""}.`,
+        );
+      }
+      if (papersCreated || papersUpdated) {
+        const paperParts: string[] = [];
+        if (papersCreated) paperParts.push(`${papersCreated} imported`);
+        if (papersUpdated) paperParts.push(`${papersUpdated} updated`);
+        messages.push(`Mock ISA papers: ${paperParts.join(", ")}.`);
+      }
+      toast.push(messages.join(" ") || "Import finished.", "success");
+      if (papersCreated || papersUpdated) {
+        toast.push(
+          "Open Study Buddy to take the imported mock paper.",
+          "info",
+        );
+      }
+      if (result.media_saved) {
+        toast.push(
+          `${result.media_saved} media file${
+            result.media_saved === 1 ? "" : "s"
+          } saved with the deck.`,
+          "info",
+        );
+      }
+      if (result.media_skipped) {
+        toast.push(
+          `${result.media_skipped} media file${
+            result.media_skipped === 1 ? " was" : "s were"
+          } skipped because of the size limit.`,
+          "info",
+        );
+      }
+      for (const warning of result.warnings ?? []) {
+        toast.push(warning, "info");
+      }
+      setImportOpen(false);
+      setImportFile(null);
+      setImportTitle("");
+      setImportSubjectCode("");
+      setImportSubjectTitle("");
+      setInspection(null);
+      setPrefillSource(null);
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not import this deck.",
+        "error",
+      );
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
