@@ -777,3 +777,107 @@ export function StudyPage() {
     }
   }
 
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Study</h1>
+          <p className="mt-1 text-sm text-muted">
+            Import Anki decks or create a manual deck. Review with Again, Hard,
+            Good and Easy — private by default.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => setImportOpen(true)}>
+            <Upload className="size-3.5" /> Import deck
+          </Button>
+          <Link to="/study/anki-prompt">
+            <Button size="sm" variant="secondary">
+              <Sparkles className="size-3.5" /> Create with AI
+            </Button>
+          </Link>
+          <Link to="/study/analytics">
+            <Button size="sm" variant="ghost">
+              <BarChart3 className="size-3.5" /> Analytics
+            </Button>
+          </Link>
+          {showAchievements ? (
+            <Link to="/achievements">
+              <Button size="sm" variant="ghost">
+                <Trophy className="size-3.5" /> Achievements
+              </Button>
+            </Link>
+          ) : null}
+          {showRewards ? (
+            <Link to="/rewards">
+              <Button size="sm" variant="ghost">
+                <Gift className="size-3.5" /> Rewards
+              </Button>
+            </Link>
+          ) : null}
+          {showLeaderboards ? (
+            <Link to="/leaderboards">
+              <Button size="sm" variant="ghost">
+                <Medal className="size-3.5" /> Leaderboards
+              </Button>
+            </Link>
+          ) : null}
+          {showDuels ? (
+            <Link to="/duels">
+              <Button size="sm" variant="ghost">
+                <Swords className="size-3.5" /> Duels
+              </Button>
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setNewDeckOpen(true)}
+            className="inline-flex items-center gap-1 text-xs text-sky hover:underline"
+          >
+            <Plus className="size-3.5" /> New manual deck
+          </button>
+        </div>
+      </header>
+
+      <SyllabusCard />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <StudyFeatureCard
+          to="/study-buddy"
+          title="Study Buddy"
+          badge="ISA simulator"
+          description="40-mark ISA with 24 MCQ marks and 16 long-answer marks — take it as a timed mock or practice mode."
+          cta="Start an ISA"
+          icon={<GraduationCap className="size-5" aria-hidden="true" />}
+          tone="lime"
+          variant="primary"
+        />
+        <StudyFeatureCard
+          to="/study/esa-papers"
+          title="ESA Paper Vault"
+          description="Previous end-semester papers by subject and year, from PES-ESA."
+          cta="Browse papers"
+          icon={<FileText className="size-5" aria-hidden="true" />}
+          tone="amber"
+        />
+        <StudyFeatureCard
+          to="/duels"
+          title="Pulse Duel"
+          description="Invite a classmate to 10 quick MCQs. No ranks, no scheduling impact."
+          cta="Challenge"
+          icon={<Swords className="size-5" aria-hidden="true" />}
+          tone="lime"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Stat label="Due now" value={stats.due} tone="lime" icon={<CalendarClock className="size-4" />} />
+        <Stat
+          label="Reviewed today"
+          value={stats.reviewed_today}
+          tone="amber"
+          icon={<Check className="size-4" />}
+        />
+        <Stat label="Decks" value={stats.decks} tone="sky" icon={<Layers className="size-4" />} />
+      </div>
+
