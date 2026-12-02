@@ -1252,3 +1252,133 @@ export function StudyPage() {
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+              <div className="border-t border-line/70 pt-3">
+                <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
+                  Or import a file
+                </p>
+              </div>
+            </>
+          ) : null}
+          <Field label="Deck file">
+            <input
+              ref={importInput}
+              type="file"
+              accept=".apkg,.zip,.csv,.tsv,.txt,.json,application/zip,application/json,text/csv,text/tab-separated-values"
+              onChange={(event) => {
+                setImportFile(event.target.files?.[0] ?? null);
+                setInspection(null);
+              }}
+              className="block w-full cursor-pointer rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-sky/15 file:px-2.5 file:py-1.5 file:text-[11px] file:font-medium file:text-sky"
+            />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={inspectBusy}
+              disabled={!importFile || importBusy}
+              onClick={() => void prefillFromDeck()}
+            >
+              <Wand2 className="size-3.5" /> Prefill from deck
+            </Button>
+            <span className="text-[10px] leading-relaxed text-dim">
+              Reads the filename, package title and tags. Nothing is saved
+              until you press Import.
+            </span>
+          </div>
+          {inspection ? (
+            <div
+              role="status"
+              className="rounded-xl border border-sky/25 bg-sky/[0.04] p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="sky">{DECK_FORMAT_LABEL[inspection.format]}</Badge>
+                {inspection.card_count ? (
+                  <span className="text-[11px] font-medium text-ink">
+                    {inspection.card_count} card
+                    {inspection.card_count === 1 ? "" : "s"}
+                  </span>
+                ) : null}
+                {inspection.paper_count ? (
+                  <span className="text-[11px] font-medium text-lime">
+                    {inspection.paper_count} mock ISA paper
+                    {inspection.paper_count === 1 ? "" : "s"}
+                  </span>
+                ) : null}
+                {inspection.media_count ? (
+                  <span className="text-[10px] text-dim">
+                    {inspection.media_count} media file
+                    {inspection.media_count === 1 ? "" : "s"}
+                  </span>
+                ) : inspection.card_count ? (
+                  <span className="text-[10px] text-dim">Text only</span>
+                ) : null}
+                {inspection.subject_code ? (
+                  <Badge tone="muted">
+                    {inspection.subject_code}
+                    {inspection.isa ? ` · ISA ${inspection.isa}` : ""}
+                  </Badge>
+                ) : null}
+              </div>
+              {inspection.decks.length ? (
+                <p className="mt-2 text-[10px] leading-relaxed text-dim">
+                  {inspection.decks.length === 1
+                    ? `Deck: ${inspection.decks[0].title}`
+                    : `${inspection.decks.length} decks: ${inspection.decks
+                        .slice(0, 4)
+                        .map((deck) => `${deck.title} (${deck.cards})`)
+                        .join(", ")}`}
+                </p>
+              ) : null}
+              {inspection.papers.length ? (
+                <div className="mt-2 space-y-1">
+                  {inspection.papers.map((paper) => (
+                    <p
+                      key={`${paper.set}-${paper.title}-${paper.isa}`}
+                      className="text-[10px] leading-relaxed text-dim"
+                    >
+                      <span className="font-medium text-ink">
+                        {paper.title}
+                      </span>{" "}
+                      · Set {paper.set} · {paper.question_count} questions ·{" "}
+                      {paper.total_marks} marks · {paper.duration_minutes} min
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+              {inspection.format === "anki" ? (
+                <p className="mt-2 text-[10px] leading-relaxed text-amber">
+                  Anki packages keep their internal deck names. The Deck title
+                  field is ignored for .apkg files.
+                </p>
+              ) : null}
+              {inspection.warnings.map((warning) => (
+                <p
+                  key={warning}
+                  className="mt-2 text-[10px] leading-relaxed text-amber"
+                >
+                  {warning}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          <p className="text-[10px] leading-relaxed text-dim">
+            Anki packages keep their own deck name. CSV/TSV files should have{" "}
+            <span className="font-mono">Front, Back, Tags, Media</span> columns.
+            A combined AI bundle ZIP can contain{" "}
+            <span className="font-mono">cards.csv</span>, a{" "}
+            <span className="font-mono">media/</span> folder and{" "}
+            <span className="font-mono">isa_papers.json</span> with mock ISA
+            papers. You can also import a standalone{" "}
+            <span className="font-mono">isa_papers.json</span>; imported papers
+            appear in Study Buddy. Re-importing updates papers instead of
+            duplicating them.
+          </p>
+          <Link
+            to="/study/anki-prompt"
+            className="inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
+          >
+            <Sparkles className="size-3" /> Don’t have a deck? Create a deck +
+            mock ISA papers with ChatGPT
