@@ -663,3 +663,117 @@ export function StudyPage() {
     }
   }
 
+  async function prefillFromDeck() {
+    if (!importFile) return;
+    setInspectBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", importFile);
+      const meta = await api.postForm<DeckInspection>(
+        "/flashcards/inspect",
+        form,
+      );
+      setInspection(meta);
+      const attendanceName = meta.subject_code
+        ? attendance?.subjects.find(
+            (subject) =>
+              subject.subject_code.trim().toUpperCase() ===
+              meta.subject_code.toUpperCase(),
+          )?.subject_name ?? ""
+        : "";
+      const suggestedSubjectName = meta.subject_title || attendanceName;
+      const previous = prefillSource;
+      if (meta.suggested_title) {
+        setImportTitle((current) =>
+          !current.trim() || current === previous?.title
+            ? meta.suggested_title
+            : current,
+        );
+      }
+      if (meta.subject_code) {
+        setImportSubjectCode((current) =>
+          !current.trim() || current === previous?.code
+            ? meta.subject_code
+            : current,
+        );
+      }
+      if (suggestedSubjectName) {
+        setImportSubjectTitle((current) =>
+          !current.trim() || current === previous?.name
+            ? suggestedSubjectName
+            : current,
+        );
+      }
+      setPrefillSource({
+        title: meta.suggested_title || previous?.title || "",
+        code: meta.subject_code || previous?.code || "",
+        name: suggestedSubjectName || previous?.name || "",
+      });
+      const detectedParts: string[] = [];
+      if (meta.card_count) {
+        detectedParts.push(
+          `${meta.card_count} card${meta.card_count === 1 ? "" : "s"}`,
+        );
+      }
+      if (meta.paper_count) {
+        detectedParts.push(
+          `${meta.paper_count} mock ISA paper${
+            meta.paper_count === 1 ? "" : "s"
+          }`,
+        );
+      }
+      toast.push(
+        `Detected ${
+          detectedParts.join(" + ") || "no cards"
+        } · ${DECK_FORMAT_LABEL[meta.format]}.`,
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not read this deck file.",
+        "error",
+      );
+    } finally {
+      setInspectBusy(false);
+    }
+  }
+
+  async function importSharedDeck(deck: SharedDeck) {
+    setSharedImportBusy(deck.id);
+    try {
+      const result = await api.post<{
+        id: number;
+        cards: number;
+        already_imported: boolean;
+      }>(`/section/decks/${deck.id}/copy`);
+      toast.push(
+        result.already_imported
+          ? `“${deck.title}” is already in your study decks.`
+          : `Imported ${result.cards} card${result.cards === 1 ? "" : "s"} from “${deck.title}”.`,
+        "success",
+      );
+      setImportOpen(false);
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not import that deck.",
+        "error",
+      );
+    } finally {
+      setSharedImportBusy(null);
+    }
+  }
+
+  async function removeDeck(deck: FlashcardDeck) {
+    if (!window.confirm(`Delete “${deck.title}” and all its cards?`)) return;
+    try {
+      await api.del(`/flashcards/decks/${deck.id}`);
+      toast.push("Deck deleted.", "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete deck.", "error");
+    }
+  }
+
