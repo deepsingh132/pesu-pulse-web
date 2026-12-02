@@ -992,3 +992,133 @@ export function StudyPage() {
         </div>
       </Card>
 
+      {(weakSubjects.length > 0 || weakIsa.size > 0 || focusDecks.length > 0) ? (
+        <Card>
+          <CardHeader
+            title="Focus next"
+            subtitle="Weak spots from attendance, ISA marks and review lapses"
+            icon={<BookOpen className="size-4" />}
+          />
+          <div className="grid gap-2 p-4 sm:grid-cols-2">
+            {weakSubjects.map((subject) => (
+              <Link
+                key={`attendance-${subject.subject_code}`}
+                to={`/attendance?subject=${subject.subject_code}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
+              >
+                <span className="min-w-0 truncate text-ink">
+                  {subject.subject_name}
+                </span>
+                <span className="shrink-0 text-danger">
+                  attendance {pct(subject.percentage)}
+                </span>
+              </Link>
+            ))}
+            {[...weakIsa].slice(0, 3).map((code) => (
+              <Link
+                key={`isa-${code}`}
+                to="/results"
+                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
+              >
+                <span className="min-w-0 truncate text-ink">{code}</span>
+                <span className="shrink-0 text-amber">ISA below 40%</span>
+              </Link>
+            ))}
+            {focusDecks.map((deck) => (
+              <Link
+                key={`deck-${deck.id}`}
+                to={`/study/${deck.id}`}
+                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
+              >
+                <span className="min-w-0 truncate text-ink">{deck.title}</span>
+                <span className="shrink-0 text-dim">
+                  {deck.due} due · ease {deck.ease}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
+      {stats.due > 0 ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="text-sm font-medium text-ink">
+              {stats.due} card{stats.due === 1 ? "" : "s"} ready for review
+            </p>
+            <p className="text-xs text-muted">
+              A short session now keeps the deck warm for the week.
+            </p>
+          </div>
+          <Link to="/study/review">
+            <Button size="sm">
+              Study due <ArrowRight className="size-3.5" />
+            </Button>
+          </Link>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Your decks"
+          subtitle={
+            decks.length === 0
+              ? "Import a deck or mock ISA papers, or create a manual deck"
+              : `${decks.length} deck${decks.length === 1 ? "" : "s"}${
+                  sharedDeckCount
+                    ? ` · ${sharedDeckCount} shared`
+                    : " · private to you"
+                }`
+          }
+          icon={<BookOpen className="size-4" />}
+        />
+        {loading && !data ? (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Could not load your decks"
+            body={error}
+            onRetry={() => void refetch()}
+          />
+        ) : decks.length === 0 ? (
+          <div className="space-y-3 p-4">
+            <EmptyState
+              title="No decks yet"
+              body="Import an Anki .apkg, a CSV/TSV deck, a combined AI bundle ZIP, or a standalone isa_papers.json with mock ISA papers."
+              action={
+                <Button onClick={() => setImportOpen(true)}>
+                  <Upload className="size-3.5" /> Import a deck
+                </Button>
+              }
+            />
+            <JagoCoach
+              title="Bring your own deck"
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setImportOpen(true)}
+                >
+                  Import
+                </Button>
+              }
+            >
+              Generate cards with your favourite AI or make them in Anki, then
+              import the file here. Pulse keeps the schedule, tags and review
+              history for the cards you study.
+            </JagoCoach>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/60">
+            {decks.map((deck) => (
+              <div key={deck.id} className="flex flex-wrap items-start gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                    <span className="truncate">{deck.title}</span>
+                    <Badge tone="muted">{KIND_LABEL[deck.kind] ?? deck.kind}</Badge>
+                    {deck.is_shared ? (
+                      <Badge tone="sky">
+                        {SHARE_LABEL[deck.share_scope || "section"] ||
