@@ -226,3 +226,133 @@ function ResourceDownloads() {
     }
   }
 
+  return (
+    <Card id="downloads">
+      <CardHeader
+        title="Download resources"
+        subtitle="Every slide, note, QB, Q&A and MCQ set for a subject, zipped by ISA and unit, with the unit-wise syllabus."
+        icon={<Download className="size-4" />}
+        action={<Badge tone="lime">Includes SYLLABUS.md</Badge>}
+      />
+      <div className="px-5 pt-4">
+        <PortalAvailabilityNote />
+      </div>
+      {loading && !data ? (
+        <div className="space-y-2 p-4">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : subjects.length === 0 ? (
+        <EmptyState
+          title="No subjects yet"
+          body={data?.reason ?? "Pick your semester in Settings to load course materials."}
+          action={
+            <Link to="/settings">
+              <Button variant="secondary">Open settings</Button>
+            </Link>
+          }
+        />
+      ) : (
+        <div className="divide-y divide-line/60">
+          {subjects.map((subject) => {
+            const subjectUnits = units[subject.subject_id] ?? [];
+            const isOpen = openSubject === subject.subject_id;
+            const ready = Boolean(units[subject.subject_id]);
+            const busyUnits = unitsBusy === subject.subject_id;
+            return (
+              <div key={subject.subject_id}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => void toggleSubject(subject)}
+                  className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-elevated/60"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                      <span className="truncate">{subject.title || subject.code}</span>
+                      {subject.code ? <Badge tone="muted">{subject.code}</Badge> : null}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-dim">
+                      {ready
+                        ? `${subjectUnits.length} unit${subjectUnits.length === 1 ? "" : "s"} · ISA 1, ISA 2 and ESA bundles`
+                        : "Choose ISA 1, ISA 2 or ESA for the full subject"}
+                    </span>
+                  </span>
+                  {busyUnits ? (
+                    <span className="text-[10px] text-dim">Loading…</span>
+                  ) : isOpen ? (
+                    <ChevronDown className="size-4 shrink-0 text-dim" aria-hidden />
+                  ) : (
+                    <ChevronRight className="size-4 shrink-0 text-dim" aria-hidden />
+                  )}
+                </button>
+                {isOpen ? (
+                  <div className="space-y-2 px-4 pb-4 sm:px-5">
+                    {busyUnits && !ready ? (
+                      <Skeleton className="h-14 w-full" />
+                    ) : (
+                      <>
+                      {DOWNLOAD_SCOPES.map((scope) => {
+                        const included = subjectUnits.slice(
+                          scope.start,
+                          scope.end ?? subjectUnits.length,
+                        );
+                        const key = `${subject.subject_id}:${scope.key}:`;
+                        const isDownloading = downloading === key;
+                        return (
+                          <div
+                            key={scope.key}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line/60 bg-elevated/40 px-3 py-2.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-ink">
+                                {scope.label}{" "}
+                                <span className="font-normal text-dim">· {scope.range}</span>
+                              </p>
+                              <p
+                                className="mt-0.5 truncate text-[10px] text-dim"
+                                title={included.map((unit) => unit.title).join(" · ")}
+                              >
+                                {included.length > 0
+                                  ? included
+                                      .map(
+                                        (unit, index) =>
+                                          `Unit ${scope.start + index + 1}: ${unit.title}`,
+                                      )
+                                      .join(" · ")
+                                  : "No units in this part yet"}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              loading={isDownloading}
+                              disabled={
+                                !ready || included.length === 0 || isDownloading
+                              }
+                              onClick={() => startDownload(subject, scope.key)}
+                            >
+                              <Download className="size-3.5" />
+                              ZIP
+                            </Button>
+                          </div>
+                        );
+                      })}
+                      {subjectUnits.length > 0 ? (
+                        <div className="rounded-lg border border-line/60 bg-elevated/40 p-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                            Single units
+                          </p>
+                          <div className="mt-2 space-y-2">
+                            {subjectUnits.map((unit, index) => {
+                              const key = `${subject.subject_id}:unit:${unit.coursecontent_id}`;
+                              const isDownloading = downloading === key;
+                              return (
+                                <div
+                                  key={unit.coursecontent_id}
+                                  className="flex items-center justify-between gap-3"
+                                >
+                                  <p
+                                    className="min-w-0 truncate text-[11px] text-muted"
+                                    title={unit.title}
+                                  >
