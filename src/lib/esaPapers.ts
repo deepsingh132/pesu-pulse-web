@@ -258,3 +258,118 @@ export const ESA_SEMESTERS: EsaSemester[] = [
         "color": "#7c3aed",
         "papers": [
           {
+            "title": "AIML – Feb 2025",
+            "code": "AI & ML",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/AIML/FEB2025.pdf"
+          },
+          {
+            "title": "AIML – Aug 2025",
+            "code": "AI & ML",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/AIML/AUG2025.pdf"
+          },
+          {
+            "title": "AIML – Oct 2024",
+            "code": "AI & ML",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/AIML/OCT2024.pdf"
+          }
+        ]
+      },
+      {
+        "id": "WAF",
+        "name": "Web Application Frameworks – I",
+        "color": "#db2777",
+        "papers": [
+          {
+            "title": "WAF – Feb 2025",
+            "code": "Web Application Frameworks – I",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/WAF/FEB2025.pdf"
+          },
+          {
+            "title": "WAF – Aug 2025",
+            "code": "Web Application Frameworks – I",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/WAF/AUG2025.pdf"
+          },
+          {
+            "title": "WAF – Oct 2024",
+            "code": "Web Application Frameworks – I",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/WAF/OCT2024.pdf"
+          },
+          {
+            "title": "WAF – Jan 2023",
+            "code": "Web Application Frameworks – I",
+            "year": "2023",
+            "url": "https://pes-esa.vercel.app/WAF/JAN2023.pdf"
+          }
+        ]
+      }
+    ],
+    "label": "Semester 2"
+  },
+  {
+    "key": "sem3",
+    "subjects": [
+      {
+        "id": "JAVA",
+        "name": "Java Programming",
+        "color": "#ea580c",
+        "papers": [
+          {
+            "title": "Java Programming – Feb 2025",
+            "code": "Java Programming",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/JAVA/java_Feb_2025.pdf"
+          },
+          {
+            "title": "Java Programming – Dec 2024",
+            "code": "Java Programming",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/JAVA/java_Dec_2024.pdf"
+          },
+          {
+            "title": "Java Programming – Jan–May 2024",
+            "code": "Java Programming",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/JAVA/java_%20Jan%20_May_2024.pdf"
+          }
+        ]
+      },
+      {
+        "id": "WAF-II",
+        "name": "Web Application Frameworks – II",
+        "color": "#db2777",
+        "papers": []
+      },
+      {
+        "id": "NLP",
+        "name": "Natural Language Processing",
+        "color": "#7c3aed",
+        "papers": [
+          {
+            "title": "NLP – Feb 2025",
+            "code": "Natural Language Processing",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/NLP/NLP_%20Feb_2025.pdf"
+          }
+        ]
+      },
+      {
+        "id": "DL",
+        "name": "Deep Learning",
+        "color": "#0891b2",
+        "papers": []
+      }
+    ],
+    "label": "Semester 3"
+  },
+  {
+    "key": "sem4",
+    "label": "Semester 4",
+    "subjects": []
+  }
+];
