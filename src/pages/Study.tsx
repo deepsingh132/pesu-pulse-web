@@ -2000,3 +2000,123 @@ export function DeckPage() {
                     />
                     <Input
                       value={editTags}
+                      onChange={(event) => setEditTags(event.target.value)}
+                      placeholder="Tags: unit::1 topic::arrays subject::dbms"
+                      maxLength={400}
+                    />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => void saveEdit(card)}>
+                        Save
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <CardFace
+                      html={card.front_html}
+                      text={card.front}
+                      className="text-sm font-medium text-ink"
+                    />
+                    <CardFace
+                      html={card.back_html}
+                      text={card.back}
+                      className="mt-1 text-xs leading-relaxed text-muted"
+                    />
+                  </>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <Modal
+        open={shareOpen}
+        onClose={() => {
+          if (!shareBusy && !chatBusy) setShareOpen(false);
+        }}
+        title="Share deck"
+        subtitle="Only signed-in PESU Pulse students can open a shared link."
+      >
+        <div className="space-y-4">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                [
+                  "private",
+                  "Private",
+                  "Only you can see and study this deck.",
+                ],
+                [
+                  "section",
+                  "My section",
+                  "Students in your division can import a copy.",
+                ],
+                [
+                  "course",
+                  "Whole course",
+                  "All sections in your branch/program can import a copy.",
+                ],
+                [
+                  "link",
+                  "Anyone with link",
+                  "Unlisted link for signed-in students. Not listed publicly.",
+                ],
+              ] as const
+            ).map(([value, label, description]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={shareScope === value}
+                onClick={() => setShareScope(value)}
+                className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                  shareScope === value
+                    ? "border-sky/50 bg-sky/10 text-ink"
+                    : "border-line/70 text-muted hover:bg-elevated"
+                }`}
+              >
+                <span className="block text-xs font-semibold">{label}</span>
+                <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                  {description}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {shareScope === "link" ? (
+            <div className="space-y-2">
+              <Field label="Unlisted link">
+                <div className="flex gap-2">
+                  <Input
+                    readOnly
+                    value={shareUrl}
+                    placeholder="Save sharing to generate a link"
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void copyShareUrl()}
+                    disabled={!shareUrl}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              </Field>
+              <p className="text-[10px] leading-relaxed text-dim">
+                Anyone with this link can view the deck only after signing in
+                with an approved Pulse account. The link does not appear in
+                search or the shared library.
+              </p>
+            </div>
+          ) : null}
+
+          {shareScope === "course" ? (
+            <p className="rounded-lg border border-amber/25 bg-amber/[0.05] px-3 py-2 text-[10px] leading-relaxed text-amber">
+              Course sharing is for every division in your branch/program. Only
+              share material you have permission to distribute.
+            </p>
+          ) : null}
+
