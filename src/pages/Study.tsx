@@ -1870,3 +1870,133 @@ export function DeckPage() {
               type="button"
               onClick={() => void removeDeck()}
               className="rounded-md p-1.5 text-dim transition hover:bg-surface hover:text-danger"
+              aria-label="Delete deck"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <PortalAvailabilityNote />
+
+      {deck.is_shared ? (
+        <p className="rounded-xl border border-sky/25 bg-sky/[0.04] px-3 py-2 text-[11px] leading-relaxed text-sky">
+          {deck.share_scope === "course"
+            ? "Shared to your whole course. Students in your branch/program can import their own copy from Classmates → Shared decks."
+            : deck.share_scope === "link"
+              ? "Anyone with the unlisted link can view this deck after signing in. It is not listed publicly."
+              : "Shared to your section. Section-mates can import their own copy from Classmates → Shared decks."}
+        </p>
+      ) : null}
+
+      {deck.can_share ? (
+        <Card className="p-4">
+          <p className="text-sm font-semibold text-ink">Add a card</p>
+          <p className="text-[11px] text-dim">
+            Add a card by hand. Imported Anki cards can also be edited here;
+            re-importing updates their text without resetting review history.
+            Sharing is opt-in — only share decks you have permission to distribute.
+          </p>
+          <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
+            <Input
+              value={newFront}
+              onChange={(event) => setNewFront(event.target.value)}
+              placeholder="Front / question"
+              maxLength={4000}
+            />
+            <Input
+              value={newBack}
+              onChange={(event) => setNewBack(event.target.value)}
+              placeholder="Back / answer"
+              maxLength={8000}
+            />
+            <Input
+              value={newTags}
+              onChange={(event) => setNewTags(event.target.value)}
+              placeholder="Tags (optional)"
+              maxLength={400}
+            />
+            <Button
+              onClick={() => void addCard()}
+              loading={addBusy}
+              disabled={!newFront.trim() || !newBack.trim()}
+            >
+              Add
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {ordered.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No cards in this deck"
+            body="Import a deck from Anki/CSV, or add a manual card."
+          />
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {ordered.map((card, index) => {
+            const isEditing = editing === card.id;
+            return (
+              <Card key={card.id} className="p-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-dim">Card {index + 1}</span>
+                    <Badge tone={card.status === "active" ? "lime" : "amber"}>
+                      {card.status === "draft"
+                        ? "Legacy draft"
+                        : card.status === "suspended"
+                          ? "Suspended"
+                          : "Active"}
+                    </Badge>
+                    <span className="text-[10px] text-dim">{card.source_ref}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {card.status === "draft" ? (
+                      <button
+                        type="button"
+                        onClick={() => void acceptCard(card)}
+                        className="rounded-md p-1.5 text-lime transition hover:bg-elevated"
+                        aria-label="Accept card"
+                      >
+                        <Check className="size-4" />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => (isEditing ? setEditing(null) : startEdit(card))}
+                      className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-ink"
+                      aria-label="Edit card"
+                    >
+                      {isEditing ? <X className="size-4" /> : <Pencil className="size-4" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeCard(card)}
+                      className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-danger"
+                      aria-label="Delete card"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </div>
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <textarea
+                      value={front}
+                      onChange={(event) => setFront(event.target.value)}
+                      rows={2}
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                      aria-label="Card front"
+                    />
+                    <textarea
+                      value={back}
+                      onChange={(event) => setBack(event.target.value)}
+                      rows={4}
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                      aria-label="Card back"
+                    />
+                    <Input
+                      value={editTags}
