@@ -128,3 +128,133 @@ export const ESA_SEMESTERS: EsaSemester[] = [
           },
           {
             "title": "CFUP – Jan–May 2024",
+            "code": "CFUP",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/CFUP_JAN_MAY_2024.pdf"
+          }
+        ]
+      },
+      {
+        "id": "SE",
+        "name": "Object Oriented Software Engineering",
+        "color": "#7c3aed",
+        "papers": [
+          {
+            "title": "OOSE – Feb 2025",
+            "code": "UE23CS641A",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/OOS_E_feb_2025.pdf"
+          },
+          {
+            "title": "OOSE – Sep 2023",
+            "code": "Software Design",
+            "year": "2023",
+            "url": "https://pes-esa.vercel.app/OOS_E_Sep_2023.pdf"
+          },
+          {
+            "title": "OOSE – Jan–May 2024",
+            "code": "Software Design",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/OOS_E_Jan_May_2024.pdf"
+          }
+        ]
+      },
+      {
+        "id": "OS",
+        "name": "Operating System Design",
+        "color": "#dc2626",
+        "papers": [
+          {
+            "title": "Operating System Design – FEB 2025",
+            "code": "OS Architecture",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/OSD_FEB_2025.pdf"
+          },
+          {
+            "title": "Operating System Design – OCT 2024",
+            "code": "OS Architecture",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/OSD_OCT_2024.pdf"
+          },
+          {
+            "title": "Operating System Design – Jan–May 2024",
+            "code": "OS Architecture",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/OSD_Jan_May_2024.pdf"
+          }
+        ]
+      }
+    ],
+    "label": "Semester 1"
+  },
+  {
+    "key": "sem2",
+    "subjects": [
+      {
+        "id": "AAD",
+        "name": "Algorithms Analysis and Design",
+        "color": "#0891b2",
+        "papers": [
+          {
+            "title": "AAD – Feb 2025",
+            "code": "Algorithms Analysis and Design",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/AAD/FEB2025.pdf"
+          },
+          {
+            "title": "AAD – Aug 2025",
+            "code": "Algorithms Analysis and Design",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/AAD/AUG2025.pdf"
+          },
+          {
+            "title": "AAD – Oct 2024",
+            "code": "Algorithms Analysis and Design",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/AAD/OCT2024.pdf"
+          },
+          {
+            "title": "AAD – Jan 2023",
+            "code": "Algorithms Analysis and Design",
+            "year": "2023",
+            "url": "https://pes-esa.vercel.app/AAD/JAN2023.pdf"
+          }
+        ]
+      },
+      {
+        "id": "DCN",
+        "name": "Data Communication & Networking",
+        "color": "#2563eb",
+        "papers": [
+          {
+            "title": "DCN – Feb 2025",
+            "code": "DCN",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/DCN/FEB2025.pdf"
+          },
+          {
+            "title": "DCN – Aug 2025",
+            "code": "DCN",
+            "year": "2025",
+            "url": "https://pes-esa.vercel.app/DCN/AUG2025.pdf"
+          },
+          {
+            "title": "DCN – Jan–May 2024",
+            "code": "DCN",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/DCN/JAN-MAY2024.pdf"
+          },
+          {
+            "title": "DCN – Oct 2024",
+            "code": "DCN",
+            "year": "2024",
+            "url": "https://pes-esa.vercel.app/DCN/OCT2024.pdf"
+          }
+        ]
+      },
+      {
+        "id": "AI",
+        "name": "Artificial Intelligence & ML",
+        "color": "#7c3aed",
+        "papers": [
+          {
