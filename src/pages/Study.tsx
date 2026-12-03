@@ -1382,3 +1382,125 @@ export function StudyPage() {
           >
             <Sparkles className="size-3" /> Don’t have a deck? Create a deck +
             mock ISA papers with ChatGPT
+          </Link>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Field label="Deck title (CSV/TSV/ZIP)">
+              <Input
+                value={importTitle}
+                onChange={(event) => setImportTitle(event.target.value)}
+                placeholder="DBMS quick revision"
+                maxLength={200}
+              />
+            </Field>
+            <Field label="Subject code (optional)">
+              <Input
+                value={importSubjectCode}
+                onChange={(event) => setImportSubjectCode(event.target.value)}
+                placeholder="UQ26CA653A"
+                maxLength={32}
+              />
+            </Field>
+          </div>
+          <Field label="Subject name (optional)">
+            <Input
+              value={importSubjectTitle}
+              onChange={(event) => setImportSubjectTitle(event.target.value)}
+              placeholder="Database Systems"
+              maxLength={200}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button
+              variant="ghost"
+              onClick={() => setImportOpen(false)}
+              disabled={importBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void importDeck()}
+              loading={importBusy}
+              disabled={!importFile}
+            >
+              Import
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={newDeckOpen}
+        onClose={() => setNewDeckOpen(false)}
+        title="New deck"
+        subtitle="Create a user-authored deck you can share with your section."
+      >
+        <div className="space-y-3">
+          <Field label="Deck title">
+            <Input
+              value={newTitle}
+              onChange={(event) => setNewTitle(event.target.value)}
+              placeholder="DBMS quick revision"
+              maxLength={200}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Subject code">
+              <Input
+                value={newSubjectCode}
+                onChange={(event) => setNewSubjectCode(event.target.value)}
+                placeholder="UQ26CA653A"
+                maxLength={32}
+              />
+            </Field>
+            <Field label="Subject name">
+              <Input
+                value={newSubjectTitle}
+                onChange={(event) => setNewSubjectTitle(event.target.value)}
+                placeholder="Databases"
+                maxLength={200}
+              />
+            </Field>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="ghost" onClick={() => setNewDeckOpen(false)} disabled={newDeckBusy}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void createManualDeck()}
+              loading={newDeckBusy}
+              disabled={newTitle.trim().length < 2}
+            >
+              Create deck
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  tone,
+  icon,
+}: {
+  label: string;
+  value: number;
+  tone: "lime" | "amber" | "sky";
+  icon: ReactNode;
+}) {
+  const color = { lime: "text-lime", amber: "text-amber", sky: "text-sky" }[tone];
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+      <span className={`flex size-8 items-center justify-center rounded-lg bg-elevated ${color}`}>
+        {icon}
+      </span>
+      <div>
+        <p className={`text-lg font-semibold leading-tight ${color}`}>{value}</p>
+        <p className="text-[11px] text-dim">{label}</p>
+      </div>
+    </div>
+  );
+}
+
