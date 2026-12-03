@@ -2120,3 +2120,99 @@ export function DeckPage() {
             </p>
           ) : null}
 
+          <div className="border-t border-line/70 pt-3">
+            <p className="text-sm font-semibold text-ink">Send in chat</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-dim">
+              Sends a private chat message with an unlisted link. Recipients must
+              be signed in to view it.
+            </p>
+            {chatThreads.length ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <select
+                  value={chatThreadId}
+                  onChange={(event) => setChatThreadId(Number(event.target.value))}
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-ink outline-none focus:border-sky/60"
+                  aria-label="Chat conversation"
+                >
+                  {chatThreads.map((thread) => (
+                    <option key={thread.id} value={thread.id}>
+                      {thread.title}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void sendShareToChat()}
+                  loading={chatBusy}
+                  disabled={!chatThreadId}
+                >
+                  Send link
+                </Button>
+              </div>
+            ) : (
+              <p className="mt-2 text-[10px] text-dim">
+                No available conversations yet. Open Chat first, then try again.
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setShareOpen(false)}
+              disabled={shareBusy || chatBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void saveShare()}
+              loading={shareBusy}
+              disabled={chatBusy}
+            >
+              Save sharing
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+// Anki's learning queue: a card answered Again/Hard/Good stays in the
+// intraday queue and returns when its learning step is due. Due learning
+// cards are served before the remaining new/review queue.
+type LearningEntry = {
+  card: Flashcard;
+  dueAt: number;
+  allowAhead?: boolean;
+};
+
+const LEARN_AHEAD_MS = 20 * 60 * 1000;
+
+function takeNextCard(
+  main: Flashcard[],
+  learning: LearningEntry[],
+  now: number,
+): { card: Flashcard; main: Flashcard[]; learning: LearningEntry[] } | null {
+  const mainQueue = [...main];
+  const learningQueue = [...learning];
+  const dueIndex = learningQueue.findIndex((entry) => entry.dueAt <= now);
+  if (dueIndex >= 0) {
+    const [entry] = learningQueue.splice(dueIndex, 1);
+    return { card: entry.card, main: mainQueue, learning: learningQueue };
+  }
+  if (mainQueue.length > 0) {
+    const [card, ...rest] = mainQueue;
+    return { card, main: rest, learning: learningQueue };
+  }
+  const aheadIndex = learningQueue.findIndex(
+    (entry) => entry.allowAhead && entry.dueAt <= now + LEARN_AHEAD_MS,
+  );
+  if (aheadIndex >= 0) {
+    const [entry] = learningQueue.splice(aheadIndex, 1);
+    return { card: entry.card, main: mainQueue, learning: learningQueue };
+  }
+  return null;
+}
+
