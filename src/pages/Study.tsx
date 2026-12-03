@@ -1633,3 +1633,110 @@ export function DeckPage() {
     }
   }
 
+  async function shareFile() {
+    setShareFileBusy(true);
+    try {
+      const response = await fetch(
+        `/api/flashcards/decks/${deck.id}/export.apkg`,
+        { credentials: "include" },
+      );
+      if (!response.ok) throw new Error("Could not prepare the .apkg file.");
+      const blob = await response.blob();
+      const filename = `${
+        deck.title.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") ||
+        "pesu-pulse-deck"
+      }.apkg`;
+      const file = new File([blob], filename, {
+        type: "application/octet-stream",
+      });
+      const canShare =
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] });
+      if (canShare && typeof navigator.share === "function") {
+        await navigator.share({
+          title: deck.title,
+          text: "PESU Pulse Anki deck",
+          files: [file],
+        });
+        toast.push("Shared. Choose AnkiDroid to import it.", "success");
+      } else {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        toast.push("Downloaded the .apkg. Open it with AnkiDroid.", "success");
+      }
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not share this deck.",
+        "error",
+      );
+    } finally {
+      setShareFileBusy(false);
+    }
+  }
+
+  async function openShare() {
+    const scope = (deck.share_scope || (deck.is_shared ? "section" : "private")) as
+      | "private"
+      | "section"
+      | "course"
+      | "link";
+    setShareScope(scope);
+    setShareUrl(deck.share_url || "");
+    setShareOpen(true);
+    try {
+      const result = await api.get<{ threads: ChatThread[] }>("/chat/threads");
+      const sendable = result.threads.filter((thread) => thread.can_send);
+      setChatThreads(sendable);
+      setChatThreadId((current) => current || sendable[0]?.id || 0);
+    } catch {
+      setChatThreads([]);
+    }
+  }
+
+  async function saveShare(
+    scope: "private" | "section" | "course" | "link" = shareScope,
+  ): Promise<FlashcardDeck | null> {
+    setShareBusy(true);
+    try {
+      const result = await api.post<{ deck: FlashcardDeck }>(
+        `/flashcards/decks/${deck.id}/share`,
+        { scope },
+      );
+      setShareScope(scope);
+      setShareUrl(result.deck.share_url || "");
+      await refetch(true);
+      toast.push(
+        scope === "private"
+          ? "Deck is private again."
+          : scope === "section"
+            ? "Deck shared with your section."
+            : scope === "course"
+              ? "Deck shared with your whole course."
+              : "Unlisted link created for signed-in students.",
+        "success",
+      );
+      return result.deck;
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update sharing.",
+        "error",
+      );
+      return null;
+    } finally {
+      setShareBusy(false);
+    }
+  }
+
+  async function copyShareUrl() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.push("Link copied.", "success");
+    } catch {
+      toast.push("Could not copy the link.", "error");
+    }
+  }
+
