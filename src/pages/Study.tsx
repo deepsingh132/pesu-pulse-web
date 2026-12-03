@@ -2338,3 +2338,133 @@ export function ReviewPage() {
     return () => window.clearInterval(timer);
   }, [current, learningQueue]);
 
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (!current) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT"
+      ) {
+        return;
+      }
+      if (event.key === " " || event.key === "Enter") {
+        if (!revealed) {
+          event.preventDefault();
+          setRevealed(true);
+        }
+        return;
+      }
+      if (!revealed) return;
+      const map: Record<string, FlashcardRating> = {
+        "1": "again",
+        "2": "hard",
+        "3": "good",
+        "4": "easy",
+      };
+      if (map[event.key]) {
+        event.preventDefault();
+        void rate(map[event.key]);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current, revealed, busy]);
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <Card className="p-6">
+        <ErrorState
+          title="Could not start review"
+          body={error}
+          onRetry={() => window.location.reload()}
+        />
+      </Card>
+    );
+  }
+
+  if (!current) {
+    const nextLearning = learningQueue[0];
+    if (nextLearning) {
+      return (
+        <div className="space-y-5">
+          <Link
+            to={deckId ? `/study/${deckId}` : "/study"}
+            className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" /> Back
+          </Link>
+          <Card className="p-8 text-center">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber/10 text-amber">
+              <Clock3 className="size-6" />
+            </div>
+            <h2 className="mt-3 text-lg font-semibold text-ink">
+              Waiting for the next learning card
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              It is scheduled for{" "}
+              {new Date(nextLearning.dueAt).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+              . This page resumes automatically.
+            </p>
+            <div className="mt-4 flex justify-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const next = learningQueue[0];
+                  if (!next) return;
+                  setLearningQueue(learningQueue.slice(1));
+                  setCurrent(next.card);
+                  setRevealed(false);
+                }}
+              >
+                Study ahead
+              </Button>
+              <Link to="/study">
+                <Button variant="ghost">All decks</Button>
+              </Link>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-5">
+        <Link
+          to={deckId ? `/study/${deckId}` : "/study"}
+          className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" /> Back
+        </Link>
+        <Card className="p-8 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-lime/10 text-lime">
+            <Check className="size-6" />
+          </div>
+          <h2 className="mt-3 text-lg font-semibold text-ink">
+            {reviewed > 0 ? "Session complete" : "Nothing due right now"}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {reviewed > 0
+              ? `You reviewed ${reviewed} card${reviewed === 1 ? "" : "s"}.`
+              : "New cards and reviews will appear here when they are due."}
+          </p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Link to="/study">
+              <Button variant="secondary">All decks</Button>
+            </Link>
+            {deckId ? (
+              <Link to={`/study/${deckId}`}>
+                <Button variant="ghost">Open deck</Button>
+              </Link>
