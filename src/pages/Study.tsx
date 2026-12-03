@@ -1504,3 +1504,132 @@ function Stat({
   );
 }
 
+export function DeckPage() {
+  const { deckId } = useParams();
+  const id = Number(deckId);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { data, loading, error, refetch } = useApi<{
+    deck: FlashcardDeck;
+    cards: Flashcard[];
+  }>(Number.isFinite(id) ? `/flashcards/decks/${id}` : null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareFileBusy, setShareFileBusy] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareScope, setShareScope] = useState<
+    "private" | "section" | "course" | "link"
+  >("private");
+  const [shareUrl, setShareUrl] = useState("");
+  const [chatThreads, setChatThreads] = useState<ChatThread[]>([]);
+  const [chatThreadId, setChatThreadId] = useState(0);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [newFront, setNewFront] = useState("");
+  const [newBack, setNewBack] = useState("");
+  const [newTags, setNewTags] = useState("");
+  const [editTags, setEditTags] = useState("");
+  const [addBusy, setAddBusy] = useState(false);
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+      </div>
+    );
+  }
+  if (error || !data) {
+    return (
+      <Card className="p-6">
+        <ErrorState
+          title={error ? "Could not load this deck" : "Deck not found"}
+          body={error ?? "It may have been deleted from another device."}
+          onRetry={error ? () => void refetch() : undefined}
+        />
+      </Card>
+    );
+  }
+
+  const { deck, cards } = data;
+  const deckTags = [
+    ...new Set(
+      cards.flatMap((card) => (card.tags || "").split(" ").filter(Boolean)),
+    ),
+  ];
+  const ordered = [...cards].sort((a, b) =>
+    a.status === b.status ? a.id - b.id : a.status === "draft" ? -1 : 1,
+  );
+
+  function startEdit(card: Flashcard) {
+    setEditing(card.id);
+    setFront(card.front);
+    setBack(card.back);
+    setEditTags(card.tags || "");
+  }
+
+  async function saveEdit(card: Flashcard) {
+    if (!front.trim() || !back.trim()) {
+      toast.push("Front and back cannot be empty.", "error");
+      return;
+    }
+    try {
+      await api.patch(`/flashcards/cards/${card.id}`, {
+        front: front.trim(),
+        back: back.trim(),
+        tags: editTags.trim(),
+      });
+      setEditing(null);
+      toast.push("Card updated.", "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not update card.", "error");
+    }
+  }
+
+  async function acceptCard(card: Flashcard) {
+    try {
+      await api.patch(`/flashcards/cards/${card.id}`, { status: "active" });
+      toast.push("Card accepted.", "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not accept card.", "error");
+    }
+  }
+
+  async function acceptAll() {
+    try {
+      const result = await api.post<{ accepted: number }>(
+        `/flashcards/decks/${deck.id}/accept`,
+      );
+      toast.push(`Accepted ${result.accepted} card${result.accepted === 1 ? "" : "s"}.`, "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not accept drafts.", "error");
+    }
+  }
+
+  async function removeCard(card: Flashcard) {
+    if (!window.confirm("Delete this card?")) return;
+    try {
+      await api.del(`/flashcards/cards/${card.id}`);
+      toast.push("Card deleted.", "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete card.", "error");
+    }
+  }
+
+  async function removeDeck() {
+    if (!window.confirm(`Delete “${deck.title}” and all its cards?`)) return;
+    try {
+      await api.del(`/flashcards/decks/${deck.id}`);
+      toast.push("Deck deleted.", "success");
+      navigate("/study");
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not delete deck.", "error");
+    }
+  }
+
