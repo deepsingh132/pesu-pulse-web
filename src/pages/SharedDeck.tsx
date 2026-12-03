@@ -128,3 +128,64 @@ export function SharedDeckPage() {
         </p>
       </header>
 
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-lime/25 bg-lime/[0.04] p-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-ink">Study this deck</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+            Import a private copy with your own schedule. The original deck is
+            not changed.
+          </p>
+        </div>
+        {importedId ? (
+          <Link to={`/study/${importedId}`}>
+            <Button size="sm">
+              <Layers className="size-3.5" /> Open imported deck
+            </Button>
+          </Link>
+        ) : (
+          <Button size="sm" loading={importing} onClick={() => void importDeck()}>
+            <Download className="size-3.5" /> Import to my decks
+          </Button>
+        )}
+      </Card>
+
+      <div className="space-y-3">
+        {data.cards.map((card, index) => (
+          <Card key={`${index}-${card.front.slice(0, 24)}`} className="p-4">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-dim">Card {index + 1}</span>
+              {card.tags
+                .split(" ")
+                .filter((tag) => tag.startsWith("type::"))
+                .map((tag) => (
+                  <Badge key={tag} tone="muted">
+                    {tag.replace("type::", "")}
+                  </Badge>
+                ))}
+            </div>
+            <CardBody
+              html={card.front_html}
+              text={card.front}
+              className="text-sm font-medium text-ink"
+            />
+            <div className="mt-3 border-t border-line/70 pt-3">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
+                Answer
+              </p>
+              <CardBody
+                html={card.back_html}
+                text={card.back}
+                className="mt-1 text-xs leading-relaxed text-muted"
+              />
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <p className="flex items-center gap-1.5 text-[10px] text-dim">
+        <Layers className="size-3" /> Shared by a PESU Pulse student. Only share
+        decks you have permission to distribute.
+      </p>
+    </div>
+  );
+}
