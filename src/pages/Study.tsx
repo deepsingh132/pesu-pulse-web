@@ -2468,3 +2468,123 @@ export function ReviewPage() {
               <Link to={`/study/${deckId}`}>
                 <Button variant="ghost">Open deck</Button>
               </Link>
+            ) : null}
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="sr-only">Flashcard review</h1>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to={deckId ? `/study/${deckId}` : "/study"}
+          className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" /> Exit review
+        </Link>
+        <span className="text-[11px] text-dim">
+          {reviewed + 1} · {mainQueue.length + learningQueue.length} left
+          {current.deck_title ? ` · ${current.deck_title}` : ""}
+        </span>
+      </div>
+      <p aria-live="polite" role="status" className="sr-only">
+        Card {reviewed + 1}; {mainQueue.length + learningQueue.length} remaining.{" "}
+        {revealed ? "Answer revealed. Press 1 to 4 to rate." : "Press Space or Enter to reveal the answer."}
+      </p>
+
+      <Card className="min-h-[300px] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-dim">
+          <span>{current.source_ref || "Flashcard"}</span>
+          {current.status === "suspended" ? (
+            <Badge tone="amber">Suspended</Badge>
+          ) : null}
+        </div>
+        {current.tags ? (
+          <p className="mt-2 text-[10px] text-dim">
+            {current.tags.split(" ").filter(Boolean).map((tag) => (
+              <span
+                key={tag}
+                className="mr-1 inline-block rounded-full border border-line px-1.5 py-0.5"
+              >
+                {tag}
+              </span>
+            ))}
+          </p>
+        ) : null}
+        <CardFace
+          html={current.front_html}
+          text={current.front}
+          className="mt-3 text-lg font-medium leading-relaxed text-ink sm:text-xl"
+        />
+        {revealed ? (
+          <div className="mt-5 border-t border-line/70 pt-5">
+            <p className="text-[10px] uppercase tracking-[0.18em] text-dim">Answer</p>
+            <CardFace
+              html={current.back_html}
+              text={current.back}
+              className="mt-2 text-sm leading-relaxed text-muted"
+            />
+          </div>
+        ) : null}
+      </Card>
+
+      {!revealed ? (
+        <Button
+          className="w-full"
+          aria-keyshortcuts="Space Enter"
+          onClick={() => setRevealed(true)}
+        >
+          Show answer
+        </Button>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <RatingButton label="Again" hint="Reset / sooner · 1" tone="danger" disabled={busy} shortcut="1" onClick={() => void rate("again")} />
+          <RatingButton label="Hard" hint="Shorter · 2" tone="amber" disabled={busy} shortcut="2" onClick={() => void rate("hard")} />
+          <RatingButton label="Good" hint="On track · 3" tone="lime" disabled={busy} shortcut="3" onClick={() => void rate("good")} />
+          <RatingButton label="Easy" hint="Longer · 4" tone="sky" disabled={busy} shortcut="4" onClick={() => void rate("easy")} />
+        </div>
+      )}
+      <p className="text-center text-[10px] text-dim">
+        Space to reveal · 1 Again · 2 Hard · 3 Good · 4 Easy · FSRS scheduling
+      </p>
+    </div>
+  );
+}
+
+function RatingButton({
+  label,
+  hint,
+  tone,
+  disabled,
+  shortcut,
+  onClick,
+}: {
+  label: string;
+  hint: string;
+  tone: "danger" | "amber" | "lime" | "sky";
+  disabled: boolean;
+  shortcut: string;
+  onClick: () => void;
+}) {
+  const styles = {
+    danger: "border-danger/30 bg-danger/10 text-danger",
+    amber: "border-amber/30 bg-amber/10 text-amber",
+    lime: "border-lime/30 bg-lime/10 text-lime",
+    sky: "border-sky/30 bg-sky/10 text-sky",
+  }[tone];
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-keyshortcuts={shortcut}
+      onClick={onClick}
+      className={`min-h-11 rounded-xl border px-3 py-3 text-left transition hover:opacity-90 disabled:opacity-50 ${styles}`}
+    >
+      <span className="block text-sm font-semibold">{label}</span>
+      <span className="block text-[10px] opacity-70">{hint}</span>
+    </button>
+  );
+}
