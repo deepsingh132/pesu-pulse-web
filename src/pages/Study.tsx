@@ -1740,3 +1740,133 @@ export function DeckPage() {
     }
   }
 
+  async function sendShareToChat() {
+    if (!chatThreadId) return;
+    setChatBusy(true);
+    try {
+      let url = shareUrl || deck.share_url || "";
+      if (!url || shareScope !== "link") {
+        const saved = await saveShare("link");
+        url = saved?.share_url || "";
+      }
+      if (!url) throw new Error("Could not create a share link.");
+      await api.post(`/chat/threads/${chatThreadId}/messages`, {
+        body: `📚 Shared deck: ${deck.title}\n${url}`,
+        kind: "text",
+      });
+      toast.push("Deck link sent in chat.", "success");
+      setShareOpen(false);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not send the deck in chat.",
+        "error",
+      );
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function addCard() {
+    if (!newFront.trim() || !newBack.trim()) return;
+    setAddBusy(true);
+    try {
+      await api.post(`/flashcards/decks/${deck.id}/cards`, {
+        front: newFront.trim(),
+        back: newBack.trim(),
+        tags: newTags.trim(),
+      });
+      setNewFront("");
+      setNewBack("");
+      setNewTags("");
+      toast.push("Card added.", "success");
+      await refetch(true);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not add card.", "error");
+    } finally {
+      setAddBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link
+          to="/study"
+          className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" /> All decks
+        </Link>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+              <span>{deck.title}</span>
+              <Badge tone="muted">{KIND_LABEL[deck.kind] ?? deck.kind}</Badge>
+              {deck.is_shared ? (
+                <Badge tone="sky">
+                  {SHARE_LABEL[deck.share_scope || "section"] || "Shared"}
+                </Badge>
+              ) : null}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {deck.card_count} cards · {deck.due_count} due · {deck.draft_count} drafts
+            </p>
+            {deckTags.length ? (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {deckTags.slice(0, 14).map((tag) => (
+                  <Badge key={tag} tone="muted">
+                    {tag}
+                  </Badge>
+                ))}
+                {deckTags.length > 14 ? (
+                  <Badge tone="muted">+{deckTags.length - 14}</Badge>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {deck.due_count > 0 ? (
+              <Link to={`/study/${deck.id}/review`}>
+                <Button size="sm">
+                  {deck.kind === "mcqs" ? "Quiz due" : "Study due"}
+                </Button>
+              </Link>
+            ) : null}
+            {deck.draft_count > 0 ? (
+              <Button size="sm" variant="secondary" onClick={() => void acceptAll()}>
+                Accept legacy drafts
+              </Button>
+            ) : null}
+            {deck.can_share ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void openShare()}
+              >
+                <Share2 className="size-3.5" /> Share deck
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void shareFile()}
+              loading={shareFileBusy}
+            >
+              <Share2 className="size-3.5" /> Share .apkg
+            </Button>
+            <a
+              href={`/api/flashcards/decks/${deck.id}/export.apkg`}
+              className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-sky transition hover:bg-elevated"
+              title="Export a text-first Anki package"
+            >
+              <Download className="size-3.5" /> Anki
+            </a>
+            <a
+              href={`/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`}
+              className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-dim transition hover:bg-elevated"
+            >
+              CSV
+            </a>
+            <button
+              type="button"
+              onClick={() => void removeDeck()}
+              className="rounded-md p-1.5 text-dim transition hover:bg-surface hover:text-danger"
