@@ -2216,3 +2216,125 @@ function takeNextCard(
   return null;
 }
 
+export function ReviewPage() {
+  const { deckId } = useParams();
+  const toast = useToast();
+  const [mainQueue, setMainQueue] = useState<Flashcard[]>([]);
+  const [learningQueue, setLearningQueue] = useState<LearningEntry[]>([]);
+  const [current, setCurrent] = useState<Flashcard | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reviewed, setReviewed] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const suffix = deckId ? `&deck_id=${deckId}` : "";
+        const result = await api.get<{
+          cards: Flashcard[];
+          learning?: { card: Flashcard; due_at: string | null }[];
+        }>(`/flashcards/due?limit=50&include_ahead=1${suffix}`);
+        if (cancelled) return;
+        const [first, ...rest] = result.cards;
+        const ahead: LearningEntry[] = [];
+        for (const item of result.learning ?? []) {
+          const parsed = item.due_at ? Date.parse(item.due_at) : Number.NaN;
+          if (!Number.isFinite(parsed)) continue;
+          ahead.push({ card: item.card, dueAt: parsed, allowAhead: true });
+        }
+        ahead.sort((a, b) => a.dueAt - b.dueAt);
+        if (first) {
+          setMainQueue(rest);
+          setLearningQueue(ahead);
+          setCurrent(first);
+        } else if (ahead.length > 0) {
+          const [next, ...remaining] = ahead;
+          setMainQueue([]);
+          setLearningQueue(remaining);
+          setCurrent(next.card);
+        } else {
+          setMainQueue([]);
+          setLearningQueue([]);
+          setCurrent(null);
+        }
+        setRevealed(false);
+        setReviewed(0);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : "Could not load due cards.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [deckId]);
+
+  async function rate(rating: FlashcardRating) {
+    if (!current || busy) return;
+    setBusy(true);
+    try {
+      const client_id =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const result = await api.post<{
+        card: Flashcard;
+        next: { due_at: string | null; interval_days: number };
+      }>(`/flashcards/cards/${current.id}/review`, {
+        rating,
+        client_id,
+      });
+      const parsedDue = result.next?.due_at
+        ? Date.parse(result.next.due_at)
+        : Number.NaN;
+      const dueAt = Number.isFinite(parsedDue)
+        ? parsedDue
+        : Date.now() + 60_000;
+      let nextLearning = learningQueue.filter(
+        (entry) => entry.card.id !== current.id,
+      );
+      if ((result.next?.interval_days ?? 0) < 1) {
+        nextLearning = [
+          ...nextLearning,
+          { card: result.card, dueAt, allowAhead: false },
+        ].sort((a, b) => a.dueAt - b.dueAt);
+      }
+      const picked = takeNextCard(mainQueue, nextLearning, Date.now());
+      if (picked) {
+        setMainQueue(picked.main);
+        setLearningQueue(picked.learning);
+        setCurrent(picked.card);
+      } else {
+        setMainQueue(mainQueue);
+        setLearningQueue(nextLearning);
+        setCurrent(null);
+      }
+      setReviewed((value) => value + 1);
+      setRevealed(false);
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Could not save review.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (current || learningQueue.length === 0) return;
+    const timer = window.setInterval(() => {
+      const picked = takeNextCard([], learningQueue, Date.now());
+      if (!picked) return;
+      setLearningQueue(picked.learning);
+      setCurrent(picked.card);
+      setRevealed(false);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [current, learningQueue]);
+
