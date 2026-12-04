@@ -239,3 +239,122 @@ function segmentDistance(
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
+function strokePaths(points: number[][]): Point[][] {
+  const paths: Point[][] = [];
+  let current: Point[] = [];
+  for (const point of points) {
+    if (point[0] === -1 && point[1] === -1) {
+      if (current.length >= 2) paths.push(current);
+      current = [];
+      continue;
+    }
+    current.push({ x: point[0], y: point[1] });
+  }
+  if (current.length >= 2) paths.push(current);
+  return paths;
+}
+
+function flattenPaths(paths: Point[][]): number[][] {
+  const points: number[][] = [];
+  for (const path of paths) {
+    if (path.length < 2) continue;
+    if (points.length) points.push([-1, -1]);
+    for (const point of path) {
+      if (points.length >= 7900) break;
+      const x = Number(point.x.toFixed(5));
+      const y = Number(point.y.toFixed(5));
+      const last = points[points.length - 1];
+      if (
+        last &&
+        last[0] !== -1 &&
+        Math.hypot(last[0] - x, last[1] - y) < 1e-5
+      ) {
+        continue;
+      }
+      points.push([x, y]);
+    }
+  }
+  return points;
+}
+
+function outsideIntervals(
+  p1: Point,
+  p2: Point,
+  cx: number,
+  cy: number,
+  radius: number,
+): Array<[number, number]> {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const lengthSq = dx * dx + dy * dy;
+  const startDistance = Math.hypot(p1.x - cx, p1.y - cy);
+  if (lengthSq < 1e-9) {
+    return startDistance < radius ? [] : [[0, 1]];
+  }
+  const fx = p1.x - cx;
+  const fy = p1.y - cy;
+  const b = 2 * (fx * dx + fy * dy);
+  const c = fx * fx + fy * fy - radius * radius;
+  const discriminant = b * b - 4 * lengthSq * c;
+  if (discriminant <= 0) {
+    return startDistance < radius ? [] : [[0, 1]];
+  }
+  const root = Math.sqrt(discriminant);
+  const t1 = (-b - root) / (2 * lengthSq);
+  const t2 = (-b + root) / (2 * lengthSq);
+  const lo = Math.max(0, Math.min(t1, t2));
+  const hi = Math.min(1, Math.max(t1, t2));
+  if (hi <= 0 || lo >= 1) return [[0, 1]];
+  const intervals: Array<[number, number]> = [];
+  if (lo > 0) intervals.push([0, lo]);
+  if (hi < 1) intervals.push([hi, 1]);
+  return intervals;
+}
+
+function clipSubpath(
+  path: Point[],
+  cx: number,
+  cy: number,
+  radius: number,
+): Point[][] {
+  const pieces: Point[][] = [];
+  let current: Point[] = [];
+  for (let index = 1; index < path.length; index += 1) {
+    const p1 = path[index - 1];
+    const p2 = path[index];
+    const intervals = outsideIntervals(p1, p2, cx, cy, radius);
+    if (!intervals.length) {
+      if (current.length >= 2) pieces.push(current);
+      current = [];
+      continue;
+    }
+    for (const [startT, endT] of intervals) {
+      const start = {
+        x: p1.x + (p2.x - p1.x) * startT,
+        y: p1.y + (p2.y - p1.y) * startT,
+      };
+      const end = {
+        x: p1.x + (p2.x - p1.x) * endT,
+        y: p1.y + (p2.y - p1.y) * endT,
+      };
+      const last = current[current.length - 1];
+      const joins =
+        startT === 0 &&
+        last !== undefined &&
+        Math.hypot(last.x - p1.x, last.y - p1.y) < 1e-6;
+      if (joins) {
+        current.push(end);
+      } else {
+        if (current.length >= 2) pieces.push(current);
+        current = [start, end];
+      }
+      if (endT < 1) {
+        if (current.length >= 2) pieces.push(current);
+        current = [];
+      }
+    }
+  }
+  if (current.length >= 2) pieces.push(current);
+  return pieces;
+}
+
