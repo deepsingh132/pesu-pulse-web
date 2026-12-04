@@ -779,3 +779,92 @@ export function AnnotationOverlay({
                     key={index}
                     d={path
                       .map(
+                        (point, pointIndex) =>
+                          `${pointIndex === 0 ? "M" : "L"}${point.x} ${point.y}`,
+                      )
+                      .join(" ")}
+                    fill="none"
+                    stroke={annotation.color}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    opacity={0.85}
+                  />
+                ))}
+              </svg>
+            );
+          })
+        : null}
+
+      {preview?.rect ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute z-30 rounded-sm border-2 border-dashed"
+          style={{
+            left: `${preview.rect[0] * 100}%`,
+            top: `${preview.rect[1] * 100}%`,
+            width: `${preview.rect[2] * 100}%`,
+            height: `${preview.rect[3] * 100}%`,
+            backgroundColor: `${color}33`,
+            borderColor: color,
+          }}
+        />
+      ) : null}
+      {preview?.points ? (
+        <svg
+          viewBox="0 0 1 1"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+          aria-hidden="true"
+        >
+          <path
+            d={preview.points
+              .map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`)
+              .join(" ")}
+            fill="none"
+            stroke={color}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      ) : null}
+
+      {tool === "erase" && !hidden && hover ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-danger bg-danger/10 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
+          style={{
+            left: `${hover.x * 100}%`,
+            top: `${hover.y * 100}%`,
+            width: eraserSize,
+            height: eraserSize,
+          }}
+        />
+      ) : null}
+
+      {active ? (
+        <div
+          role="presentation"
+          className={cx(
+            "absolute inset-0 z-30",
+            tool === "note"
+              ? "cursor-copy"
+              : tool === "erase"
+                ? "cursor-none"
+                : "cursor-crosshair",
+          )}
+          style={{ touchAction: "none" }}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={cancel}
+          onPointerLeave={() => setHover(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
