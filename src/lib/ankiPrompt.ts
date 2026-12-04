@@ -217,3 +217,26 @@ CSV header: Front,Back,Tags,Media
 
 The Media cell contains the relative file name, for example media/unit1-graph.svg, or is blank for a text-only card. No external URLs in Media.
 
+CSV rules:
+- UTF-8 and RFC 4180. Quote every field containing a comma, quote or newline. Escape internal double quotes by doubling them.
+- Use <br> for line breaks inside a cell.
+- One card per row. Do not use a markdown table.
+- If you cannot create files, return a CSV-only fallback with a blank Media column and explain why media could not be delivered.
+- If you return CSV in chat, put it in a single fenced code block labelled csv, with no commentary inside the block.
+- Tags are space-separated with no spaces inside a tag:
+  subject::${tagCode} isa::${isa} unit::<n> type::<1mark|2mark|long> topic::<slug> source::<class-or-file-page>
+  The unit::<n> number must match the unit number in SYLLABUS.md, not a renumbered folder.
+  Add media::image or media::audio to media-card tags.
+- Front: one clear question. For long cards, phrase it as a 4-mark exam question.
+- Back: the answer in short structured lines. For long cards include a definition, 3-5 key points, one example/application and the marking keywords. For 1-mark cards use 1-2 sentences; for 2-mark cards use 2-4 points; for long cards use 120-220 words.
+- End each Back with a source hint when possible, for example "Source: Class 4, slide 12".
+- Do not add a Deck column.
+
+DELIVERY
+- If the output is too long, finish a complete file/set batch and say "Reply continue for the next batch." Do not repeat the header in the middle of a file and never truncate a paper mid-set. Do not drop a requested mock paper without telling me.
+- After the bundle, give a short coverage report: card counts by unit/type, every SYLLABUS.md topic covered, and any topics that could not be covered. Also list gaps or uncertainties.
+- Add a media audit: list each media file, its type, the card it belongs to, and its source page. List any media skipped because of size or missing source material.
+- Add a mock-paper audit: for each set (${setsLabel}), confirm 16 × 1-mark MCQs, 4 × 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, and any question marked [verify].
+- If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
+`;
+}
