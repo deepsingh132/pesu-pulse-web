@@ -868,3 +868,112 @@ export function AnnotationOverlay({
   );
 }
 
+export function AnnotationEditor({
+  open,
+  onClose,
+  annotation,
+  draftPage,
+  body,
+  onBody,
+  color,
+  onColor,
+  saving,
+  onSave,
+  onDelete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  annotation: PdfAnnotation | null;
+  draftPage: number | null;
+  body: string;
+  onBody: (value: string) => void;
+  color: string;
+  onColor: (value: string) => void;
+  saving: boolean;
+  onSave: () => void;
+  onDelete: () => void;
+}) {
+  const kind = annotation?.kind ?? "note";
+  const page = annotation?.page ?? draftPage ?? 1;
+  const needsBody = kind === "note";
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={annotation ? `Edit ${annotationKindLabel(kind).toLowerCase()}` : "Add a note"}
+      subtitle={`Page ${page}${annotation ? ` · ${annotationKindLabel(kind)}` : ""}`}
+    >
+      <div className="space-y-4">
+        <div>
+          <p className="text-[11px] font-medium text-ink">Colour</p>
+          <div
+            role="radiogroup"
+            aria-label="Annotation colour"
+            className="mt-2 flex gap-2"
+          >
+            {ANNOTATION_COLORS.map((entry) => (
+              <button
+                key={entry.value}
+                type="button"
+                role="radio"
+                aria-checked={color === entry.value}
+                aria-label={`${entry.label} annotation colour`}
+                onClick={() => onColor(entry.value)}
+                className={cx(
+                  "size-8 rounded-full border-2 transition",
+                  color === entry.value
+                    ? "scale-110 border-ink"
+                    : "border-transparent hover:scale-105",
+                )}
+                style={{ backgroundColor: entry.value }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <label className="block">
+          <span className="text-[11px] font-medium text-ink">
+            {needsBody ? "Note" : "Note (optional)"}
+          </span>
+          <textarea
+            value={body}
+            onChange={(event) => onBody(event.target.value)}
+            rows={4}
+            maxLength={5000}
+            autoFocus
+            placeholder={
+              needsBody
+                ? "What do you want to remember about this page?"
+                : "Add a thought to this highlight…"
+            }
+            className="mt-1.5 w-full resize-y rounded-xl border border-line bg-elevated px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-dim focus:border-lime/50"
+          />
+        </label>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {annotation ? (
+            <Button variant="ghost" onClick={onDelete} loading={saving}>
+              <Trash2 className="size-3.5" /> Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              onClick={onSave}
+              loading={saving}
+              disabled={needsBody && !body.trim()}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
