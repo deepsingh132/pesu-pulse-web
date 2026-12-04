@@ -98,3 +98,122 @@ Correct answers vs distractors
 - 1-mark MCQs test direct recall, definitions or one-step reasoning. 2-mark MCQs test comparison, application, tracing or a short calculation/decision. Long answers require a structured 4-mark response (definition, 3-5 key points, example/application); include a model_answer of 120-220 words and 3-6 keywords for self-assessment.
 - Cover all units in this ISA in each paper; distribute questions in proportion to syllabus emphasis and question-bank patterns. Do not claim these are official exam questions.
 
+isa_papers.json schema
+Return strict JSON (no comments, no trailing commas, no markdown inside the file):
+{
+  "version": 1,
+  "subject_code": "${subjectCode}",
+  "subject_title": "${subjectName}",
+  "isa": ${isa},
+  "unit_titles": ["Unit 1 title", "Unit 2 title"],
+  "papers": [
+    {
+      "set": "A",
+      "title": "ISA ${isa} Mock Paper — Set A",
+      "isa": ${isa},
+      "duration_minutes": 60,
+      "total_marks": 40,
+      "questions": [
+        {
+          "id": "A-Q1",
+          "type": "mcq",
+          "marks": 1,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 2,
+          "explanation": "...",
+          "unit": 1,
+          "topic": "...",
+          "source": "Class 4, slide 12"
+        },
+        {
+          "id": "A-Q17",
+          "type": "mcq",
+          "marks": 2,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 0,
+          "explanation": "...",
+          "unit": 2,
+          "topic": "...",
+          "source": "Notes p. 8"
+        },
+        {
+          "id": "A-Q21",
+          "type": "long",
+          "marks": 4,
+          "question": "...",
+          "model_answer": "...",
+          "keywords": ["...", "...", "..."],
+          "unit": 2,
+          "topic": "...",
+          "source": "Class 6, slide 9"
+        }
+      ]
+    }
+  ]
+}
+JSON rules:
+- Copy the exact structure and key names. Do not put option letters like "A)" inside the option text.
+- Each MCQ has exactly 4 unique option strings and answer_index is a 0-based integer (0, 1, 2 or 3).
+- Each paper has exactly 16 questions with "type": "mcq", "marks": 1; exactly 4 with "type": "mcq", "marks": 2; and exactly 4 with "type": "long", "marks": 4. That is 24 questions per paper.
+- Repeat the paper object for each requested set (${setsLabel}) inside "papers". Keep duration_minutes 60 and total_marks 40 for every paper.
+- The file must be valid UTF-8 JSON and stay under 1.5 MB.
+
+MEDIA SUPPORT
+The platform supports media on Anki cards:
+- Images: PNG, JPEG, WebP, GIF, SVG. Use for diagrams, charts, tables, annotated figures, code/output screenshots and architecture drawings.
+- Audio: MP3, OGG, WAV, M4A. Use only for short pronunciation, listening or sound examples.
+- No video, external URLs, web players, stock photos, memes or decorative images.
+
+Use media only when the card genuinely needs it. Good cases:
+- label or interpret a diagram, graph, table or flowchart;
+- identify a structure in a screenshot or architecture diagram;
+- trace a waveform or signal path;
+- hear a pronunciation or short audio example.
+Do not add media just to use the quota. Most cards should have no media.
+
+MEDIA BUDGET (dynamic)
+First count the total Anki cards in cards.csv (do not count mock-paper questions). Use this formula:
+  media_budget = min(12, max(4, round(total_cards * 0.10)))
+Never exceed the budget. Approximate ceilings:
+- 40-49 cards: max 4 media cards (up to 3 image/diagram, 1 audio)
+- 50-59 cards: max 5 media cards (up to 4 image/diagram, 1 audio)
+- 60-69 cards: max 7 media cards (up to 5 image/diagram, 2 audio)
+- 70-79 cards: max 8 media cards (up to 6 image/diagram, 2 audio)
+- 80-89 cards: max 9 media cards (up to 7 image/diagram, 2 audio)
+- 90-99 cards: max 10 media cards (up to 8 image/diagram, 2 audio)
+- 100+ cards: 10-12 media cards (up to 8 image/diagram, 3 audio)
+Rules:
+- One media file per media card.
+- At most 2 media cards may be type::long; prefer media on 1mark/2mark visual-recall cards.
+- If no relevant audio exists, use 0 audio; never invent audio.
+- If the uploaded material has no suitable images and you cannot make a simple diagram, use 0 media and say so.
+- If the media would push the package over the size limit, drop the least useful media and report it.
+
+MEDIA FILES
+- Reuse figures, tables and screenshots from the attached slides/notes where permitted.
+- Otherwise create a simple diagram (SVG or PNG) that explains the concept; do not use internet images or copyrighted media.
+- File names must be lowercase with no spaces, e.g. unit1-asymptotic-growth.svg.
+- Keep the whole ZIP under 4 MB. Each image should be <=1 MB and <=1600 px on its long edge. Each audio clip should be <=1 MB, <=30 seconds and mono.
+- On a media card, put [media] in the Front or Back where it should appear. If no placeholder is present, the importer appends it to the Back.
+- Add media::image or media::audio to the Tags of media cards.
+
+CARD MIX
+Create three tagged groups:
+1. type::1mark - direct recall, definition or one-step questions. Produce at least 32 cards (2x Section A).
+2. type::2mark - compare/contrast, explain-why, apply, trace or small numerical questions. Produce at least 12 cards (3x Section B).
+3. type::long - structured 4-mark answers. Produce at least 8 cards (2x Section C).
+Ensure every unit appears in each group. Add extra cards for topics that repeat in the question bank.
+
+OUTPUT
+Preferred delivery: ONE combined ZIP per subject/ISA containing:
+- cards.csv at the ZIP root
+- media/<media files>
+- isa_papers.json at the ZIP root
+One combined ZIP is recommended because the deck and mock papers stay matched to the same subject, ISA and units, and I only import one file. Do not create separate ZIPs unless I explicitly ask for papers alone. If you cannot create files, return cards.csv and isa_papers.json as separate fenced code blocks labelled csv and json (Pulse can import isa_papers.json on its own too), but do not omit isa_papers.json when mock papers were requested.
+
+CSV header: Front,Back,Tags,Media
+
+The Media cell contains the relative file name, for example media/unit1-graph.svg, or is blank for a text-only card. No external URLs in Media.
+
