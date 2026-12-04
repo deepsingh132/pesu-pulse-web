@@ -358,3 +358,81 @@ function clipSubpath(
   return pieces;
 }
 
+function clipStroke(
+  points: number[][],
+  cx: number,
+  cy: number,
+  radius: number,
+  width: number,
+  height: number,
+): number[][] {
+  const paths = strokePaths(points);
+  const pieces: Point[][] = [];
+  for (const path of paths) {
+    const pixelPath = path.map((point) => ({
+      x: point.x * width,
+      y: point.y * height,
+    }));
+    pieces.push(...clipSubpath(pixelPath, cx, cy, radius));
+  }
+  return flattenPaths(
+    pieces.map((path) =>
+      path.map((point) => ({ x: point.x / width, y: point.y / height })),
+    ),
+  );
+}
+
+function annotationHit(
+  annotation: PdfAnnotation,
+  px: number,
+  py: number,
+  width: number,
+  height: number,
+  radius: number,
+): boolean {
+  if (annotation.kind === "highlight") {
+    return annotation.rects.some((rect) => {
+      if (rect.length !== 4) return false;
+      const x = rect[0] * width;
+      const y = rect[1] * height;
+      const w = rect[2] * width;
+      const h = rect[3] * height;
+      const dx = Math.max(x - px, 0, px - (x + w));
+      const dy = Math.max(y - py, 0, py - (y + h));
+      return Math.hypot(dx, dy) <= radius;
+    });
+  }
+  if (annotation.kind === "note") {
+    const point = annotation.points[0];
+    if (!point) return false;
+    return (
+      Math.hypot(px - point[0] * width, py - point[1] * height) <= radius
+    );
+  }
+  const points = annotation.points;
+  if (!points.length) return false;
+  if (points.length === 1) {
+    return (
+      Math.hypot(px - points[0][0] * width, py - points[0][1] * height) <=
+      radius
+    );
+  }
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    if (
+      segmentDistance(
+        px,
+        py,
+        previous[0] * width,
+        previous[1] * height,
+        current[0] * width,
+        current[1] * height,
+      ) <= radius
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
