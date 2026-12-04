@@ -977,3 +977,94 @@ export function AnnotationEditor({
   );
 }
 
+export function AnnotationList({
+  open,
+  onClose,
+  annotations,
+  currentPage,
+  onAddNote,
+  onJump,
+  onEdit,
+  onDelete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  annotations: PdfAnnotation[];
+  currentPage: number;
+  onAddNote: (page: number) => void;
+  onJump: (annotation: PdfAnnotation) => void;
+  onEdit: (annotation: PdfAnnotation) => void;
+  onDelete: (annotation: PdfAnnotation) => void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Annotations (${annotations.length})`}
+      subtitle="Highlights, notes and drawings on this file"
+      wide
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-elevated/40 px-3 py-2">
+        <p className="text-[11px] text-muted">
+          Use the page tools, or add a note at the centre of the current page.
+        </p>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onAddNote(currentPage)}
+        >
+          <StickyNote className="size-3.5" /> Add note
+        </Button>
+      </div>
+      {annotations.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted">
+          Nothing yet. Pick Highlight, Note or Draw and mark up the page.
+        </p>
+      ) : (
+        <div className="divide-y divide-line/60">
+          {annotations.map((annotation) => (
+            <div key={annotation.id} className="flex items-start gap-3 py-3">
+              <span
+                aria-hidden="true"
+                className="mt-1 size-3 shrink-0 rounded-full border border-black/10"
+                style={{ backgroundColor: annotation.color }}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-ink">
+                  Page {annotation.page} · {annotationKindLabel(annotation.kind)}
+                </p>
+                <p className="mt-0.5 whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
+                  {annotation.body || "No note text"}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onJump(annotation)}
+                  className="rounded-lg border border-line px-2 py-1 text-[10px] text-sky transition hover:bg-elevated"
+                >
+                  Open
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEdit(annotation)}
+                  className="rounded-lg border border-line px-2 py-1 text-[10px] text-muted transition hover:bg-elevated hover:text-ink"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(annotation)}
+                  aria-label={`Delete annotation on page ${annotation.page}`}
+                  className="tap-target flex items-center justify-center rounded-lg text-dim transition hover:bg-danger/10 hover:text-danger"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
