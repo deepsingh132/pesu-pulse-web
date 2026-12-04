@@ -547,3 +547,105 @@ export function AnnotationOverlay({
     }
   }
 
+  function eraseAt(event: ReactPointerEvent<HTMLDivElement>) {
+    const stroke = eraseStroke.current;
+    if (!stroke || stroke.pointerId !== event.pointerId) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const current = {
+      x: Math.min(box.width, Math.max(0, event.clientX - box.left)),
+      y: Math.min(box.height, Math.max(0, event.clientY - box.top)),
+    };
+    const radius = eraserSize / 2;
+    if (stroke.last) {
+      const distance = Math.hypot(
+        current.x - stroke.last.x,
+        current.y - stroke.last.y,
+      );
+      const steps = Math.max(
+        1,
+        Math.ceil(distance / Math.max(2, radius * 0.45)),
+      );
+      for (let step = 1; step <= steps; step += 1) {
+        const t = step / steps;
+        eraseCircle(
+          stroke.last.x + (current.x - stroke.last.x) * t,
+          stroke.last.y + (current.y - stroke.last.y) * t,
+          box,
+        );
+      }
+    } else {
+      eraseCircle(current.x, current.y, box);
+    }
+    stroke.last = current;
+    setDrawOverrides(new Map(stroke.updates));
+    setErasedPreview(new Set(stroke.deleted));
+  }
+
+  function down(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!active) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const point = normalise(event);
+    setHover(point);
+    if (tool === "note") {
+      onRequestNote(page, point);
+      return;
+    }
+    event.preventDefault();
+    if (tool === "erase") {
+      eraseStroke.current = {
+        pointerId: event.pointerId,
+        deleted: new Set(),
+        updates: new Map(),
+        last: null,
+      };
+      eraseAt(event);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* pointer ended before capture */
+      }
+      return;
+    }
+    drag.current = {
+      pointerId: event.pointerId,
+      start: point,
+      points: [point],
+    };
+    setPreview(
+      tool === "highlight" ? { rect: [point.x, point.y, 0, 0] } : { points: [point] },
+    );
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* pointer ended before capture */
+    }
+  }
+
+  function move(event: ReactPointerEvent<HTMLDivElement>) {
+    setHover(normalise(event));
+    if (tool === "erase") {
+      eraseAt(event);
+      return;
+    }
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    const point = normalise(event);
+    if (tool === "highlight") {
+      setPreview({
+        rect: [
+          Math.min(current.start.x, point.x),
+          Math.min(current.start.y, point.y),
+          Math.abs(point.x - current.start.x),
+          Math.abs(point.y - current.start.y),
+        ],
+      });
+      return;
+    }
+    const last = current.points[current.points.length - 1];
+    if (!last || Math.hypot(point.x - last.x, point.y - last.y) > 0.003) {
+      current.points.push(point);
+      if (current.points.length > 1800) current.points.shift();
+      setPreview({ points: [...current.points] });
+    }
+  }
+
