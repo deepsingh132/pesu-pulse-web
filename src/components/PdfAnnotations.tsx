@@ -436,3 +436,114 @@ function annotationHit(
   return false;
 }
 
+export function AnnotationOverlay({
+  page,
+  annotations,
+  tool,
+  color,
+  hidden,
+  eraserSize,
+  onCreate,
+  onErase,
+  onRequestNote,
+  onOpen,
+}: {
+  page: number;
+  annotations: PdfAnnotation[];
+  tool: AnnotationTool;
+  color: string;
+  hidden: boolean;
+  eraserSize: number;
+  onCreate: (input: {
+    kind: "highlight" | "draw";
+    rects: number[][];
+    points: number[][];
+  }) => void;
+  onErase: (input: {
+    deletedIds: number[];
+    updates: { id: number; points: number[][] }[];
+  }) => void;
+  onRequestNote: (page: number, point: Point) => void;
+  onOpen: (annotation: PdfAnnotation) => void;
+}) {
+  const drag = useRef<{
+    pointerId: number;
+    start: Point;
+    points: Point[];
+  } | null>(null);
+  const eraseStroke = useRef<{
+    pointerId: number;
+    deleted: Set<number>;
+    updates: Map<number, number[][]>;
+    last: Point | null;
+  } | null>(null);
+  const [preview, setPreview] = useState<{
+    rect?: [number, number, number, number];
+    points?: Point[];
+  } | null>(null);
+  const [erasedPreview, setErasedPreview] = useState<Set<number>>(new Set());
+  const [drawOverrides, setDrawOverrides] = useState<Map<number, number[][]>>(
+    new Map(),
+  );
+  const [hover, setHover] = useState<Point | null>(null);
+
+  const pageAnnotations = annotations
+    .filter((item) => item.page === page && !erasedPreview.has(item.id))
+    .map((item) => {
+      const points = drawOverrides.get(item.id);
+      return points ? { ...item, points } : item;
+    });
+  const active = tool !== "read" && !hidden;
+
+  function eraseCircle(cx: number, cy: number, box: DOMRect) {
+    const stroke = eraseStroke.current;
+    if (!stroke) return;
+    const radius = eraserSize / 2;
+    for (const annotation of annotations) {
+      if (annotation.page !== page || stroke.deleted.has(annotation.id)) {
+        continue;
+      }
+      if (annotation.kind === "draw") {
+        const points = stroke.updates.get(annotation.id) ?? annotation.points;
+        const clipped = clipStroke(
+          points,
+          cx,
+          cy,
+          radius,
+          box.width,
+          box.height,
+        );
+        const actual = clipped.filter(
+          (point) => point[0] !== -1 || point[1] !== -1,
+        ).length;
+        if (actual < 2) {
+          stroke.deleted.add(annotation.id);
+          stroke.updates.delete(annotation.id);
+          continue;
+        }
+        const changed =
+          clipped.length !== points.length ||
+          clipped.some((point, index) =>
+            point.some(
+              (value, axis) =>
+                Math.abs(value - (points[index]?.[axis] ?? value)) > 1e-6,
+            ),
+          );
+        if (changed) stroke.updates.set(annotation.id, clipped);
+        continue;
+      }
+      if (
+        annotationHit(
+          annotation,
+          cx,
+          cy,
+          box.width,
+          box.height,
+          radius,
+        )
+      ) {
+        stroke.deleted.add(annotation.id);
+      }
+    }
+  }
+
