@@ -649,3 +649,133 @@ export function AnnotationOverlay({
     }
   }
 
+  function up(event: ReactPointerEvent<HTMLDivElement>) {
+    if (tool === "erase") {
+      const stroke = eraseStroke.current;
+      if (!stroke || stroke.pointerId !== event.pointerId) return;
+      eraseAt(event);
+      eraseStroke.current = null;
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        /* already released */
+      }
+      const deletedIds = [...stroke.deleted];
+      const updates = [...stroke.updates].map(([id, points]) => ({
+        id,
+        points,
+      }));
+      if (deletedIds.length || updates.length) {
+        onErase({ deletedIds, updates });
+      }
+      setDrawOverrides(new Map());
+      setErasedPreview(new Set());
+      return;
+    }
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    drag.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      /* already released */
+    }
+    if (tool === "highlight") {
+      const point = normalise(event);
+      const rect: [number, number, number, number] = [
+        Math.min(current.start.x, point.x),
+        Math.min(current.start.y, point.y),
+        Math.abs(point.x - current.start.x),
+        Math.abs(point.y - current.start.y),
+      ];
+      setPreview(null);
+      if (rect[2] > 0.01 && rect[3] > 0.005) {
+        onCreate({ kind: "highlight", rects: [rect], points: [] });
+      }
+      return;
+    }
+    setPreview(null);
+    if (current.points.length >= 2) {
+      onCreate({
+        kind: "draw",
+        rects: [],
+        points: current.points.map((item) => [item.x, item.y]),
+      });
+    }
+  }
+
+  function cancel() {
+    drag.current = null;
+    eraseStroke.current = null;
+    setPreview(null);
+    setDrawOverrides(new Map());
+    setErasedPreview(new Set());
+    setHover(null);
+  }
+
+  return (
+    <>
+      {!hidden
+        ? pageAnnotations.map((annotation) => {
+            if (annotation.kind === "highlight") {
+              return annotation.rects.map((rect, index) => {
+                const [x, y, width, height] = rect;
+                if (width <= 0 || height <= 0) return null;
+                return (
+                  <button
+                    key={`${annotation.id}-${index}`}
+                    type="button"
+                    aria-label={`${annotationKindLabel(annotation.kind)} on page ${page}`}
+                    title={annotation.body || annotationKindLabel(annotation.kind)}
+                    onClick={() => onOpen(annotation)}
+                    className="absolute z-10 rounded-sm border-2 mix-blend-multiply transition hover:brightness-95"
+                    style={{
+                      left: `${x * 100}%`,
+                      top: `${y * 100}%`,
+                      width: `${width * 100}%`,
+                      height: `${height * 100}%`,
+                      backgroundColor: `${annotation.color}66`,
+                      borderColor: annotation.color,
+                    }}
+                  />
+                );
+              });
+            }
+            if (annotation.kind === "note") {
+              const point = annotation.points[0];
+              if (!point) return null;
+              return (
+                <button
+                  key={annotation.id}
+                  type="button"
+                  aria-label={`Note on page ${page}`}
+                  title={annotation.body || "Open note"}
+                  onClick={() => onOpen(annotation)}
+                  className="absolute z-20 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-black/70 shadow-lg transition hover:scale-110"
+                  style={{
+                    left: `${point[0] * 100}%`,
+                    top: `${point[1] * 100}%`,
+                    backgroundColor: annotation.color,
+                  }}
+                >
+                  <StickyNote className="size-3" aria-hidden="true" />
+                </button>
+              );
+            }
+            return (
+              <svg
+                key={annotation.id}
+                viewBox="0 0 1 1"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+                aria-hidden="true"
+              >
+                {strokePaths(annotation.points).map((path, index) => (
+                  <path
+                    key={index}
+                    d={path
+                      .map(
