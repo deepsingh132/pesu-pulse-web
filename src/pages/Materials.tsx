@@ -437,3 +437,129 @@ export function MaterialsPage() {
         "success",
       );
 
+      const query = new URLSearchParams({
+        subject_id: String(subject.subject_id),
+        coursecontent_id: String(unit.coursecontent_id),
+        class_no: item.class_no,
+        kind,
+      });
+      // The server budgets the job to four minutes; poll a little longer so the
+      // final count is shown even on the constrained VM.
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 3000));
+        const status = await api.get<{
+          state: string;
+          done?: number;
+          total?: number;
+          indexed?: number;
+          skipped?: number;
+          indexed_total?: number;
+        }>(`/materials/index/status?${query.toString()}`);
+        const info = {
+          state: status.state,
+          done: status.done ?? 0,
+          total: status.total ?? 0,
+          indexed: status.indexed ?? 0,
+          skipped: status.skipped ?? 0,
+          indexed_total: status.indexed_total ?? 0,
+        };
+        setIndexInfo((prev) => ({ ...prev, [key]: info }));
+        if (status.state === "queued" || status.state === "running") continue;
+        setSearchNonce((value) => value + 1);
+        if (status.state === "failed") {
+          toast.push("Indexing stopped. Try again in a moment.", "error");
+        } else if (info.indexed_total) {
+          toast.push(
+            `Indexed ${info.indexed_total} PDF${
+              info.indexed_total === 1 ? "" : "s"
+            } for search${info.skipped ? ` · ${info.skipped} skipped` : ""}`,
+            "success",
+          );
+        } else {
+          toast.push("No extractable PDF pages found in this tab.", "error");
+        }
+        break;
+      }
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not index this class.",
+        "error",
+      );
+    } finally {
+      setIndexBusy(null);
+    }
+  }
+
+  function fileHref(
+    file: MaterialFile,
+    context: {
+      subject: MaterialSubject;
+      unit: MaterialUnit;
+      item: MaterialClass;
+      kind: MaterialKind;
+    },
+    download = false,
+  ) {
+    const query = new URLSearchParams();
+    if (file.source === "course") query.set("source", "course");
+    if (download) query.set("download", "1");
+    query.set("title", file.title);
+    query.set("subject_id", String(context.subject.subject_id));
+    query.set("subject_code", context.subject.code);
+    query.set("subject_title", context.subject.title);
+    query.set("coursecontent_id", String(context.unit.coursecontent_id));
+    query.set("class_no", context.item.class_no);
+    query.set("kind", context.kind);
+    return `/api/materials/file/${file.doc_id}?${query.toString()}`;
+  }
+
+  async function rememberFile(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    file: MaterialFile,
+    kind: MaterialKind,
+  ): Promise<number | null> {
+    try {
+      const saved = await api.post<{ id: number }>("/materials/bookmarks", {
+        label: file.title,
+        href: fileHref(file, { subject, unit, item, kind }),
+        kind: "file",
+        subject_id: subject.subject_id,
+        coursecontent_id: unit.coursecontent_id,
+        class_no: item.class_no,
+        doc_id: file.doc_id,
+        source: file.source,
+      });
+      await refetchBookmarks(true);
+      return saved.id;
+    } catch {
+      /* bookmarking should never block opening the file */
+      return null;
+    }
+  }
+
+  async function openFile(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    file: MaterialFile,
+    kind: MaterialKind,
+  ) {
+    const href = fileHref(file, { subject, unit, item, kind });
+    const id = await rememberFile(subject, unit, item, file, kind);
+    const params = new URLSearchParams({ href, title: file.title });
+    if (id) params.set("bookmark", String(id));
+    navigate(`/materials/view?${params.toString()}`);
+  }
+
+  function viewerHref(bookmark: MaterialBookmark, page?: number) {
+    const params = new URLSearchParams({
+      href: bookmark.href,
+      title: bookmark.label,
+      bookmark: String(bookmark.id),
+    });
+    if (page) params.set("page", String(page));
+    return `/materials/view?${params.toString()}`;
+  }
+
