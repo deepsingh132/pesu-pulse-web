@@ -783,3 +783,133 @@ export function MaterialsPage() {
         />
       </div>
 
+      {search.trim().length >= 2 ? (
+        <Card>
+          <CardHeader
+            title="Inside course PDFs"
+            subtitle={
+              searching
+                ? "Searching your indexed files…"
+                : `${hitsIndexed} file${hitsIndexed === 1 ? "" : "s"} indexed on this account`
+            }
+            icon={<Search className="size-4" />}
+          />
+          {searching ? (
+            <div className="space-y-2 p-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : hits.length ? (
+            <div className="divide-y divide-line/60">
+              {hits.map((hit) => (
+                <Link
+                  key={hit.id}
+                  to={hit.href}
+                  className="block px-4 py-3 transition hover:bg-elevated/60"
+                >
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <p className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
+                      {hit.title}
+                    </p>
+                    <span className="shrink-0 font-mono text-[10px] text-dim">
+                      {hit.page ? `p. ${hit.page}` : hit.kind}
+                      {hit.page_count ? ` / ${hit.page_count}` : ""}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-dim">
+                    {[hit.subject_code || hit.subject_title, hit.class_no ? `Class ${hit.class_no}` : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted">
+                    {hit.snippet || "No readable text on this page."}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="px-4 py-4 text-[11px] leading-relaxed text-muted">
+              No match inside the PDFs you have opened so far. Open a PDF once
+              and its text becomes searchable here. Course titles still filter
+              below.
+            </div>
+          )}
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="My courses"
+          subtitle="Pick a subject, then a unit, then a class"
+          icon={<FolderOpen className="size-4" />}
+        />
+        {loading && !data ? (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Could not load courses"
+            body={error}
+            onRetry={() => void refetch()}
+          />
+        ) : subjects.length === 0 ? (
+          <div className="space-y-3 p-4">
+            <EmptyState title="No courses found" body="Sync once, then try again." />
+            <JagoCoach
+              title="Your PDFs can become searchable"
+              action={
+                <Link to="/settings">
+                  <Button size="sm" variant="secondary">
+                    Pick a semester
+                  </Button>
+                </Link>
+              }
+            >
+              Choose your semester in Settings. Then Jago can index the PDFs and
+              let you search inside notes, slides and question banks.
+            </JagoCoach>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/60">
+            {subjects
+              .filter((subject) => {
+                const needle = search.trim().toLowerCase();
+                if (!needle) return true;
+                return `${subject.title} ${subject.code}`
+                  .toLowerCase()
+                  .includes(needle);
+              })
+              .map((subject) => (
+              <div key={subject.subject_id}>
+                <div className="flex items-center gap-2 px-5 py-3">
+                  <button
+                    type="button"
+                    onClick={() => void toggleSubject(subject)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left transition hover:text-ink"
+                  >
+                    {openSubject === subject.subject_id ? (
+                      <ChevronDown className="size-4 shrink-0 text-lime" />
+                    ) : (
+                      <ChevronRight className="size-4 shrink-0 text-dim" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {subject.title}
+                      </p>
+                      <p className="text-[11px] text-dim">
+                        {subject.code} {subject.type ? `· ${subject.type}` : ""}
+                      </p>
+                      {subjectRunActive &&
+                      subjectRun?.subject_id === subject.subject_id ? (
+                        <p className="mt-0.5 truncate text-[10px] text-sky">
+                          {subjectRun.current || "Reading PDF links…"}
+                        </p>
+                      ) : null}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void indexSubject(subject)}
+                    disabled={
