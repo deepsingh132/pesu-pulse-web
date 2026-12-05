@@ -563,3 +563,106 @@ export function MaterialsPage() {
     return `/materials/view?${params.toString()}`;
   }
 
+  async function indexSubject(subject: MaterialSubject) {
+    setStartingSubject(subject.subject_id);
+    try {
+      const result = await api.post<{ started: boolean }>(
+        "/materials/index-subject",
+        {
+          subject_id: subject.subject_id,
+          subject_code: subject.code,
+          subject_title: subject.title,
+        },
+      );
+      await refetchSubjectRun(true);
+      toast.push(
+        result.started
+          ? `Indexing ${subject.code || subject.title} one PDF at a time. Sit back and relax.`
+          : "That subject is already being indexed.",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not index this subject.",
+        "error",
+      );
+    } finally {
+      setStartingSubject(null);
+    }
+  }
+
+  async function startAllIndex() {
+    setStartingAll(true);
+    try {
+      const result = await api.post<{ started: boolean }>("/materials/index-all");
+      await refetchIndexRun(true);
+      toast.push(
+        result.started
+          ? "Indexing every PDF in the background. Sit back and relax — this runs one file at a time."
+          : "An indexing run is already in progress.",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not start indexing.",
+        "error",
+      );
+    } finally {
+      setStartingAll(false);
+    }
+  }
+
+  async function removeBookmark(id: number) {
+    try {
+      await api.del(`/materials/bookmarks/${id}`);
+      await refetchBookmarks(true);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const subjectRunActive =
+    subjectRun?.state === "queued" || subjectRun?.state === "running";
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Course materials</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            Slides, notes, question banks and MCQs from your subjects, streamed
+            from the portal. Text is indexed privately for search.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          onClick={() => void startAllIndex()}
+          loading={startingAll}
+          disabled={
+            subjectRunActive ||
+            indexRun?.state === "queued" ||
+            indexRun?.state === "running"
+          }
+          title="Index every PDF sequentially in the background"
+        >
+          <Search className="size-3.5" />
+          {indexRun?.state === "queued" || indexRun?.state === "running"
+            ? "Indexing…"
+            : "Index all PDFs"}
+        </Button>
+        <Link
+          to="/study/esa-papers"
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-muted transition hover:bg-elevated hover:text-ink"
+        >
+          <FileText className="size-3.5" /> ESA papers
+        </Link>
+        <Link
+          to="/share"
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-muted transition hover:bg-elevated hover:text-ink"
+        >
+          <Inbox className="size-3.5" /> Shared inbox
+        </Link>
+      </header>
+
+      <SyllabusCard />
+
