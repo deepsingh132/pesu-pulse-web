@@ -913,3 +913,98 @@ export function MaterialsPage() {
                     type="button"
                     onClick={() => void indexSubject(subject)}
                     disabled={
+                      startingSubject !== null ||
+                      subjectRunActive ||
+                      indexRun?.state === "queued" ||
+                      indexRun?.state === "running"
+                    }
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/60 px-2.5 py-1 text-[10px] text-dim transition hover:bg-elevated hover:text-ink disabled:cursor-default disabled:opacity-60"
+                    title={`Index every PDF in ${subject.code || subject.title}, one at a time`}
+                  >
+                    <Search className="size-2.5" />
+                    {subjectRunActive &&
+                    subjectRun?.subject_id === subject.subject_id
+                      ? subjectRun.total
+                        ? `Indexing ${subjectRun.done}/${subjectRun.total}`
+                        : "Starting…"
+                      : startingSubject === subject.subject_id
+                        ? "Starting…"
+                        : "Index PDFs"}
+                  </button>
+                </div>
+
+                {openSubject === subject.subject_id ? (
+                  <div className="space-y-1 bg-elevated/30 px-5 pb-3 pt-1">
+                    {busy === `subject-${subject.subject_id}` ? (
+                      <Skeleton className="h-8 w-full" />
+                    ) : (
+                      (units[subject.subject_id] ?? []).map((unit) => {
+                        const key = `${subject.subject_id}:${unit.coursecontent_id}`;
+                        const info = unitInfo[key];
+                        const activeHere =
+                          unitRun?.subject_id === subject.subject_id &&
+                          unitRun.coursecontent_id === unit.coursecontent_id &&
+                          ["queued", "running"].includes(unitRun.state);
+                        const anotherUnitActive =
+                          ["queued", "running"].includes(unitRun?.state ?? "") &&
+                          !activeHere;
+                        const checked =
+                          info?.state === "done" || info?.state === "partial";
+                        const disabled =
+                          startingUnit !== null ||
+                          startingSubject !== null ||
+                          startingAll ||
+                          subjectRunActive ||
+                          indexRun?.state === "queued" ||
+                          indexRun?.state === "running" ||
+                          activeHere ||
+                          anotherUnitActive ||
+                          checked;
+                        const label = activeHere
+                          ? unitRun?.total
+                            ? `Indexing ${unitRun.done}/${unitRun.total}`
+                            : "Starting…"
+                          : startingUnit === key
+                            ? "Starting…"
+                            : checked
+                              ? info?.indexed_total
+                                ? `Indexed ${info.indexed_total} ✓`
+                                : "No PDFs"
+                              : "Index unit";
+                        return (
+                          <div key={key}>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => void toggleUnit(subject, unit)}
+                                className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted transition hover:bg-elevated"
+                              >
+                                {openUnit === key ? (
+                                  <ChevronDown className="size-3.5 text-lime" />
+                                ) : (
+                                  <ChevronRight className="size-3.5 text-dim" />
+                                )}
+                                <span className="truncate">{unit.title}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void indexUnit(subject, unit)}
+                                disabled={disabled}
+                                title={
+                                  checked
+                                    ? "This unit was already indexed for search"
+                                    : `Index every PDF in ${unit.title}, one at a time`
+                                }
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/60 px-2 py-1 text-[10px] text-dim transition hover:bg-elevated hover:text-ink disabled:cursor-default disabled:opacity-60"
+                              >
+                                {checked ? (
+                                  <Check className="size-2.5" />
+                                ) : activeHere || startingUnit === key ? (
+                                  <Search className="size-2.5 animate-pulse" />
+                                ) : (
+                                  <Search className="size-2.5" />
+                                )}
+                                {label}
+                              </button>
+                            </div>
+
