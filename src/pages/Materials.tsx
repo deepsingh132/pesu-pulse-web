@@ -666,3 +666,120 @@ export function MaterialsPage() {
 
       <SyllabusCard />
 
+      {indexRun && indexRun.state !== "idle" ? (
+        <Card className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-ink">
+              {indexRun.state === "running" || indexRun.state === "queued"
+                ? "Indexing every PDF"
+                : indexRun.state === "failed"
+                  ? "Indexing stopped"
+                  : indexRun.state === "partial"
+                    ? "Indexing paused"
+                    : "PDF indexing finished"}
+            </p>
+            <span className="font-mono text-[11px] text-dim">
+              {indexRun.total
+                ? `${indexRun.done}/${indexRun.total}`
+                : "scanning…"}
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-elevated">
+            <div
+              className="h-full rounded-full bg-lime transition-[width]"
+              style={{
+                width: `${
+                  indexRun.total
+                    ? Math.min(100, (indexRun.done / indexRun.total) * 100)
+                    : 4
+                }%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {indexRun.current || "Working through your course materials…"}
+          </p>
+          <p className="mt-1 text-[10px] leading-relaxed text-dim">
+            Sequential on purpose: OCR is CPU-heavy, so parallel jobs would slow
+            the app and the VM. You can leave this page; indexing continues in the
+            background. {indexRun.indexed} indexed · {indexRun.skipped} skipped
+            {indexRun.error ? ` · ${indexRun.error}` : ""}.
+          </p>
+        </Card>
+      ) : null}
+
+      {bookmarks.length ? (
+        <Card>
+          <CardHeader
+            title="Continue where you left off"
+            subtitle="Recent files you opened"
+            icon={<Clock3 className="size-4" />}
+          />
+          <div className="divide-y divide-line/60">
+            {bookmarks.slice(0, 5).map((bookmark) => {
+              const progress = bookmark.pages
+                ? Math.min(100, (bookmark.page / bookmark.pages) * 100)
+                : 0;
+              return (
+                <div
+                  key={bookmark.id}
+                  className="flex items-center gap-2 px-4 py-2.5"
+                >
+                  <FileText className="size-4 shrink-0 text-sky" />
+                  <Link
+                    to={viewerHref(bookmark, bookmark.page || undefined)}
+                    className="min-w-0 flex-1 rounded text-xs text-ink transition hover:text-sky"
+                  >
+                    <span className="block truncate">{bookmark.label}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-dim">
+                      {bookmark.pages ? (
+                        <>
+                          <span className="h-1 w-16 overflow-hidden rounded-full bg-line">
+                            <span
+                              className="block h-full bg-lime"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </span>
+                          Page {Math.max(1, bookmark.page)} of {bookmark.pages}
+                          {bookmark.page > 1 ? " · resume" : ""}
+                        </>
+                      ) : (
+                        <>
+                          {bookmark.class_no ? `Class ${bookmark.class_no}` : "File"}
+                          {" · open"}
+                        </>
+                      )}
+                      {bookmark.annotation_count ? (
+                        <span className="shrink-0 text-sky">
+                          · {bookmark.annotation_count} annotation
+                          {bookmark.annotation_count === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void removeBookmark(bookmark.id)}
+                    className="rounded p-1 text-dim hover:text-danger"
+                    aria-label={`Remove ${bookmark.label}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      ) : null}
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-dim" />
+        <input
+          aria-label="Search course titles, codes, or text inside PDFs"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search courses or inside PDFs…"
+          className="w-full rounded-xl border border-line bg-elevated py-2 pl-9 pr-3 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
+        />
+      </div>
+
