@@ -346,3 +346,94 @@ export function MaterialsPage() {
     await loadKind(subject, unit, item, activeKind[key] ?? "slides");
   }
 
+  function pickKind(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    kind: MaterialKind,
+  ) {
+    const key = `${subject.subject_id}:${unit.coursecontent_id}:${item.class_no}`;
+    setActiveKind((prev) => ({ ...prev, [key]: kind }));
+    void loadKind(subject, unit, item, kind);
+  }
+
+  async function refreshIndexStatus(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    kind: MaterialKind,
+  ) {
+    const key = `index-${subject.subject_id}-${unit.coursecontent_id}-${item.class_no}-${kind}`;
+    const query = new URLSearchParams({
+      subject_id: String(subject.subject_id),
+      coursecontent_id: String(unit.coursecontent_id),
+      class_no: item.class_no,
+      kind,
+    });
+    try {
+      const status = await api.get<{
+        state: string;
+        done?: number;
+        total?: number;
+        indexed?: number;
+        skipped?: number;
+        indexed_total?: number;
+      }>(`/materials/index/status?${query.toString()}`);
+      setIndexInfo((prev) => ({
+        ...prev,
+        [key]: {
+          state: status.state,
+          done: status.done ?? 0,
+          total: status.total ?? 0,
+          indexed: status.indexed ?? 0,
+          skipped: status.skipped ?? 0,
+          indexed_total: status.indexed_total ?? 0,
+        },
+      }));
+    } catch {
+      /* status is an enhancement; never block the file list */
+    }
+  }
+
+  async function indexKind(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    kind: MaterialKind,
+  ) {
+    const key = `index-${subject.subject_id}-${unit.coursecontent_id}-${item.class_no}-${kind}`;
+    const prior = indexInfo[key];
+    if (
+      prior &&
+      ["queued", "running", "done", "partial"].includes(prior.state)
+    ) {
+      return;
+    }
+    setIndexBusy(key);
+    setIndexInfo((prev) => ({
+      ...prev,
+      [key]: {
+        state: "queued",
+        done: 0,
+        total: 0,
+        indexed: 0,
+        skipped: 0,
+        indexed_total: prev[key]?.indexed_total ?? 0,
+      },
+    }));
+    try {
+      const started = await api.post<{ started: boolean }>("/materials/index", {
+        subject_id: subject.subject_id,
+        coursecontent_id: unit.coursecontent_id,
+        class_no: item.class_no,
+        kind,
+        subject_code: subject.code,
+        subject_title: subject.title,
+      });
+      toast.push(
+        started.started
+          ? "Indexing PDFs in the background — search will fill in as pages are read."
+          : "This tab is already being indexed.",
+        "success",
+      );
+
