@@ -1008,3 +1008,120 @@ export function MaterialsPage() {
                               </button>
                             </div>
 
+                            {openUnit === key ? (
+                              <div className="ml-6 space-y-0.5 border-l border-line pl-3">
+                                {busy === `unit-${key}` ? (
+                                  <Skeleton className="h-6 w-3/4" />
+                                ) : (
+                                  (classes[key] ?? [])
+                                    .filter(
+                                      (c, i, arr) =>
+                                        arr.findIndex((x) => x.class_no === c.class_no) ===
+                                        i,
+                                    )
+                                    .map((item) => {
+                                      const ckey = `${key}:${item.class_no}`;
+                                      const kind = activeKind[ckey] ?? "slides";
+                                      const cacheKey = `${ckey}:${kind}`;
+                                      const loadingTab = busy === cacheKey;
+                                      return (
+                                        <div key={ckey}>
+                                          <button
+                                            type="button"
+                                            onClick={() => void toggleClass(subject, unit, item)}
+                                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[11px] text-muted transition hover:bg-elevated"
+                                          >
+                                            {openClass === ckey ? (
+                                              <ChevronDown className="size-3 text-lime" />
+                                            ) : (
+                                              <ChevronRight className="size-3 text-dim" />
+                                            )}
+                                            <span className="truncate">{item.title}</span>
+                                          </button>
+                                          {openClass === ckey ? (
+                                            <div className="ml-5 space-y-2 py-1">
+                                              <div className="flex flex-wrap gap-1">
+                                                {KINDS.map((option) => (
+                                                  <button
+                                                    key={option.key}
+                                                    type="button"
+                                                    onClick={() =>
+                                                      pickKind(
+                                                        subject,
+                                                        unit,
+                                                        item,
+                                                        option.key,
+                                                      )
+                                                    }
+                                                    className={`rounded-full border px-2 py-0.5 text-[10px] transition ${
+                                                      kind === option.key
+                                                        ? "border-lime/60 bg-lime/10 text-lime"
+                                                        : "border-line/60 text-dim hover:bg-elevated"
+                                                    }`}
+                                                  >
+                                                    {option.label}
+                                                  </button>
+                                                ))}
+                                                {kind !== "mcqs" ? (
+                                                  (() => {
+                                                    const key = `index-${subject.subject_id}-${unit.coursecontent_id}-${item.class_no}-${kind}`;
+                                                    const info = indexInfo[key];
+                                                    const running =
+                                                      info?.state === "queued" ||
+                                                      info?.state === "running";
+                                                    const checked =
+                                                      info?.state === "done" ||
+                                                      info?.state === "partial";
+                                                    const finishedEmpty =
+                                                      checked &&
+                                                      (info?.indexed_total ?? 0) === 0;
+                                                    const disabled =
+                                                      indexBusy !== null ||
+                                                      running ||
+                                                      checked ||
+                                                      finishedEmpty;
+                                                    return (
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          void indexKind(
+                                                            subject,
+                                                            unit,
+                                                            item,
+                                                            kind,
+                                                          )
+                                                        }
+                                                        disabled={disabled}
+                                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition ${
+                                                          checked
+                                                            ? "border-line/40 text-dim/70"
+                                                            : "border-line/60 text-dim hover:bg-elevated hover:text-ink"
+                                                        } disabled:cursor-default disabled:opacity-60`}
+                                                        title={
+                                                          checked
+                                                            ? "This tab was already indexed for search"
+                                                            : "Download and index this tab's PDFs for search"
+                                                        }
+                                                      >
+                                                        {checked ? (
+                                                          <Check className="size-2.5" />
+                                                        ) : running ? (
+                                                          <Search className="size-2.5 animate-pulse" />
+                                                        ) : (
+                                                          <Search className="size-2.5" />
+                                                        )}
+                                                        {running
+                                                          ? info?.total
+                                                            ? `Indexing ${info.done}/${info.total}`
+                                                            : "Starting…"
+                                                          : checked
+                                                            ? (info?.indexed_total ?? 0) > 0
+                                                              ? `Indexed ${info?.indexed_total} ✓`
+                                                              : "No PDFs"
+                                                            : "Index PDFs"}
+                                                      </button>
+                                                    );
+                                                  })()
+                                                ) : null}
+                                              </div>
+
