@@ -115,3 +115,108 @@ export function MaterialsPage() {
   const [searchNonce, setSearchNonce] = useState(0);
   const inFlight = useRef(new Set<string>());
 
+  useEffect(() => {
+    const query = search.trim();
+    if (query.length < 2) {
+      setHits([]);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await api.get<{
+          results: MaterialSearchHit[];
+          indexed: number;
+        }>(`/materials/search?q=${encodeURIComponent(query)}`);
+        if (cancelled) return;
+        setHits(result.results);
+        setHitsIndexed(result.indexed);
+      } catch {
+        if (!cancelled) setHits([]);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, searchNonce]);
+
+  const subjects = data?.subjects ?? [];
+  const bookmarks = bookmarkData?.bookmarks ?? [];
+
+  async function toggleSubject(subject: MaterialSubject) {
+    const id = subject.subject_id;
+    if (openSubject === id) {
+      setOpenSubject(null);
+      return;
+    }
+    setOpenSubject(id);
+    if (units[id]) return;
+    setBusy(`subject-${id}`);
+    try {
+      const res = await api.get<{ units: MaterialUnit[] }>(
+        `/materials/units?subject_id=${id}`,
+      );
+      setUnits((prev) => ({ ...prev, [id]: res.units }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function refreshUnitStatus(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+  ) {
+    const key = `${subject.subject_id}:${unit.coursecontent_id}`;
+    try {
+      const status = await api.get<{
+        state: string;
+        done?: number;
+        total?: number;
+        indexed?: number;
+        skipped?: number;
+        indexed_total?: number;
+      }>(
+        `/materials/index-unit/status?subject_id=${subject.subject_id}&coursecontent_id=${unit.coursecontent_id}`,
+      );
+      setUnitInfo((prev) => ({
+        ...prev,
+        [key]: {
+          state: status.state,
+          done: status.done ?? 0,
+          total: status.total ?? 0,
+          indexed: status.indexed ?? 0,
+          skipped: status.skipped ?? 0,
+          indexed_total: status.indexed_total ?? 0,
+        },
+      }));
+    } catch {
+      /* status is an enhancement; never block the unit list */
+    }
+  }
+
+  async function indexUnit(subject: MaterialSubject, unit: MaterialUnit) {
+    const key = `${subject.subject_id}:${unit.coursecontent_id}`;
+    setStartingUnit(key);
+    try {
+      const result = await api.post<{ started: boolean }>(
+        "/materials/index-unit",
+        {
+          subject_id: subject.subject_id,
+          coursecontent_id: unit.coursecontent_id,
+          subject_code: subject.code,
+          subject_title: subject.title,
+        },
+      );
+      await refetchUnitRun(true);
+      toast.push(
+        result.started
+          ? `Indexing ${unit.title} one PDF at a time.`
+          : "This unit is already being indexed.",
+        "success",
+      );
+
