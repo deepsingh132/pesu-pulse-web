@@ -220,3 +220,129 @@ export function MaterialsPage() {
         "success",
       );
 
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 3000));
+        const status = await api.get<{
+          state: string;
+          done?: number;
+          total?: number;
+          indexed?: number;
+          skipped?: number;
+          indexed_total?: number;
+        }>(
+          `/materials/index-unit/status?subject_id=${subject.subject_id}&coursecontent_id=${unit.coursecontent_id}`,
+        );
+        const info = {
+          state: status.state,
+          done: status.done ?? 0,
+          total: status.total ?? 0,
+          indexed: status.indexed ?? 0,
+          skipped: status.skipped ?? 0,
+          indexed_total: status.indexed_total ?? 0,
+        };
+        setUnitInfo((prev) => ({ ...prev, [key]: info }));
+        if (status.state === "queued" || status.state === "running") continue;
+        setSearchNonce((value) => value + 1);
+        if (status.state === "failed") {
+          toast.push("Unit indexing stopped. Try again in a moment.", "error");
+        } else if (info.indexed_total) {
+          toast.push(
+            `Indexed ${info.indexed_total} PDF${
+              info.indexed_total === 1 ? "" : "s"
+            } in ${unit.title}${info.skipped ? ` · ${info.skipped} skipped` : ""}`,
+            "success",
+          );
+        } else {
+          toast.push("No extractable PDF pages found in this unit.", "error");
+        }
+        break;
+      }
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not index this unit.",
+        "error",
+      );
+    } finally {
+      setStartingUnit(null);
+    }
+  }
+
+  async function toggleUnit(subject: MaterialSubject, unit: MaterialUnit) {
+    const key = `${subject.subject_id}:${unit.coursecontent_id}`;
+    if (openUnit === key) {
+      setOpenUnit(null);
+      return;
+    }
+    setOpenUnit(key);
+    void refreshUnitStatus(subject, unit);
+    if (classes[key]) return;
+    setBusy(`unit-${key}`);
+    try {
+      const res = await api.get<{ classes: MaterialClass[] }>(
+        `/materials/classes?subject_id=${subject.subject_id}&coursecontent_id=${unit.coursecontent_id}`,
+      );
+      setClasses((prev) => ({ ...prev, [key]: res.classes }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function loadKind(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+    kind: MaterialKind,
+  ) {
+    const classKey = `${subject.subject_id}:${unit.coursecontent_id}:${item.class_no}`;
+    const cacheKey = `${classKey}:${kind}`;
+    if (kind !== "mcqs") void refreshIndexStatus(subject, unit, item, kind);
+    if (kind === "mcqs" ? questions[cacheKey] : files[cacheKey]) return;
+    if (inFlight.current.has(cacheKey)) return;
+    inFlight.current.add(cacheKey);
+
+    setBusy(cacheKey);
+    setErrors((prev) => {
+      if (!prev[cacheKey]) return prev;
+      const next = { ...prev };
+      delete next[cacheKey];
+      return next;
+    });
+
+    const query = `subject_id=${subject.subject_id}&coursecontent_id=${unit.coursecontent_id}&class_no=${encodeURIComponent(item.class_no)}`;
+    try {
+      if (kind === "mcqs") {
+        const res = await api.get<{ questions: MaterialQuestion[] }>(
+          `/materials/mcqs?${query}`,
+        );
+        setQuestions((prev) => ({ ...prev, [cacheKey]: res.questions }));
+      } else {
+        const res = await api.get<{ files: MaterialFile[] }>(
+          `/materials/files?${query}&kind=${kind}`,
+        );
+        setFiles((prev) => ({ ...prev, [cacheKey]: res.files }));
+      }
+    } catch (exc) {
+      setErrors((prev) => ({
+        ...prev,
+        [cacheKey]: exc instanceof Error ? exc.message : "Could not load this tab.",
+      }));
+    } finally {
+      inFlight.current.delete(cacheKey);
+      setBusy((current) => (current === cacheKey ? null : current));
+    }
+  }
+
+  async function toggleClass(
+    subject: MaterialSubject,
+    unit: MaterialUnit,
+    item: MaterialClass,
+  ) {
+    const key = `${subject.subject_id}:${unit.coursecontent_id}:${item.class_no}`;
+    if (openClass === key) {
+      setOpenClass(null);
+      return;
+    }
+    setOpenClass(key);
+    await loadKind(subject, unit, item, activeKind[key] ?? "slides");
+  }
+
