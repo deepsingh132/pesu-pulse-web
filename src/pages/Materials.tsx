@@ -1125,3 +1125,101 @@ export function MaterialsPage() {
                                                 ) : null}
                                               </div>
 
+                                              {loadingTab ? (
+                                                <Skeleton className="h-6 w-2/3" />
+                                              ) : errors[cacheKey] ? (
+                                                <p className="text-[11px] text-danger">
+                                                  {errors[cacheKey]}
+                                                </p>
+                                              ) : kind === "mcqs" ? (
+                                                <McqList
+                                                  questions={questions[cacheKey] ?? []}
+                                                  showAnswers={
+                                                    showAnswers[cacheKey] ?? false
+                                                  }
+                                                  onToggleAnswers={() =>
+                                                    setShowAnswers((prev) => ({
+                                                      ...prev,
+                                                      [cacheKey]: !prev[cacheKey],
+                                                    }))
+                                                  }
+                                                />
+                                              ) : (files[cacheKey] ?? []).length === 0 ? (
+                                                <p className="text-[11px] text-dim">
+                                                  No {labelFor(kind).toLowerCase()} for
+                                                  this class.
+                                                </p>
+                                              ) : (
+                                                (files[cacheKey] ?? []).map((file) => (
+                                                  <div
+                                                    key={`${file.source}:${file.doc_id}`}
+                                                    className="flex items-center gap-1"
+                                                  >
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        void openFile(
+                                                          subject,
+                                                          unit,
+                                                          item,
+                                                          file,
+                                                          kind,
+                                                        )
+                                                      }
+                                                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1 text-left text-[11px] text-sky hover:bg-elevated"
+                                                    >
+                                                      <FileText className="size-3.5 shrink-0" />
+                                                      <span className="truncate">{file.title}</span>
+                                                    </button>
+                                                    <a
+                                                      href={fileHref(
+                                                        file,
+                                                        { subject, unit, item, kind },
+                                                        true,
+                                                      )}
+                                                      aria-label={`Download ${file.title} for offline use`}
+                                                      className="tap-target flex shrink-0 items-center justify-center rounded text-dim hover:text-sky"
+                                                      title="Download for offline"
+                                                    >
+                                                      <Download
+                                                        aria-hidden="true"
+                                                        className="size-3"
+                                                      />
+                                                    </a>
+                                                  </div>
+                                                ))
+                                              )}
+                                            </div>
+                                          ) : null}
+                                        </div>
+                                      );
+                                    })
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Files are fetched with your own PESU session and streamed to the browser on
+        demand. PESU Pulse keeps only short-lived metadata in memory — no PDFs are
+        written to disk. Opening a PDF indexes its text for search. Create decks
+        with AnkiDroid/ChatGPT and import them in Study.
+      </p>
+    </div>
+  );
+}
+
+function labelFor(kind: MaterialKind) {
+  return KINDS.find((option) => option.key === kind)?.label ?? kind;
+}
+
