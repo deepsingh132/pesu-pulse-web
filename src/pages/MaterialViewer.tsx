@@ -345,3 +345,127 @@ export function MaterialViewerPage() {
     setEditorOpen(true);
   }
 
+  async function saveEditor() {
+    const body = editorBody.trim();
+    if (!body && (editingAnnotation?.kind === "note" || draftNote)) return;
+    if (editingAnnotation) {
+      setSavingAnnotation(true);
+      try {
+        const saved = await api.patch<PdfAnnotation>(
+          `/materials/annotations/${editingAnnotation.id}`,
+          { body, color: editorColor },
+        );
+        setAnnotations((rows) =>
+          sortAnnotations(
+            rows.map((row) => (row.id === saved.id ? saved : row)),
+          ),
+        );
+        setEditorOpen(false);
+        toast.push("Annotation updated", "success");
+      } catch (err) {
+        toast.push(
+          err instanceof ApiError ? err.message : "Could not update the annotation.",
+          "error",
+        );
+      } finally {
+        setSavingAnnotation(false);
+      }
+      return;
+    }
+    if (!draftNote) return;
+    const tempId = -Date.now();
+    const optimistic: PdfAnnotation = {
+      id: tempId,
+      doc_id: docId,
+      source,
+      title,
+      page: draftNote.page,
+      kind: "note",
+      color: editorColor,
+      rects: [],
+      points: [[draftNote.x, draftNote.y]],
+      body,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setAnnotations((rows) => sortAnnotations([...rows, optimistic]));
+    setSavingAnnotation(true);
+    try {
+      const saved = await api.post<PdfAnnotation>("/materials/annotations", {
+        doc_id: docId,
+        source,
+        title,
+        page: draftNote.page,
+        kind: "note",
+        color: editorColor,
+        rects: [],
+        points: [[draftNote.x, draftNote.y]],
+        body,
+      });
+      setAnnotations((rows) =>
+        sortAnnotations(rows.map((row) => (row.id === tempId ? saved : row))),
+      );
+      setEditorOpen(false);
+      setDraftNote(null);
+      toast.push("Note saved", "success");
+    } catch (err) {
+      setAnnotations((rows) => rows.filter((row) => row.id !== tempId));
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not save the note.",
+        "error",
+      );
+    } finally {
+      setSavingAnnotation(false);
+    }
+  }
+
+  async function applyEraseGeometry(input: {
+    deletedIds: number[];
+    updates: { id: number; points: number[][] }[];
+  }) {
+    const deletedIds = new Set(input.deletedIds);
+    const updates = new Map(
+      input.updates.map((update) => [update.id, update.points]),
+    );
+    if (!deletedIds.size && !updates.size) return;
+    const changedIds = new Set([...deletedIds, ...updates.keys()]);
+    const before = annotations.filter((row) => changedIds.has(row.id));
+    setAnnotations((current) =>
+      sortAnnotations(
+        current
+          .filter((row) => !deletedIds.has(row.id))
+          .map((row) => {
+            const points = updates.get(row.id);
+            return points
+              ? { ...row, points, updated_at: new Date().toISOString() }
+              : row;
+          }),
+      ),
+    );
+    try {
+      await api.post<{ deleted: number; updated: number }>(
+        "/materials/annotations/erase",
+        {
+          ids: [...deletedIds],
+          updates: input.updates,
+        },
+      );
+      const count = deletedIds.size + updates.size;
+      toast.push(
+        count === 1 ? "Erased" : `${count} marks erased`,
+        "success",
+      );
+    } catch (err) {
+      setAnnotations((current) =>
+        sortAnnotations([
+          ...current.filter((row) => !changedIds.has(row.id)),
+          ...before,
+        ]),
+      );
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not erase those marks.",
+        "error",
+      );
+    }
+  }
+
