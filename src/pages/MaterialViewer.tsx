@@ -229,3 +229,119 @@ export function MaterialViewerPage() {
     return () => window.clearTimeout(timer);
   }, [current, pages, pdf, bookmarkId, save]);
 
+  useEffect(() => {
+    return () => {
+      if (bookmarkId && pagesRef.current > 0) {
+        save(currentRef.current, pagesRef.current);
+      }
+    };
+  }, [bookmarkId, save]);
+
+  useEffect(() => {
+    if (!pdf) return;
+    const frame = window.requestAnimationFrame(() => {
+      const node = pageRefs.current.get(current);
+      const container = scrollRef.current;
+      if (node && container) {
+        container.scrollTop = Math.max(
+          0,
+          container.scrollTop +
+            node.getBoundingClientRect().top -
+            container.getBoundingClientRect().top -
+            8,
+        );
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+    // Only jump once, when the document first renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdf]);
+
+  function onScroll() {
+    if (scrollQueued.current) return;
+    scrollQueued.current = true;
+    window.requestAnimationFrame(() => {
+      scrollQueued.current = false;
+      const container = scrollRef.current;
+      if (!container) return;
+      const top = container.getBoundingClientRect().top;
+      let best = 1;
+      let distance = Number.POSITIVE_INFINITY;
+      for (const [number, node] of pageRefs.current) {
+        const delta = Math.abs(node.getBoundingClientRect().top - top - 12);
+        if (delta < distance) {
+          distance = delta;
+          best = number;
+        }
+      }
+      setCurrent((value) => (value === best ? value : best));
+    });
+  }
+
+  function sortAnnotations(rows: PdfAnnotation[]): PdfAnnotation[] {
+    return [...rows].sort((a, b) => a.page - b.page || a.id - b.id);
+  }
+
+  async function createAnnotation(input: {
+    kind: "highlight" | "draw";
+    rects: number[][];
+    points: number[][];
+    page: number;
+  }) {
+    if (!docId) return;
+    const tempId = -Date.now();
+    const optimistic: PdfAnnotation = {
+      id: tempId,
+      doc_id: docId,
+      source,
+      title,
+      page: input.page,
+      kind: input.kind,
+      color: annotationColor,
+      rects: input.rects,
+      points: input.points,
+      body: "",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setAnnotations((rows) => sortAnnotations([...rows, optimistic]));
+    try {
+      const saved = await api.post<PdfAnnotation>("/materials/annotations", {
+        doc_id: docId,
+        source,
+        title,
+        page: input.page,
+        kind: input.kind,
+        color: annotationColor,
+        rects: input.rects,
+        points: input.points,
+        body: "",
+      });
+      setAnnotations((rows) =>
+        sortAnnotations(rows.map((row) => (row.id === tempId ? saved : row))),
+      );
+    } catch (err) {
+      setAnnotations((rows) => rows.filter((row) => row.id !== tempId));
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not save the annotation.",
+        "error",
+      );
+    }
+  }
+
+  function requestNote(page: number, point: { x: number; y: number }) {
+    setEditingAnnotation(null);
+    setDraftNote({ page, x: point.x, y: point.y });
+    setEditorBody("");
+    setEditorColor(annotationColor);
+    setEditorOpen(true);
+  }
+
+  function openAnnotation(annotation: PdfAnnotation) {
+    setDraftNote(null);
+    setEditingAnnotation(annotation);
+    setEditorBody(annotation.body);
+    setEditorColor(annotation.color);
+    setEditorOpen(true);
+  }
+
