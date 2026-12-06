@@ -1223,3 +1223,60 @@ function labelFor(kind: MaterialKind) {
   return KINDS.find((option) => option.key === kind)?.label ?? kind;
 }
 
+function McqList({
+  questions,
+  showAnswers,
+  onToggleAnswers,
+}: {
+  questions: MaterialQuestion[];
+  showAnswers: boolean;
+  onToggleAnswers: () => void;
+}) {
+  if (questions.length === 0) {
+    return <p className="text-[11px] text-dim">No MCQs for this class.</p>;
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggleAnswers}
+          className="rounded-full border border-line/60 px-2 py-0.5 text-[10px] text-dim transition hover:bg-elevated"
+        >
+          {showAnswers ? "Hide answers" : "Show answers"}
+        </button>
+      </div>
+      {questions.map((question, index) => (
+        <div
+          key={`${index}-${question.question}`}
+          className="rounded-lg border border-line/60 bg-elevated/30 p-2"
+        >
+          <p className="break-words text-[11px] font-medium text-ink">
+            {index + 1}. {question.question}
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {question.options.map((option, optionIndex) => {
+              const correct = showAnswers && option.correct;
+              return (
+                <li
+                  key={`${optionIndex}-${option.text}`}
+                  className={`flex items-start gap-1.5 text-[11px] ${
+                    correct ? "text-lime" : "text-muted"
+                  }`}
+                >
+                  {correct ? (
+                    <Check className="mt-0.5 size-3 shrink-0" />
+                  ) : (
+                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-dim/60" />
+                  )}
+                  <span className="min-w-0 break-words">{option.text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
