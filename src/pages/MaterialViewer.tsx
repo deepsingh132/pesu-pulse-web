@@ -469,3 +469,128 @@ export function MaterialViewerPage() {
     }
   }
 
+  async function deleteAnnotation(annotation: PdfAnnotation) {
+    if (!window.confirm(`Delete this ${annotation.kind}?`)) return;
+    try {
+      await api.del(`/materials/annotations/${annotation.id}`);
+      setAnnotations((rows) => rows.filter((row) => row.id !== annotation.id));
+      if (editingAnnotation?.id === annotation.id) setEditorOpen(false);
+      toast.push("Annotation deleted", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not delete the annotation.",
+        "error",
+      );
+    }
+  }
+
+  function goToPage(page: number) {
+    setCurrent(page);
+    window.requestAnimationFrame(() => {
+      const node = pageRefs.current.get(page);
+      const container = scrollRef.current;
+      if (!node || !container) return;
+      container.scrollTo({
+        top:
+          container.scrollTop +
+          node.getBoundingClientRect().top -
+          container.getBoundingClientRect().top -
+          8,
+        behavior: "smooth",
+      });
+    });
+  }
+
+  const progress = pages ? Math.min(100, (current / pages) * 100) : 0;
+  const downloadHref = useMemo(() => {
+    if (!href) return "";
+    return `${href}${href.includes("?") ? "&" : "?"}download=1`;
+  }, [href]);
+
+  if (!href) {
+    return (
+      <Card>
+        <EmptyState
+          title="File link missing"
+          body="Open the file from Course materials instead."
+          action={
+            <Link to="/materials">
+              <Button variant="secondary">Back to materials</Button>
+            </Link>
+          }
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to="/materials"
+          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
+          aria-label="Back to course materials"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-dim">
+            <FileText className="size-3" aria-hidden="true" /> PDF reader
+          </p>
+          <h1 className="truncate text-sm font-semibold text-ink">{title}</h1>
+        </div>
+        <span className="shrink-0 font-mono text-[11px] text-muted">
+          {pages ? `${current} / ${pages}` : "—"}
+        </span>
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
+          aria-label="Open the original file"
+        >
+          <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
+        <a
+          href={downloadHref}
+          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
+          aria-label="Download this file"
+        >
+          <Download className="size-4" aria-hidden="true" />
+        </a>
+      </div>
+
+      {pdf && !annotationsLoading && docId ? (
+        <div className="space-y-1.5">
+          <AnnotationToolbar
+            tool={tool}
+            onTool={(next) => {
+              if (next !== "read") setAnnotationsHidden(false);
+              setTool(next);
+            }}
+            color={annotationColor}
+            onColor={setAnnotationColor}
+            count={annotations.length}
+            hidden={annotationsHidden}
+            eraserSize={eraserSize}
+            onEraserSize={setEraserSize}
+            onToggleHidden={() => {
+              setAnnotationsHidden((hidden) => !hidden);
+              setTool("read");
+            }}
+            onOpenList={() => setListOpen(true)}
+          />
+          {tool !== "read" && !annotationsLoading ? (
+            <p className="px-1 text-[10px] text-dim">
+              {tool === "highlight"
+                ? "Drag a box over the passage you want to highlight."
+                : tool === "note"
+                  ? "Tap anywhere on a page to place a note."
+                  : tool === "erase"
+                    ? "Drag over any highlight, note or drawing to erase it."
+                    : "Draw on the page with your finger, pen or mouse."}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
