@@ -711,3 +711,125 @@ export function MaterialViewerPage() {
   );
 }
 
+function PdfPage({
+  pdf,
+  number,
+  register,
+  annotations,
+  tool,
+  color,
+  hidden,
+  eraserSize,
+  onCreate,
+  onErase,
+  onRequestNote,
+  onOpen,
+}: {
+  pdf: PDFDocumentProxy;
+  number: number;
+  register: (number: number, node: HTMLDivElement | null) => void;
+  annotations: PdfAnnotation[];
+  tool: AnnotationTool;
+  color: string;
+  hidden: boolean;
+  eraserSize: number;
+  onCreate: (input: {
+    kind: "highlight" | "draw";
+    rects: number[][];
+    points: number[][];
+  }) => void;
+  onErase: (input: {
+    deletedIds: number[];
+    updates: { id: number; points: number[][] }[];
+  }) => void;
+  onRequestNote: (page: number, point: { x: number; y: number }) => void;
+  onOpen: (annotation: PdfAnnotation) => void;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(number <= 2);
+  const [ratio, setRatio] = useState(1.414);
+
+  useEffect(() => {
+    const node = wrap.current;
+    if (!node || visible) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { root: node.closest("[data-pdf-scroll]"), rootMargin: "700px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    let task: { cancel: () => void } | null = null;
+    void pdf.getPage(number).then((page) => {
+      if (cancelled) return;
+      const unscaled = page.getViewport({ scale: 1 });
+      setRatio(unscaled.height / unscaled.width);
+      const target = wrap.current;
+      if (!target) return;
+      const width = Math.max(280, target.clientWidth || 700);
+      const viewport = page.getViewport({ scale: width / unscaled.width });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const output = canvas.current;
+      if (!output) return;
+      output.width = Math.floor(viewport.width * dpr);
+      output.height = Math.floor(viewport.height * dpr);
+      output.style.width = `${viewport.width}px`;
+      output.style.height = `${viewport.height}px`;
+      const context = output.getContext("2d");
+      if (!context) return;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      task = page.render({ canvasContext: context, viewport });
+    });
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+  }, [pdf, number, visible]);
+
+  return (
+    <div
+      ref={(node) => {
+        wrap.current = node;
+        register(number, node);
+      }}
+      data-pdf-page={number}
+      className="relative w-full overflow-hidden rounded-lg border border-line/70 bg-white shadow-sm"
+      style={{ aspectRatio: `1 / ${ratio}` }}
+    >
+      <span className="pointer-events-none absolute right-2 top-2 z-40 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[9px] text-white">
+        {number}
+      </span>
+      {visible ? (
+        <>
+          <canvas ref={canvas} className="block h-full w-full" aria-label={`Page ${number}`} />
+          <AnnotationOverlay
+            page={number}
+            annotations={annotations}
+            tool={tool}
+            color={color}
+            hidden={hidden}
+            eraserSize={eraserSize}
+            onCreate={onCreate}
+            onErase={onErase}
+            onRequestNote={onRequestNote}
+            onOpen={onOpen}
+          />
+        </>
+      ) : (
+        <div className="grid h-full w-full place-items-center text-[11px] text-dim">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        </div>
+      )}
+    </div>
+  );
+}
