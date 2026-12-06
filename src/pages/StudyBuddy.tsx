@@ -99,3 +99,100 @@ function ScoreBox({
   );
 }
 
+function McqCard({
+  question,
+  index,
+  selected,
+  reveal,
+  onSelect,
+}: {
+  question: StudyBuddyMcq;
+  index: number;
+  selected: number | undefined;
+  reveal: boolean;
+  onSelect: (index: number) => void;
+}) {
+  const correct = selected === question.correct_index;
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink">
+          <span className="mr-1.5 font-mono text-[11px] text-dim">Q{index}.</span>
+          {question.question}
+        </p>
+        <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-dim">
+          {question.marks} marks
+        </span>
+      </div>
+      <div className="mt-3 grid gap-1.5">
+        {question.options.map((option, optionIndex) => {
+          const chosen = selected === optionIndex;
+          const isCorrect = question.correct_index === optionIndex;
+          const showCorrect = reveal && isCorrect;
+          const showWrong = reveal && chosen && !isCorrect;
+          return (
+            <button
+              key={`${question.id}-${optionIndex}`}
+              type="button"
+              disabled={reveal}
+              onClick={() => onSelect(optionIndex)}
+              className={cx(
+                "flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition",
+                showCorrect
+                  ? "border-lime/50 bg-lime/10 text-ink"
+                  : showWrong
+                    ? "border-danger/40 bg-danger/10 text-ink"
+                    : chosen
+                      ? "border-sky/50 bg-sky/10 text-ink"
+                      : "border-line/70 bg-surface text-muted hover:bg-elevated",
+              )}
+              aria-pressed={chosen}
+            >
+              <span
+                className={cx(
+                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold",
+                  showCorrect
+                    ? "border-lime/60 text-lime"
+                    : showWrong
+                      ? "border-danger/60 text-danger"
+                      : chosen
+                        ? "border-sky/60 text-sky"
+                        : "border-line text-dim",
+                )}
+              >
+                {showCorrect ? (
+                  <Check className="size-2.5" />
+                ) : showWrong ? (
+                  <X className="size-2.5" />
+                ) : (
+                  String.fromCharCode(65 + optionIndex)
+                )}
+              </span>
+              <span className="min-w-0">{option}</span>
+            </button>
+          );
+        })}
+      </div>
+      {reveal ? (
+        <p className={cx("mt-2 text-[11px]", correct ? "text-lime" : "text-danger")}>
+          {correct
+            ? "Correct."
+            : selected === undefined
+              ? `Unanswered. Correct answer: ${question.options[question.correct_index]}`
+              : `Correct answer: ${question.options[question.correct_index]}`}
+        </p>
+      ) : null}
+      {reveal && question.explanation ? (
+        <div className="mt-2 rounded-lg border border-line/70 bg-elevated/40 px-3 py-2">
+          <p className="text-[10px] uppercase tracking-wider text-dim">
+            Explanation
+          </p>
+          <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
+            {question.explanation}
+          </p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
