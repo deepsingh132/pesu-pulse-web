@@ -594,3 +594,120 @@ export function MaterialViewerPage() {
         </div>
       ) : null}
 
+      {pages ? (
+        <div
+          className="h-1 overflow-hidden rounded-full bg-line"
+          role="progressbar"
+          aria-label="Reading progress"
+          aria-valuemin={0}
+          aria-valuemax={pages}
+          aria-valuenow={current}
+        >
+          <div className="h-full bg-lime transition-[width]" style={{ width: `${progress}%` }} />
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-[60vh] w-full" />
+        </div>
+      ) : notPdf ? (
+        <Card>
+          <EmptyState
+            title="This file is not a PDF"
+            body="Slides and notes in PowerPoint or Word format open in their own viewer. Download it for offline reading, or open the original."
+            action={
+              <a href={href} target="_blank" rel="noreferrer">
+                <Button>Open file</Button>
+              </a>
+            }
+          />
+        </Card>
+      ) : error ? (
+        <Card>
+          <EmptyState
+            title="Could not open this PDF"
+            body={error}
+            action={
+              <a href={href} target="_blank" rel="noreferrer">
+                <Button variant="secondary">Open the original</Button>
+              </a>
+            }
+          />
+        </Card>
+      ) : pdf ? (
+        <div
+          ref={scrollRef}
+          data-pdf-scroll
+          onScroll={onScroll}
+          className="h-[calc(100dvh-12rem)] overflow-auto rounded-2xl border border-line bg-elevated/40 p-2 sm:p-3"
+        >
+          <div className="mx-auto flex max-w-3xl flex-col gap-3">
+            {Array.from({ length: pages }, (_, index) => {
+              const number = index + 1;
+              return (
+                <PdfPage
+                  key={number}
+                  pdf={pdf}
+                  number={number}
+                  register={registerPage}
+                  annotations={annotations}
+                  tool={tool}
+                  color={annotationColor}
+                  hidden={annotationsHidden}
+                  eraserSize={eraserSize}
+                  onCreate={(input) =>
+                    void createAnnotation({ ...input, page: number })
+                  }
+                  onErase={(input) => void applyEraseGeometry(input)}
+                  onRequestNote={requestNote}
+                  onOpen={openAnnotation}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <AnnotationEditor
+        open={editorOpen}
+        onClose={() => {
+          setEditorOpen(false);
+          setDraftNote(null);
+        }}
+        annotation={editingAnnotation}
+        draftPage={draftNote?.page ?? null}
+        body={editorBody}
+        onBody={setEditorBody}
+        color={editorColor}
+        onColor={setEditorColor}
+        saving={savingAnnotation}
+        onSave={() => void saveEditor()}
+        onDelete={() => {
+          if (editingAnnotation) void deleteAnnotation(editingAnnotation);
+        }}
+      />
+      <AnnotationList
+        open={listOpen}
+        onClose={() => setListOpen(false)}
+        annotations={sortAnnotations(annotations)}
+        currentPage={current}
+        onAddNote={(page) => {
+          setListOpen(false);
+          window.setTimeout(() => requestNote(page, { x: 0.5, y: 0.5 }), 120);
+        }}
+        onJump={(annotation) => {
+          setListOpen(false);
+          goToPage(annotation.page);
+        }}
+        onEdit={(annotation) => {
+          setListOpen(false);
+          goToPage(annotation.page);
+          window.setTimeout(() => openAnnotation(annotation), 120);
+        }}
+        onDelete={(annotation) => void deleteAnnotation(annotation)}
+      />
+    </div>
+  );
+}
+
