@@ -103,3 +103,129 @@ export function MaterialViewerPage() {
     let cancelled = false;
     let pdfDocument: PDFDocumentProxy | null = null;
 
+    async function load() {
+      if (!href) {
+        setError("This link is missing or invalid.");
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      setNotPdf(false);
+      setPdf(null);
+      setPages(0);
+      try {
+        const response = await fetch(href, { credentials: "include" });
+        if (!response.ok) throw new Error(`Could not open the file (${response.status}).`);
+        const bytes = await response.arrayBuffer();
+        const header = new TextDecoder("latin1").decode(bytes.slice(0, 1024));
+        if (!header.includes("%PDF-")) {
+          if (!cancelled) {
+            setNotPdf(true);
+            setLoading(false);
+          }
+          return;
+        }
+        const [pdfjs, worker] = await Promise.all([
+          import("pdfjs-dist"),
+          import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+        ]);
+        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+        pdfDocument = await pdfjs.getDocument({ data: bytes }).promise;
+        if (cancelled) return;
+        setPdf(pdfDocument);
+        setPages(pdfDocument.numPages);
+        setCurrent(Math.min(initialPage, pdfDocument.numPages));
+        setLoading(false);
+      } catch (exc) {
+        if (!cancelled) {
+          setError(exc instanceof Error ? exc.message : "Could not open this PDF.");
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+      void pdfDocument?.destroy();
+    };
+  }, [href, initialPage]);
+
+  useEffect(() => {
+    if (!docId) return;
+    let cancelled = false;
+    setAnnotations([]);
+    setAnnotationsLoading(true);
+    void api
+      .get<{ annotations: PdfAnnotation[] }>(
+        `/materials/annotations?doc_id=${encodeURIComponent(docId)}&source=${encodeURIComponent(source)}`,
+      )
+      .then((result) => {
+        if (!cancelled) setAnnotations(result.annotations);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setAnnotations([]);
+          toast.push(
+            err instanceof ApiError
+              ? err.message
+              : "Could not load annotations for this file.",
+            "error",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAnnotationsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [docId, source, toast]);
+
+  useEffect(() => {
+    if (bookmarkId || !href) return;
+    let cancelled = false;
+    void api
+      .post<{ id: number }>("/materials/bookmarks", {
+        label: title,
+        href,
+        kind: "file",
+        doc_id: docId,
+        source,
+      })
+      .then((saved) => {
+        if (cancelled) return;
+        setBookmarkId(saved.id);
+        const next = new URLSearchParams(params);
+        next.set("bookmark", String(saved.id));
+        setParams(next, { replace: true });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // `params` is intentionally omitted: setParams above replaces it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookmarkId, href, title]);
+
+  const save = useCallback(
+    (page: number, total: number) => {
+      if (!bookmarkId || total < 1) return;
+      void fetch(`/api/materials/bookmarks/${bookmarkId}`, {
+        method: "PATCH",
+        credentials: "include",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page, pages: total }),
+      }).catch(() => undefined);
+    },
+    [bookmarkId],
+  );
+
+  useEffect(() => {
+    if (!pdf || !bookmarkId) return;
+    const timer = window.setTimeout(() => save(current, pages), 1200);
+    return () => window.clearTimeout(timer);
+  }, [current, pages, pdf, bookmarkId, save]);
+
