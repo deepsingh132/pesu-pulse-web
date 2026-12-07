@@ -532,3 +532,122 @@ export function StudyBuddyPage() {
           </Card>
         )}
 
+        <section aria-labelledby="mcq-one-heading" className="space-y-3">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 id="mcq-one-heading" className="text-sm font-semibold text-ink">
+                Section A · 1-mark MCQs
+              </h2>
+              <p className="text-[11px] text-dim">
+                {paper.pattern.mcq.one_mark.count} questions × 1 mark ={" "}
+                {paper.pattern.mcq.one_mark.total} marks
+              </p>
+            </div>
+            <Badge tone="lime">40%</Badge>
+          </div>
+          {oneMarkMcqs.map((question, index) => (
+            <McqCard
+              key={question.id}
+              question={question}
+              index={index + 1}
+              selected={mcqAnswers[question.id]}
+              reveal={
+                submitted ||
+                (mode === "practice" && mcqAnswers[question.id] !== undefined)
+              }
+              onSelect={(option) => {
+                if (submitted) return;
+                setMcqAnswers((previous) => ({
+                  ...previous,
+                  [question.id]: option,
+                }));
+              }}
+            />
+          ))}
+        </section>
+
+        <section aria-labelledby="mcq-two-heading" className="space-y-3">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 id="mcq-two-heading" className="text-sm font-semibold text-ink">
+                Section B · 2-mark MCQs
+              </h2>
+              <p className="text-[11px] text-dim">
+                {paper.pattern.mcq.two_mark.count} questions × 2 marks ={" "}
+                {paper.pattern.mcq.two_mark.total} marks
+              </p>
+            </div>
+            <Badge tone="lime">20%</Badge>
+          </div>
+          {twoMarkMcqs.map((question, index) => (
+            <McqCard
+              key={question.id}
+              question={question}
+              index={oneMarkMcqs.length + index + 1}
+              selected={mcqAnswers[question.id]}
+              reveal={
+                submitted ||
+                (mode === "practice" && mcqAnswers[question.id] !== undefined)
+              }
+              onSelect={(option) => {
+                if (submitted) return;
+                setMcqAnswers((previous) => ({
+                  ...previous,
+                  [question.id]: option,
+                }));
+              }}
+            />
+          ))}
+        </section>
+
+        <section aria-labelledby="theory-heading" className="space-y-3">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 id="theory-heading" className="text-sm font-semibold text-ink">
+                Section C · Long answers
+              </h2>
+              <p className="text-[11px] text-dim">
+                {paper.pattern.theory.count} questions × {paper.pattern.theory.marks}{" "}
+                marks = {paper.pattern.theory.total} marks
+              </p>
+            </div>
+            <Badge tone="sky">40%</Badge>
+          </div>
+          {paper.theory.map((question, index) => {
+            const reveal = submitted || Boolean(revealedTheory[question.id]);
+            return (
+              <TheoryCard
+                key={question.id}
+                question={question}
+                index={paper.mcq.length + index + 1}
+                value={theoryAnswers[question.id] ?? ""}
+                reveal={Boolean(reveal)}
+                allowReveal={mode === "practice" || submitted}
+                score={theoryScores[question.id]}
+                disabled={submitted}
+                onChange={(value) =>
+                  setTheoryAnswers((previous) => ({
+                    ...previous,
+                    [question.id]: value,
+                  }))
+                }
+                onReveal={() =>
+                  setRevealedTheory((previous) => ({
+                    ...previous,
+                    [question.id]: true,
+                  }))
+                }
+                onScore={(score) =>
+                  setTheoryScores((previous) => ({
+                    ...previous,
+                    [question.id]: score,
+                  }))
+                }
+              />
+            );
+          })}
+        </section>
+      </div>
+    );
+  }
+
