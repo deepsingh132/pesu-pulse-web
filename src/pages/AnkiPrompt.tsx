@@ -355,3 +355,15 @@ export function AnkiPromptPage() {
             <span className="font-mono">isa_papers.json</span> only when you
             want mock papers without a deck.
           </p>
+        </div>
+      </Card>
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Prefer a smaller deck that is accurate over a huge deck full of invented
+        facts. After importing, re-importing the same ZIP/JSON updates cards and
+        mock papers instead of duplicating them, without resetting your review
+        history.
+      </p>
+    </div>
+  );
+}
