@@ -102,3 +102,133 @@ export function EsaPapersPage() {
         </div>
       </header>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="tablist"
+          aria-label="Semester"
+          className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1"
+        >
+          {ESA_SEMESTERS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={semester === item.key}
+              onClick={() => {
+                setSemester(item.key);
+                setQuery("");
+                setYear("all");
+              }}
+              className={cx(
+                "shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-medium transition",
+                semester === item.key
+                  ? "bg-elevated text-ink"
+                  : "text-dim hover:text-ink",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <Badge tone="muted">
+          {paperCount} paper{paperCount === 1 ? "" : "s"}
+        </Badge>
+        <Badge tone="muted">
+          {subjectCount} subject{subjectCount === 1 ? "" : "s"}
+        </Badge>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-dim" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search papers or subject codes…"
+            aria-label="Search ESA papers"
+            className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink outline-none placeholder:text-dim focus:border-lime/50"
+          />
+        </label>
+        <div className="flex flex-wrap gap-1">
+          {["all", ...ESA_YEARS].map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={year === value}
+              onClick={() => setYear(value)}
+              className={cx(
+                "rounded-lg border px-2.5 py-1.5 text-[10px] font-medium transition",
+                year === value
+                  ? "border-lime/40 bg-lime/10 text-lime"
+                  : "border-line text-dim hover:text-ink",
+              )}
+            >
+              {value === "all" ? "All years" : value}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeSemester.subjects.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No papers for this semester yet"
+            body={`${ESA_SOURCE_NAME} has not added papers for ${activeSemester.label} yet. Check the original archive for updates.`}
+            action={
+              <a href={ESA_SOURCE_URL} target="_blank" rel="noreferrer noopener">
+                <Button variant="secondary">Open PES-ESA</Button>
+              </a>
+            }
+          />
+        </Card>
+      ) : shownSubjects.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No matching papers"
+            body="Try a different subject code, year or search word."
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuery("");
+                  setYear("all");
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {shownSubjects.map((subject) => {
+            const isCollapsed =
+              !filtering && collapsed.has(subject.id);
+            return (
+              <Card key={subject.id} className="overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleSubject(subject.id)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-elevated/40"
+                >
+                  <span
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border-2 bg-elevated text-[9px] font-bold text-ink"
+                    style={{ borderColor: subject.color }}
+                  >
+                    {subject.id}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-ink">
+                      {subject.name}
+                    </span>
+                    <span className="text-[10px] text-dim">
+                      {subject.papers.length} paper
+                      {subject.papers.length === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                  {isCollapsed ? (
+                    <ChevronRight className="size-4 text-dim" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="size-4 text-dim" aria-hidden="true" />
+                  )}
