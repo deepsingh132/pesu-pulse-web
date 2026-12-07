@@ -196,3 +196,92 @@ function McqCard({
   );
 }
 
+export function StudyBuddyPage() {
+  const { data, loading, error, refetch } = useApi<StudyBuddyOverview>(
+    "/study-buddy/overview",
+  );
+  const subjects = data?.subjects ?? [];
+  const pattern = data?.pattern;
+  const [subject, setSubject] = useState<StudyBuddySubject | null>(null);
+  const [isa, setIsa] = useState<1 | 2>(1);
+  const [selectedPaperId, setSelectedPaperId] = useState<number | null>(null);
+  const [mode, setMode] = useState<Mode>("mock");
+  const [includePortal, setIncludePortal] = useState(true);
+  const [paper, setPaper] = useState<StudyBuddyPaper | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [paperError, setPaperError] = useState<string | null>(null);
+  const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
+  const [theoryAnswers, setTheoryAnswers] = useState<Record<string, string>>({});
+  const [theoryScores, setTheoryScores] = useState<Record<string, number>>({});
+  const [revealedTheory, setRevealedTheory] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [startedAt, setStartedAt] = useState(0);
+  const [remaining, setRemaining] = useState(60 * 60);
+  const [attempts, setAttempts] = useState<Attempt[]>(loadAttempts);
+  const savedRef = useRef(false);
+
+  const subjectPapers = useMemo(
+    () => (subject?.papers ?? []).filter((item) => item.isa === isa),
+    [subject, isa],
+  );
+
+  useEffect(() => {
+    if (
+      selectedPaperId !== null &&
+      !subjectPapers.some((item) => item.id === selectedPaperId)
+    ) {
+      setSelectedPaperId(null);
+    }
+  }, [selectedPaperId, subjectPapers]);
+
+  const duration = (pattern?.duration_minutes ?? 60) * 60;
+
+  const mcqScore = useMemo(
+    () =>
+      (paper?.mcq ?? []).reduce(
+        (sum, question) =>
+          sum +
+          (mcqAnswers[question.id] === question.correct_index
+            ? question.marks
+            : 0),
+        0,
+      ),
+    [paper, mcqAnswers],
+  );
+  const theoryScore = useMemo(
+    () =>
+      (paper?.theory ?? []).reduce(
+        (sum, question) => sum + (theoryScores[question.id] ?? 0),
+        0,
+      ),
+    [paper, theoryScores],
+  );
+  const totalScore = mcqScore + theoryScore;
+  const totalMarks = paper?.pattern.total_marks ?? 40;
+  const answered = Object.keys(mcqAnswers).length + Object.values(theoryAnswers).filter(Boolean).length;
+
+  const submit = useCallback(() => {
+    if (!paper || submitted) return;
+    const suggested: Record<string, number> = {};
+    for (const question of paper.theory) {
+      suggested[question.id] = suggestedTheoryScore(
+        question,
+        theoryAnswers[question.id] ?? "",
+      );
+    }
+    setTheoryScores((previous) => ({ ...suggested, ...previous }));
+    setSubmitted(true);
+  }, [paper, submitted, theoryAnswers]);
+
+  useEffect(() => {
+    if (!paper || submitted || mode === "practice") return;
+    const tick = () => {
+      const left = duration - Math.floor((Date.now() - startedAt) / 1000);
+      setRemaining(left);
+      if (left <= 0) submit();
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [paper, submitted, mode, duration, startedAt, submit]);
+
