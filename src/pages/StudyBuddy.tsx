@@ -907,3 +907,80 @@ export function StudyBuddyPage() {
               </div>
             ) : null}
 
+            {subject ? (
+              <p className="text-[11px] leading-relaxed text-dim">
+                {selectedPaperId !== null
+                  ? "This AI mock paper is complete: 16 × 1-mark MCQs, 4 × 2-mark MCQs and 4 × 4-mark long answers, for 40 marks in 60 minutes. Portal MCQs are not mixed into imported papers."
+                  : subject.ready
+                    ? "Enough deck material is available. Portal MCQs can add more Section A/B questions if available."
+                    : `Your decks have ${subject.mcq_cards} MCQ and ${subject.theory_cards} theory cards. Add a deck or keep portal MCQs enabled if a paper is short.${
+                        subjectPapers.length
+                          ? " You can also pick an imported AI mock paper above."
+                          : ""
+                      }`}
+              </p>
+            ) : null}
+
+            {selectedPaperId === null ? (
+              <Toggle
+                checked={includePortal}
+                onChange={setIncludePortal}
+                label="Add portal MCQ sets"
+                description="Fetch the structured MCQ sets for the selected ISA units and mix them with your imported decks. Your decks still supply the long answers."
+              />
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link to="/study">
+                <Button variant="secondary">
+                  <Layers className="size-3.5" /> Import or manage decks
+                </Button>
+              </Link>
+              <Button onClick={() => void generate()} loading={generating} disabled={!subject}>
+                {selectedPaperId !== null ? "Start mock paper" : "Generate paper"}{" "}
+                <ArrowRight className="size-3.5" />
+              </Button>
+            </div>
+            <p className="text-[10px] leading-relaxed text-dim">
+              Import an Anki .apkg, CSV/TSV deck or a combined AI bundle ZIP
+              (cards.csv + media/ + isa_papers.json) in Study. A standalone
+              isa_papers.json also imports; mock papers are then selectable here.
+            </p>
+          </div>
+        )}
+      </Card>
+
+      {attempts.length ? (
+        <Card>
+          <CardHeader
+            title="Recent attempts"
+            subtitle="Saved on this device"
+            icon={<Layers className="size-4" />}
+          />
+          <div className="divide-y divide-line/60">
+            {attempts.map((attempt) => (
+              <div
+                key={`${attempt.at}-${attempt.isa}`}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-ink">
+                    {attempt.subject} · ISA {attempt.isa}
+                  </p>
+                  <p className="text-[10px] text-dim">
+                    {new Date(attempt.at).toLocaleDateString("en-IN")} ·{" "}
+                    {attempt.mode === "mock" ? "Mock" : "Practice"}
+                  </p>
+                </div>
+                <span className="font-mono font-semibold text-ink">
+                  {attempt.score}/{attempt.total}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
