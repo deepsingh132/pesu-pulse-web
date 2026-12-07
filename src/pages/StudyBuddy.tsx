@@ -781,3 +781,129 @@ export function StudyBuddyPage() {
               </div>
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
+                  ISA
+                </p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ISA">
+                  {([1, 2] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={isa === value}
+                      onClick={() => {
+                        setIsa(value);
+                        setSelectedPaperId(null);
+                      }}
+                      className={cx(
+                        "rounded-xl border px-3 py-2 text-left text-xs transition",
+                        isa === value
+                          ? "border-sky/50 bg-sky/10 text-ink"
+                          : "border-line/70 text-muted hover:bg-elevated",
+                      )}
+                    >
+                      <span className="font-semibold">ISA {value}</span>
+                      <span className="ml-1 text-dim">
+                        {value === 1 ? "Units 1–2" : "Units 3–4"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
+                  Mode
+                </p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Mode">
+                  {(
+                    [
+                      ["mock", "Mock ISA", "60-minute timer"],
+                      ["practice", "Practice", "Instant feedback"],
+                    ] as const
+                  ).map(([value, label, hint]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === value}
+                      onClick={() => setMode(value)}
+                      className={cx(
+                        "rounded-xl border px-3 py-2 text-left text-xs transition",
+                        mode === value
+                          ? "border-lime/50 bg-lime/10 text-ink"
+                          : "border-line/70 text-muted hover:bg-elevated",
+                      )}
+                    >
+                      <span className="font-semibold">{label}</span>
+                      <span className="ml-1 text-dim">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {subject && subjectPapers.length ? (
+              <div>
+                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
+                  Paper source
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPaperId(null)}
+                    aria-pressed={selectedPaperId === null}
+                    className={cx(
+                      "rounded-xl border px-3 py-2.5 text-left transition",
+                      selectedPaperId === null
+                        ? "border-lime/50 bg-lime/10"
+                        : "border-line/70 bg-surface hover:bg-elevated",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Layers className="size-3.5 text-lime" /> Build from my
+                      decks
+                    </span>
+                    <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                      {subject.mcq_cards} MCQs · {subject.theory_cards} theory
+                      cards
+                      {includePortal ? " · portal MCQs optional" : ""}
+                    </span>
+                  </button>
+                  {subjectPapers.map((item) => {
+                    const selected = selectedPaperId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedPaperId(item.id)}
+                        aria-pressed={selected}
+                        className={cx(
+                          "rounded-xl border px-3 py-2.5 text-left transition",
+                          selected
+                            ? "border-sky/50 bg-sky/10"
+                            : "border-line/70 bg-surface hover:bg-elevated",
+                        )}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                          <Sparkles className="size-3.5 shrink-0 text-sky" />
+                          <span className="min-w-0 truncate">{item.title}</span>
+                        </span>
+                        <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                          Set {item.set} · ISA {item.isa} · {item.question_count}{" "}
+                          questions · {item.total_marks} marks ·{" "}
+                          {item.duration_minutes} min
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-[10px] leading-relaxed text-dim">
+                  Imported AI mock papers sit beside the deck-generated paper.
+                  They include explanations for MCQs and model answers for long
+                  questions.
+                </p>
+              </div>
+            ) : null}
+
