@@ -1,0 +1,125 @@
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  Sparkles,
+  Upload,
+} from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  Input,
+} from "../components/ui";
+import { PortalAvailabilityNote } from "../components/PortalAvailabilityNote";
+import { buildAnkiPrompt } from "../lib/ankiPrompt";
+
+const STEPS = [
+  {
+    title: "Download the resource bundle",
+    body: "In Study → Download resources, download the subject/ISA ZIP. Inside the subject folder you get SYLLABUS.md (the unit-wise PESU Academy syllabus) plus the slides, notes, question banks, Q&A and MCQ sets.",
+  },
+  {
+    title: "Copy the prompt",
+    body: "Fill in the subject, units and number of mock papers below, copy the prompt, then send it with the bundle attached. The prompt tells the AI to read SYLLABUS.md first and stay inside those units.",
+  },
+  {
+    title: "Save one combined ZIP",
+    body: "Best: a single ZIP containing cards.csv, a media/ folder and isa_papers.json with your mock ISA papers. Standalone isa_papers.json or a text-only CSV also imports if your AI cannot create a ZIP.",
+  },
+  {
+    title: "Import into Pulse",
+    body: "Go to Study → Import deck and choose the ZIP or JSON. Cards go to Study; mock papers appear in Study Buddy alongside deck-generated papers. Re-importing updates papers instead of duplicating them.",
+  },
+];
+
+export function AnkiPromptPage() {
+  const [subject, setSubject] = useState("");
+  const [code, setCode] = useState("");
+  const [isa, setIsa] = useState<1 | 2>(1);
+  const [units, setUnits] = useState("Unit 1 and Unit 2");
+  const [papers, setPapers] = useState<1 | 2 | 3>(3);
+  const [copied, setCopied] = useState(false);
+
+  const prompt = buildAnkiPrompt({ subject, code, isa, units, papers });
+
+  function chooseIsa(value: 1 | 2) {
+    setIsa(value);
+    if (
+      units === "Unit 1 and Unit 2" ||
+      units === "Unit 3 and Unit 4"
+    ) {
+      setUnits(value === 1 ? "Unit 1 and Unit 2" : "Unit 3 and Unit 4");
+    }
+  }
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      const area = document.querySelector<HTMLTextAreaElement>("#anki-prompt");
+      area?.select();
+      document.execCommand("copy");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    }
+  }
+
+  function downloadPrompt() {
+    const blob = new Blob([prompt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `anki-isa-prompt-${isa === 1 ? "isa1" : "isa2"}-${papers}papers.txt`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <Link
+          to="/study"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Study
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Sparkles className="size-3.5" /> AI deck + mock ISA builder
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          Create an Anki deck + mock ISA papers with ChatGPT
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Download the subject/ISA bundle from Study → Download resources. It
+          includes SYLLABUS.md, generated from the unit-wise syllabus on PESU
+          Academy, plus your slides and notes. This page gives you a ready-to-
+          paste prompt that turns that bundle into a deck and complete mock ISA
+          papers Pulse can import — with strong, plausible distractors.
+        </p>
+        <PortalAvailabilityNote className="mt-3" />
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((step, index) => (
+          <Card key={step.title} className="p-4">
+            <span className="inline-flex size-7 items-center justify-center rounded-lg border border-sky/30 bg-sky/10 font-mono text-[11px] text-sky">
+              {index + 1}
+            </span>
+            <p className="mt-2 text-xs font-semibold text-ink">{step.title}</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {step.body}
+            </p>
+          </Card>
+        ))}
+      </div>
+
