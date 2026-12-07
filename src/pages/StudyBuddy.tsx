@@ -651,3 +651,133 @@ export function StudyBuddyPage() {
     );
   }
 
+  return (
+    <div className="space-y-5">
+      <header>
+        <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <GraduationCap className="size-3.5" /> Study Buddy
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          ISA-style mock tests
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          A 40-mark ISA built from the Anki/CSV decks you imported into Study,
+          optionally mixed with the portal's structured MCQ sets, or an
+          AI-authored mock paper imported from an isa_papers.json bundle.
+          Sixteen 1-mark MCQs, four 2-mark MCQs and four 4-mark long answers,
+          with a timer, automatic MCQ grading and model answers for the long
+          answers.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-wider text-dim">Total</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-ink">
+            {pattern?.total_marks ?? 40}{" "}
+            <span className="text-xs text-dim">marks</span>
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            {pattern?.duration_minutes ?? 60} minutes, ISA pattern
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-wider text-dim">MCQs</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-lime">
+            {pattern?.mcq.total ?? 24}
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            {pattern?.mcq.one_mark.count ?? 16} × 1 mark +{" "}
+            {pattern?.mcq.two_mark.count ?? 4} × 2 marks · 60%
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-wider text-dim">
+            Long answers
+          </p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-sky">
+            {pattern?.theory.total ?? 16}
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            {pattern?.theory.count ?? 4} × {pattern?.theory.marks ?? 4} marks · 40%
+          </p>
+        </Card>
+      </div>
+
+      {paperError ? (
+        <div className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+          {paperError}
+        </div>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Build a paper"
+          subtitle="Pick a subject and ISA, then build from your decks or choose an imported AI mock paper."
+          icon={<BookOpenCheck className="size-4" />}
+        />
+        {subjects.length === 0 ? (
+          <EmptyState
+            title="No cards or mock papers yet"
+            body="Import Anki/CSV decks or an AI ISA bundle in Study first — deck cards and AI-authored mock papers both feed Study Buddy."
+            action={
+              <Link to="/study">
+                <Button>Open Study</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="space-y-4 p-4">
+            <div>
+              <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
+                Subject
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {subjects.map((item) => {
+                  const active =
+                    subject?.subject_id === item.subject_id &&
+                    subject?.subject_code === item.subject_code;
+                  return (
+                    <button
+                      key={`${item.subject_id}-${item.subject_code}`}
+                      type="button"
+                      onClick={() => {
+                        setSubject(item);
+                        setSelectedPaperId(null);
+                      }}
+                      className={cx(
+                        "rounded-xl border px-3 py-2.5 text-left transition",
+                        active
+                          ? "border-lime/50 bg-lime/10"
+                          : "border-line/70 bg-surface hover:bg-elevated",
+                      )}
+                      aria-pressed={active}
+                    >
+                      <p className="truncate text-sm font-medium text-ink">
+                        {item.subject_title || item.subject_code || "Untitled subject"}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-dim">
+                        {item.decks
+                          ? `${item.subject_code || "Manual"} · ${
+                              item.mcq_cards
+                            } MCQs · ${item.theory_cards} theory cards${
+                              item.paper_count
+                                ? ` · ${item.paper_count} AI paper${
+                                    item.paper_count === 1 ? "" : "s"
+                                  }`
+                                : ""
+                            }`
+                          : item.paper_count
+                            ? `${
+                                item.subject_code || "Manual"
+                              } · ${item.paper_count} AI mock paper${
+                                item.paper_count === 1 ? "" : "s"
+                              }`
+                            : `${item.subject_code || "Manual"} · 0 cards`}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
