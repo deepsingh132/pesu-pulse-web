@@ -232,3 +232,63 @@ export function EsaPapersPage() {
                   ) : (
                     <ChevronDown className="size-4 text-dim" aria-hidden="true" />
                   )}
+                </button>
+                {isCollapsed ? null : subject.papers.length === 0 ? (
+                  <p className="border-t border-line/60 px-4 py-3 text-[11px] text-dim">
+                    No papers have been added for this subject yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-line/60 border-t border-line/60">
+                    {subject.papers.map((paper) => (
+                      <a
+                        key={`${paper.url}-${paper.title}`}
+                        href={paper.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="group flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50"
+                      >
+                        <FileText
+                          className="size-4 shrink-0 text-rose-400"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-medium text-ink">
+                            {paper.title}
+                          </span>
+                          <span className="block truncate text-[11px] text-dim">
+                            {paper.code}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[10px] text-dim">
+                          {paper.year}
+                        </span>
+                        <ExternalLink
+                          className="size-3.5 shrink-0 text-dim transition group-hover:text-sky"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="text-[10px] leading-relaxed text-dim">
+        Linked archive and PDFs:{" "}
+        <a
+          href={ESA_SOURCE_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="text-sky hover:underline"
+        >
+          {ESA_SOURCE_NAME} ({new URL(ESA_SOURCE_URL).host})
+        </a>
+        , by developer {ESA_AUTHOR}. This page only lists links to the original
+        archive; it does not re-host the PDFs.
+      </p>
+    </div>
+  );
+}
