@@ -123,3 +123,105 @@ export function AnkiPromptPage() {
         ))}
       </div>
 
+      <Card>
+        <CardHeader
+          title="Customise the prompt"
+          subtitle="These values are inserted into the prompt below."
+          icon={<FileSpreadsheet className="size-4" />}
+        />
+        <div className="grid gap-3 p-4 sm:grid-cols-2">
+          <Field label="Subject name">
+            <Input
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+              placeholder="Data Structures"
+              maxLength={120}
+            />
+          </Field>
+          <Field label="Subject code">
+            <Input
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              placeholder="UQ26CA652A"
+              maxLength={32}
+            />
+          </Field>
+          <Field label="Units in this ISA">
+            <Input
+              value={units}
+              onChange={(event) => setUnits(event.target.value)}
+              placeholder="Unit 1 and Unit 2"
+              maxLength={160}
+            />
+          </Field>
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-muted">ISA</p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ISA">
+              {([1, 2] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={isa === value}
+                  onClick={() => chooseIsa(value)}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    isa === value
+                      ? "border-sky/50 bg-sky/10 text-ink"
+                      : "border-line/70 text-muted hover:bg-elevated"
+                  }`}
+                >
+                  <span className="font-semibold">ISA {value}</span>
+                  <span className="ml-1 text-dim">
+                    {value === 1 ? "Units 1–2" : "Units 3–4"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <p className="mb-1.5 text-[11px] font-medium text-muted">
+              Mock ISA papers included in the bundle
+            </p>
+            <div
+              className="grid gap-2 sm:grid-cols-3"
+              role="radiogroup"
+              aria-label="Number of mock ISA papers"
+            >
+              {([1, 2, 3] as const).map((value) => {
+                const setLabel =
+                  value === 1 ? "Set A" : value === 2 ? "Sets A–B" : "Sets A–C";
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={papers === value}
+                    onClick={() => setPapers(value)}
+                    className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                      papers === value
+                        ? "border-lime/50 bg-lime/10 text-ink"
+                        : "border-line/70 text-muted hover:bg-elevated"
+                    }`}
+                  >
+                    <span className="font-semibold">
+                      {value} paper{value === 1 ? "" : "s"}
+                    </span>
+                    <span className="ml-1 text-dim">{setLabel}</span>
+                    {value === 3 ? (
+                      <span className="ml-1 text-[10px] font-medium text-lime">
+                        · Recommended
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-dim">
+              {papers === 3
+                ? "Recommended: three full sets (A/B/C) give better practice without bloating the ZIP."
+                : "You can request up to three full sets in one combined ZIP."}
+            </p>
+          </div>
+        </div>
+      </Card>
+
