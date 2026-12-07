@@ -225,3 +225,133 @@ export function AnkiPromptPage() {
         </div>
       </Card>
 
+      <Card>
+        <CardHeader
+          title="Prompt"
+          subtitle="Copy this into a new chat with the subject/ISA resource bundle attached."
+          icon={<Sparkles className="size-4" />}
+          action={
+            <Badge tone="sky">
+              {papers} mock ISA paper{papers === 1 ? "" : "s"}
+            </Badge>
+          }
+        />
+        <div className="space-y-3 p-4">
+          <textarea
+            id="anki-prompt"
+            readOnly
+            value={prompt}
+            rows={40}
+            className="w-full resize-y rounded-xl border border-line bg-elevated/60 p-3 font-mono text-[11px] leading-relaxed text-ink outline-none focus:border-sky/60"
+            aria-label="AI deck and mock ISA paper generation prompt"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => void copyPrompt()}>
+              {copied ? (
+                <>
+                  <Check className="size-3.5" /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3.5" /> Copy prompt
+                </>
+              )}
+            </Button>
+            <Button variant="secondary" onClick={downloadPrompt}>
+              <Download className="size-3.5" /> Download .txt
+            </Button>
+            <Link to="/study">
+              <Button variant="secondary">
+                <Upload className="size-3.5" /> Import the ZIP or JSON
+              </Button>
+            </Link>
+          </div>
+          <p className="text-[10px] leading-relaxed text-dim">
+            Paste the prompt into ChatGPT, Claude or Gemini with the subject/ISA
+            bundle attached. The prompt tells the AI to read SYLLABUS.md first,
+            stay inside the bundle units, ground correct answers and model
+            answers in your material, and write plausible but deliberately
+            wrong distractors for MCQs. Pulse does not send your files to an AI
+            provider from this page — you stay in control of the chat and the
+            cost.
+          </p>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Combined bundle format (recommended)"
+          subtitle="One ZIP with cards.csv, media/ and isa_papers.json. A standalone isa_papers.json also imports."
+          icon={<FileSpreadsheet className="size-4" />}
+        />
+        <div className="space-y-3 p-4">
+          <pre className="overflow-x-auto rounded-xl border border-line bg-elevated/60 p-3 font-mono text-[10px] leading-relaxed text-muted">
+{`UQ26CA652A-ISA1-bundle.zip
+├── cards.csv
+├── media/
+│   └── unit1-growth-rates.svg
+└── isa_papers.json`}
+          </pre>
+          <pre className="overflow-x-auto rounded-xl border border-line bg-elevated/60 p-3 font-mono text-[10px] leading-relaxed text-muted">
+{`Front,Back,Tags,Media
+"What does this diagram show? [media]","It shows the growth-rate classes.<br><br>Source: Class 4, slide 12","subject::ds isa::1 unit::1 type::1mark media::image topic::growth-rates source::class-4-p12","media/unit1-growth-rates.svg"`}
+          </pre>
+          <pre className="overflow-x-auto rounded-xl border border-line bg-elevated/60 p-3 font-mono text-[10px] leading-relaxed text-muted">
+{`{
+  "version": 1,
+  "subject_code": "UQ26CA652A",
+  "subject_title": "Data Structures",
+  "isa": 1,
+  "unit_titles": ["Unit 1 title", "Unit 2 title"],
+  "papers": [
+    {
+      "set": "A",
+      "title": "ISA 1 Mock Paper — Set A",
+      "isa": 1,
+      "duration_minutes": 60,
+      "total_marks": 40,
+      "questions": [
+        {
+          "id": "A-Q1", "type": "mcq", "marks": 1,
+          "question": "...", "options": ["...", "...", "...", "..."],
+          "answer_index": 2, "explanation": "...",
+          "unit": 1, "topic": "...", "source": "Class 4, slide 12"
+        },
+        {
+          "id": "A-Q21", "type": "long", "marks": 4,
+          "question": "...", "model_answer": "...",
+          "keywords": ["...", "...", "..."],
+          "unit": 2, "topic": "...", "source": "Class 6, slide 9"
+        }
+      ]
+    }
+  ]
+}`}
+          </pre>
+          <p className="text-[10px] leading-relaxed text-dim">
+            Each mock paper has exactly 16 × 1-mark MCQs, 4 × 2-mark MCQs and
+            4 × 4-mark long answers (24 questions, 40 marks, 60 minutes). Every
+            MCQ has four distinct options and a 0-based{" "}
+            <span className="font-mono">answer_index</span>. Correct answers
+            and model answers stay grounded in your material; the AI may invent
+            plausible near-miss distractors and must explain why the right
+            option is right and the tempting distractor is wrong. The prompt
+            asks for Sets A/B/C by default (`papers` array), and each set uses a
+            unique <span className="font-mono">set</span> letter.
+          </p>
+          <p className="text-[10px] leading-relaxed text-dim">
+            Quote CSV fields that contain commas, quotes or newlines. Use{" "}
+            <span className="font-mono">&lt;br&gt;</span> for line breaks and{" "}
+            <span className="font-mono">[media]</span> where the image/audio
+            belongs. The Media cell can be blank. Tags are space-separated;
+            keep subject, ISA, unit, type, topic, source and the optional{" "}
+            <span className="font-mono">media::image</span> /{" "}
+            <span className="font-mono">media::audio</span> tags.
+          </p>
+          <p className="text-[10px] leading-relaxed text-dim">
+            Why one combined ZIP? The deck and mock papers share the same
+            subject, ISA and unit scope, and you only upload once. Separate
+            ZIPs are not recommended; import a standalone{" "}
+            <span className="font-mono">isa_papers.json</span> only when you
+            want mock papers without a deck.
+          </p>
