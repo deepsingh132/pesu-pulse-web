@@ -285,3 +285,126 @@ export function StudyBuddyPage() {
     return () => window.clearInterval(timer);
   }, [paper, submitted, mode, duration, startedAt, submit]);
 
+  useEffect(() => {
+    if (!submitted || !paper || savedRef.current) return;
+    savedRef.current = true;
+    const attempt: Attempt = {
+      at: new Date().toISOString(),
+      subject: paper.subject.subject_code || paper.subject.subject_title,
+      isa: paper.isa,
+      score: totalScore,
+      total: totalMarks,
+      mcq: mcqScore,
+      theory: theoryScore,
+      mode,
+    };
+    setAttempts((previous) => {
+      const next = [attempt, ...previous].slice(0, 6);
+      try {
+        localStorage.setItem(ATTEMPT_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode */
+      }
+      return next;
+    });
+    if (mode === "mock") {
+      const clientId =
+        globalThis.crypto?.randomUUID?.() ??
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      void api
+        .post("/study-buddy/attempts", {
+          client_id: clientId,
+          subject_id: paper.subject.subject_id,
+          subject_code: paper.subject.subject_code,
+          subject_title: paper.subject.subject_title,
+          isa: paper.isa,
+          mode,
+          score: totalScore,
+          total_marks: totalMarks,
+          mcq_score: mcqScore,
+          theory_score: theoryScore,
+          question_count: paper.mcq.length + paper.theory.length,
+          duration_seconds: startedAt
+            ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+            : 0,
+        })
+        .catch(() => undefined);
+    }
+  }, [
+    submitted,
+    paper,
+    totalScore,
+    totalMarks,
+    mcqScore,
+    theoryScore,
+    mode,
+    startedAt,
+  ]);
+
+  async function generate() {
+    if (!subject) return;
+    setGenerating(true);
+    setPaperError(null);
+    try {
+      const endpoint = selectedPaperId
+        ? `/study-buddy/paper?paper_id=${selectedPaperId}`
+        : `/study-buddy/paper?subject_id=${subject.subject_id}&subject_code=${encodeURIComponent(subject.subject_code)}&isa=${isa}&include_portal_mcqs=${includePortal}`;
+      const result = await api.get<StudyBuddyPaper>(endpoint);
+      if (!result.ready) {
+        const shortage = result.shortage;
+        setPaperError(
+          shortage?.reason ??
+            "Not enough cards for a full paper. Generate more decks from materials.",
+        );
+        setPaper(null);
+        return;
+      }
+      setPaper(result);
+      setMcqAnswers({});
+      setTheoryAnswers({});
+      setTheoryScores({});
+      setRevealedTheory({});
+      setSubmitted(false);
+      setStartedAt(Date.now());
+      setRemaining((result.pattern.duration_minutes ?? 60) * 60);
+      savedRef.current = false;
+    } catch (err) {
+      setPaperError(
+        err instanceof ApiError ? err.message : "Could not build the ISA paper.",
+      );
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function reset() {
+    setPaper(null);
+    setPaperError(null);
+    setMcqAnswers({});
+    setTheoryAnswers({});
+    setTheoryScores({});
+    setRevealedTheory({});
+    setSubmitted(false);
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-52" />
+        <Skeleton className="h-56 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Card>
+        <ErrorState
+          title="Could not load Study Buddy"
+          body={error}
+          onRetry={() => void refetch()}
+        />
+      </Card>
+    );
+  }
+
