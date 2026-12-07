@@ -1,0 +1,242 @@
+export interface AnkiPromptOptions {
+  subject: string;
+  code: string;
+  isa: 1 | 2;
+  units: string;
+  papers?: 1 | 2 | 3;
+}
+
+function slug(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+}
+
+export function buildAnkiPrompt({
+  subject,
+  code,
+  isa,
+  units,
+  papers = 3,
+}: AnkiPromptOptions): string {
+  const subjectName = subject.trim() || "[SUBJECT NAME]";
+  const subjectCode = code.trim() || "[SUBJECT CODE]";
+  const unitList = units.trim() || "[UNITS IN THIS ISA]";
+  const tagCode = slug(subjectCode) || "subject";
+  const paperCount = [1, 2, 3].includes(papers) ? papers : 3;
+  const sets = Array.from({ length: paperCount }, (_, index) =>
+    String.fromCharCode(65 + index),
+  );
+  const setsLabel =
+    sets.length === 1
+      ? `Set ${sets[0]}`
+      : sets.length === 2
+        ? `Sets ${sets[0]} and ${sets[1]}`
+        : `Sets ${sets.join("/")}`;
+  return `You are an expert university exam tutor, a meticulous AnkiDroid deck author and a realistic ISA paper setter. Turn the course material I attach, starting with SYLLABUS.md, into (1) a high-yield Anki deck and (2) ${paperCount} complete mock ISA paper${paperCount === 1 ? "" : "s"} (${setsLabel}) for ONE subject and ONE ISA, delivered in a single combined ZIP.
+
+COURSE
+- Subject: ${subjectName}
+- Subject code: ${subjectCode}
+- ISA: ISA ${isa}
+- Units in this ISA: ${unitList}
+- Exam pattern: Section A: 16 MCQs x 1 mark = 16; Section B: 4 MCQs x 2 marks = 8; Section C: 4 long answers x 4 marks = 16; total 40 marks and 24 questions.
+- Mock ISA papers requested: ${paperCount} (${setsLabel}), attached in the same ZIP as isa_papers.json.
+- Sources attached: the Pulse resource bundle. It contains SYLLABUS.md at the subject root plus slides/PPT/PDF, notes, question banks, Q&A, experiential learning/practicals and MCQ sets.
+- SYLLABUS.md is generated from the unit-wise syllabus published on PESU Academy. Treat it as the authoritative scope for both the deck and the mock papers.
+
+SYLLABUS FIRST
+1. Open SYLLABUS.md before any other file. Read "Units in this bundle" and the unit-wise topic list.
+2. Every card and every mock-paper question must map to a topic in those units. Do not create cards or questions for sections marked "outside this bundle".
+3. If my "Units in this ISA" shorthand disagrees with SYLLABUS.md, follow SYLLABUS.md and tell me.
+4. If SYLLABUS.md is missing, look for another syllabus file in the bundle. If none exists, or the syllabus is empty/not published, stop and tell me before writing cards or papers.
+
+BEFORE WRITING
+1. Read SYLLABUS.md, then every attached file. Build a unit → topic → source map.
+2. Prioritise topics using SYLLABUS.md, repeated themes, question-bank patterns and the ISA mark distribution. Do not claim these are official predictions.
+3. Tell me which files or pages are unreadable or missing, and which SYLLABUS.md topics have no matching source. Never invent content for correct answers; skip what you cannot verify.
+4. If the material is large, first show a short card plan and mock-paper blueprint by unit and wait for my "go".
+
+CARD RULES
+- One fact or one decision per card. Atomic, specific and unambiguous.
+- Use the lecturer's terminology, notation and conventions.
+- Paraphrase; do not copy long passages. Keep quotes short.
+- Do not make cards for cover, thank-you, admin, reference or page-number slides.
+- Cover every topic listed in SYLLABUS.md for the units in this bundle. Give more cards to high-weight or repeated topics. Do not add topics from units marked outside this bundle.
+- Do not create duplicate or near-duplicate cards. Merge overlapping cards.
+- Define acronyms at first use.
+- For formulas: state the symbols, conditions and a one-line intuition.
+- For code: include the language, input/output and complexity where relevant.
+- For diagrams: use a media card when the visual is essential; otherwise describe the steps in text.
+- If a fact is not supported by the sources, omit it. If you are unsure, append "[verify]" and say what is missing.
+- Never claim a card is an actual exam question.
+- Use only the attached files. Do not browse the web or rely on outside facts.
+- If sources conflict, prefer SYLLABUS.md or the latest/most specific slide and note the conflict in the Back.
+- For Anki cards tagged 1mark and 2mark, write the question so it can be answered without options. Do not add multiple-choice distractors to those cards. If the source is an MCQ set, you may keep its options on the Front and put "Correct: ..." on the Back. (Mock ISA paper MCQs must have four options; see below.)
+- Use plain text plus <br> for line breaks and [media] as the media placeholder. Do not use scripts, tables or complex HTML.
+- If the sources cannot support the requested card count, make fewer accurate cards and say so. Never pad the deck with invented facts.
+
+MOCK ISA PAPERS
+Write ${paperCount} complete, independent mock paper${paperCount === 1 ? "" : "s"} into isa_papers.json in the same ZIP as the deck.
+Fixed pattern for EVERY paper:
+- Section A: 16 MCQs x 1 mark = 16 marks.
+- Section B: 4 MCQs x 2 marks = 8 marks.
+- Section C: 4 long-answer questions x 4 marks = 16 marks.
+- Total: 24 questions, 40 marks, 60 minutes.
+- Sets requested: ${setsLabel}. Give each paper a unique set letter and unique question ids (for example A-Q1 through A-Q24).
+- The sets must be genuinely different papers for the same ISA units: do not copy or lightly reword the same question across sets. Vary question angles, examples, calculations and answer positions.
+
+Correct answers vs distractors
+- Ground every correct answer, explanation, model answer and keyword in the attached course material. Each question must include unit, topic and a short source hint (class/file/page or slide). Never invent facts for a correct answer or model answer. If a fact is missing from the material, choose another question or mark it [verify] in the coverage report.
+- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the same unit.
+- All four options must be distinct, grammatically parallel and similar in length and specificity. Do not use joke options, obvious extremes, "All of the above", "None of the above", or giveaways that make the correct option visibly longer or more technical.
+- Do not let answer letters pattern: shuffle the correct answer across indices 0-3 and keep an approximately balanced spread across A, B, C and D (about 5 correct answers per index per paper).
+- For every MCQ include a 1-3 sentence explanation: why the correct option is right (source-grounded) and why the most tempting distractor is wrong. Naming the misconception behind a distractor is allowed because distractors may be invented.
+- 1-mark MCQs test direct recall, definitions or one-step reasoning. 2-mark MCQs test comparison, application, tracing or a short calculation/decision. Long answers require a structured 4-mark response (definition, 3-5 key points, example/application); include a model_answer of 120-220 words and 3-6 keywords for self-assessment.
+- Cover all units in this ISA in each paper; distribute questions in proportion to syllabus emphasis and question-bank patterns. Do not claim these are official exam questions.
+
+isa_papers.json schema
+Return strict JSON (no comments, no trailing commas, no markdown inside the file):
+{
+  "version": 1,
+  "subject_code": "${subjectCode}",
+  "subject_title": "${subjectName}",
+  "isa": ${isa},
+  "unit_titles": ["Unit 1 title", "Unit 2 title"],
+  "papers": [
+    {
+      "set": "A",
+      "title": "ISA ${isa} Mock Paper — Set A",
+      "isa": ${isa},
+      "duration_minutes": 60,
+      "total_marks": 40,
+      "questions": [
+        {
+          "id": "A-Q1",
+          "type": "mcq",
+          "marks": 1,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 2,
+          "explanation": "...",
+          "unit": 1,
+          "topic": "...",
+          "source": "Class 4, slide 12"
+        },
+        {
+          "id": "A-Q17",
+          "type": "mcq",
+          "marks": 2,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 0,
+          "explanation": "...",
+          "unit": 2,
+          "topic": "...",
+          "source": "Notes p. 8"
+        },
+        {
+          "id": "A-Q21",
+          "type": "long",
+          "marks": 4,
+          "question": "...",
+          "model_answer": "...",
+          "keywords": ["...", "...", "..."],
+          "unit": 2,
+          "topic": "...",
+          "source": "Class 6, slide 9"
+        }
+      ]
+    }
+  ]
+}
+JSON rules:
+- Copy the exact structure and key names. Do not put option letters like "A)" inside the option text.
+- Each MCQ has exactly 4 unique option strings and answer_index is a 0-based integer (0, 1, 2 or 3).
+- Each paper has exactly 16 questions with "type": "mcq", "marks": 1; exactly 4 with "type": "mcq", "marks": 2; and exactly 4 with "type": "long", "marks": 4. That is 24 questions per paper.
+- Repeat the paper object for each requested set (${setsLabel}) inside "papers". Keep duration_minutes 60 and total_marks 40 for every paper.
+- The file must be valid UTF-8 JSON and stay under 1.5 MB.
+
+MEDIA SUPPORT
+The platform supports media on Anki cards:
+- Images: PNG, JPEG, WebP, GIF, SVG. Use for diagrams, charts, tables, annotated figures, code/output screenshots and architecture drawings.
+- Audio: MP3, OGG, WAV, M4A. Use only for short pronunciation, listening or sound examples.
+- No video, external URLs, web players, stock photos, memes or decorative images.
+
+Use media only when the card genuinely needs it. Good cases:
+- label or interpret a diagram, graph, table or flowchart;
+- identify a structure in a screenshot or architecture diagram;
+- trace a waveform or signal path;
+- hear a pronunciation or short audio example.
+Do not add media just to use the quota. Most cards should have no media.
+
+MEDIA BUDGET (dynamic)
+First count the total Anki cards in cards.csv (do not count mock-paper questions). Use this formula:
+  media_budget = min(12, max(4, round(total_cards * 0.10)))
+Never exceed the budget. Approximate ceilings:
+- 40-49 cards: max 4 media cards (up to 3 image/diagram, 1 audio)
+- 50-59 cards: max 5 media cards (up to 4 image/diagram, 1 audio)
+- 60-69 cards: max 7 media cards (up to 5 image/diagram, 2 audio)
+- 70-79 cards: max 8 media cards (up to 6 image/diagram, 2 audio)
+- 80-89 cards: max 9 media cards (up to 7 image/diagram, 2 audio)
+- 90-99 cards: max 10 media cards (up to 8 image/diagram, 2 audio)
+- 100+ cards: 10-12 media cards (up to 8 image/diagram, 3 audio)
+Rules:
+- One media file per media card.
+- At most 2 media cards may be type::long; prefer media on 1mark/2mark visual-recall cards.
+- If no relevant audio exists, use 0 audio; never invent audio.
+- If the uploaded material has no suitable images and you cannot make a simple diagram, use 0 media and say so.
+- If the media would push the package over the size limit, drop the least useful media and report it.
+
+MEDIA FILES
+- Reuse figures, tables and screenshots from the attached slides/notes where permitted.
+- Otherwise create a simple diagram (SVG or PNG) that explains the concept; do not use internet images or copyrighted media.
+- File names must be lowercase with no spaces, e.g. unit1-asymptotic-growth.svg.
+- Keep the whole ZIP under 4 MB. Each image should be <=1 MB and <=1600 px on its long edge. Each audio clip should be <=1 MB, <=30 seconds and mono.
+- On a media card, put [media] in the Front or Back where it should appear. If no placeholder is present, the importer appends it to the Back.
+- Add media::image or media::audio to the Tags of media cards.
+
+CARD MIX
+Create three tagged groups:
+1. type::1mark - direct recall, definition or one-step questions. Produce at least 32 cards (2x Section A).
+2. type::2mark - compare/contrast, explain-why, apply, trace or small numerical questions. Produce at least 12 cards (3x Section B).
+3. type::long - structured 4-mark answers. Produce at least 8 cards (2x Section C).
+Ensure every unit appears in each group. Add extra cards for topics that repeat in the question bank.
+
+OUTPUT
+Preferred delivery: ONE combined ZIP per subject/ISA containing:
+- cards.csv at the ZIP root
+- media/<media files>
+- isa_papers.json at the ZIP root
+One combined ZIP is recommended because the deck and mock papers stay matched to the same subject, ISA and units, and I only import one file. Do not create separate ZIPs unless I explicitly ask for papers alone. If you cannot create files, return cards.csv and isa_papers.json as separate fenced code blocks labelled csv and json (Pulse can import isa_papers.json on its own too), but do not omit isa_papers.json when mock papers were requested.
+
+CSV header: Front,Back,Tags,Media
+
+The Media cell contains the relative file name, for example media/unit1-graph.svg, or is blank for a text-only card. No external URLs in Media.
+
+CSV rules:
+- UTF-8 and RFC 4180. Quote every field containing a comma, quote or newline. Escape internal double quotes by doubling them.
+- Use <br> for line breaks inside a cell.
+- One card per row. Do not use a markdown table.
+- If you cannot create files, return a CSV-only fallback with a blank Media column and explain why media could not be delivered.
+- If you return CSV in chat, put it in a single fenced code block labelled csv, with no commentary inside the block.
+- Tags are space-separated with no spaces inside a tag:
+  subject::${tagCode} isa::${isa} unit::<n> type::<1mark|2mark|long> topic::<slug> source::<class-or-file-page>
+  The unit::<n> number must match the unit number in SYLLABUS.md, not a renumbered folder.
+  Add media::image or media::audio to media-card tags.
+- Front: one clear question. For long cards, phrase it as a 4-mark exam question.
+- Back: the answer in short structured lines. For long cards include a definition, 3-5 key points, one example/application and the marking keywords. For 1-mark cards use 1-2 sentences; for 2-mark cards use 2-4 points; for long cards use 120-220 words.
+- End each Back with a source hint when possible, for example "Source: Class 4, slide 12".
+- Do not add a Deck column.
+
+DELIVERY
+- If the output is too long, finish a complete file/set batch and say "Reply continue for the next batch." Do not repeat the header in the middle of a file and never truncate a paper mid-set. Do not drop a requested mock paper without telling me.
+- After the bundle, give a short coverage report: card counts by unit/type, every SYLLABUS.md topic covered, and any topics that could not be covered. Also list gaps or uncertainties.
+- Add a media audit: list each media file, its type, the card it belongs to, and its source page. List any media skipped because of size or missing source material.
+- Add a mock-paper audit: for each set (${setsLabel}), confirm 16 × 1-mark MCQs, 4 × 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, and any question marked [verify].
+- If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
+`;
+}
