@@ -984,3 +984,102 @@ export function StudyBuddyPage() {
   );
 }
 
+function TheoryCard({
+  question,
+  index,
+  value,
+  reveal,
+  allowReveal,
+  score,
+  disabled,
+  onChange,
+  onReveal,
+  onScore,
+}: {
+  question: StudyBuddyTheory;
+  index: number;
+  value: string;
+  reveal: boolean;
+  allowReveal: boolean;
+  score: number | undefined;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  onReveal: () => void;
+  onScore: (score: number) => void;
+}) {
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink">
+          <span className="mr-1.5 font-mono text-[11px] text-dim">Q{index}.</span>
+          {question.question}
+        </p>
+        <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-dim">
+          {question.marks} marks
+        </span>
+      </div>
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        rows={4}
+        placeholder="Write your answer…"
+        aria-label={`Answer for question ${index}`}
+        className="mt-3 w-full resize-y rounded-xl border border-line bg-elevated px-3 py-2 text-xs leading-relaxed text-ink outline-none placeholder:text-dim focus:border-lime/50 disabled:opacity-70"
+      />
+      {!reveal ? (
+        allowReveal ? (
+          <button
+            type="button"
+            onClick={onReveal}
+            className="mt-2 text-[11px] text-sky hover:underline"
+          >
+            Reveal model answer and self-assess
+          </button>
+        ) : (
+          <p className="mt-2 text-[10px] text-dim">
+            Model answer unlocks after you submit the paper.
+          </p>
+        )
+      ) : (
+        <div className="mt-3 rounded-xl border border-line/70 bg-surface p-3">
+          <p className="text-[10px] uppercase tracking-wider text-dim">
+            Model answer
+          </p>
+          <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
+            {question.answer}
+          </p>
+          {question.keywords.length ? (
+            <p className="mt-2 text-[10px] text-dim">
+              Key ideas: {question.keywords.join(" · ")}
+            </p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[10px] text-dim">Self-score</span>
+            {Array.from({ length: question.marks + 1 }, (_, value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onScore(value)}
+                aria-pressed={score === value}
+                className={cx(
+                  "size-7 rounded-lg border font-mono text-xs transition",
+                  score === value
+                    ? "border-lime/50 bg-lime/10 text-lime"
+                    : "border-line text-dim hover:bg-elevated hover:text-ink",
+                )}
+              >
+                {value}
+              </button>
+            ))}
+            {score === undefined ? (
+              <span className="ml-1 text-[10px] text-amber">
+                Pick a score to include this answer
+              </span>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
