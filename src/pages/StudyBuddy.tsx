@@ -408,3 +408,127 @@ export function StudyBuddyPage() {
     );
   }
 
+  if (paper) {
+    const oneMarkMcqs = paper.mcq.filter((question) => question.marks === 1);
+    const twoMarkMcqs = paper.mcq.filter((question) => question.marks === 2);
+    return (
+      <div className="space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Link
+              to="/study"
+              className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+            >
+              <ArrowLeft className="size-3" /> Study
+            </Link>
+            <h1 className="mt-0.5 flex flex-wrap items-center gap-2 truncate text-xl font-semibold tracking-tight">
+              {paper.subject.subject_title}
+              {paper.paper_id ? (
+                <Badge tone="sky">
+                  AI mock · Set {paper.paper_set ?? "A"}
+                </Badge>
+              ) : null}
+            </h1>
+            <p className="text-xs text-muted">
+              {paper.paper_title
+                ? `${paper.paper_title}${
+                    paper.unit_titles.length
+                      ? ` · ${paper.unit_titles.join(" · ")}`
+                      : ""
+                  }`
+                : `ISA ${paper.isa} · ${
+                    paper.unit_titles.length
+                      ? paper.unit_titles.join(" · ")
+                      : "Your decks"
+                  }`}
+              {paper.source_counts.portal_mcqs
+                ? ` · ${paper.source_counts.portal_mcqs} portal MCQs`
+                : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {mode === "mock" && !submitted ? (
+              <span
+                className={cx(
+                  "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-sm",
+                  remaining <= 300
+                    ? "border-danger/40 bg-danger/10 text-danger"
+                    : "border-line bg-surface text-ink",
+                )}
+                role="timer"
+                aria-live="off"
+              >
+                <Clock3 className="size-3.5" /> {formatTime(remaining)}
+              </span>
+            ) : null}
+            <Button variant="secondary" size="sm" onClick={reset}>
+              <RotateCcw className="size-3.5" /> New paper
+            </Button>
+          </div>
+        </header>
+
+        {paper.warning ? (
+          <p className="rounded-xl border border-amber/30 bg-amber/10 px-3 py-2 text-[11px] text-amber">
+            {paper.warning}
+          </p>
+        ) : null}
+
+        {!submitted ? (
+          <Card className="sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center justify-between gap-2 p-3 lg:top-2">
+            <div className="text-[11px] text-muted">
+              {answered} of {paper.mcq.length + paper.theory.length} answered ·{" "}
+              {mcqScore} marks from MCQs
+            </div>
+            <Button size="sm" onClick={submit}>
+              {mode === "practice" ? "Finish practice" : "Submit ISA"}
+            </Button>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-lime">
+                  <ClipboardCheck className="size-3.5" /> ISA result
+                </p>
+                <p className="mt-1 font-mono text-3xl font-semibold text-ink">
+                  {totalScore}
+                  <span className="text-sm text-dim"> / {totalMarks}</span>
+                </p>
+                <p className="text-xs text-muted">
+                  {Math.round((totalScore / totalMarks) * 100)}% ·{" "}
+                  {totalScore >= totalMarks * 0.4 ? "Above the 40% pass line" : "Below the 40% pass line"}
+                </p>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+                <ScoreBox
+                  label="MCQ"
+                  value={mcqScore}
+                  total={paper.pattern.mcq.total}
+                  tone="text-lime"
+                />
+                <ScoreBox
+                  label="Theory"
+                  value={theoryScore}
+                  total={paper.pattern.theory.total}
+                  tone="text-sky"
+                />
+              </div>
+            </div>
+            <p className="mt-3 text-[10px] leading-relaxed text-dim">
+              MCQs are graded automatically. Theory is self-assessed against the
+              model answer, with a keyword-based suggestion — adjust it if your
+              answer covered the idea in different words.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={reset}>
+                Take another paper
+              </Button>
+              <Link to="/study">
+                <Button size="sm" variant="ghost">
+                  Back to Study
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        )}
+
