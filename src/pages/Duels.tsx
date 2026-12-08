@@ -673,3 +673,112 @@ export function DuelsPage() {
         )}
       </Card>
 
+      <p className="text-[11px] leading-relaxed text-dim">
+        Pulse Duel is invite-only: {rules.question_count} questions ·{" "}
+        {rules.seconds_per_question}s each · 30s reconnect window before a
+        forfeit. Completing a duel earns {rules.complete_xp} XP, winning adds{" "}
+        {rules.win_xp}, capped at {rules.daily_xp_cap} XP per day. Duels never
+        change FSRS/SM-2 schedules, daily goals or streaks.
+      </p>
+    </div>
+  );
+}
+
+export function DuelRoomPage() {
+  const { id } = useParams();
+  const matchId = Number(id);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const path = Number.isFinite(matchId) ? `/duels/${matchId}` : null;
+  const refetchRef = useRef<(() => void) | null>(null);
+  const wsConnected = useRealtime(
+    "duels",
+    (event) => {
+      if (event.type === "duel.changed") refetchRef.current?.();
+    },
+    Number.isFinite(matchId) ? matchId : undefined,
+  );
+  const { data, loading, error, refetch, setData } = useApi<DuelState>(path, {
+    // WebSocket events trigger an immediate refetch; polling is the fallback.
+    pollMs: wsConnected ? 8000 : 2000,
+  });
+  refetchRef.current = () => {
+    void refetch(true);
+  };
+  const [tick, setTick] = useState(() => Date.now());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [pendingChoice, setPendingChoice] = useState<{
+    index: number;
+    choice: number;
+  } | null>(null);
+  const questionIndex = data?.question?.index;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    setPendingChoice(null);
+  }, [questionIndex]);
+
+  // Every timer-driven transition (question deadline, reveal end, pause
+  // request expiry, auto-resume) is scheduled against the server clock. The
+  // backend ticker also pushes duel.changed at the same instant, so both
+  // players refetch the next state together.
+  useEffect(() => {
+    if (!data || data.status !== "active") return;
+    const serverOffset = data.server_now
+      ? new Date(data.server_now).getTime() - Date.now()
+      : 0;
+    const candidates: number[] = [];
+    if (data.pause?.state === "paused") {
+      if (data.pause.paused_until) {
+        candidates.push(new Date(data.pause.paused_until).getTime());
+      }
+    } else {
+      if (data.pause?.state === "requested" && data.pause.request_expires_at) {
+        candidates.push(new Date(data.pause.request_expires_at).getTime());
+      }
+      if (data.question) {
+        const target = data.question.both_answered
+          ? data.question.next_at
+          : data.question.deadline_at;
+        if (target) candidates.push(new Date(target).getTime());
+      }
+    }
+    const future = candidates.filter((value) => Number.isFinite(value));
+    if (!future.length) return;
+    const target = Math.min(...future);
+    const delay = Math.max(90, target - (Date.now() + serverOffset) + 160);
+    const timer = window.setTimeout(() => void refetch(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [data, refetch]);
+  const inPlay = data?.status === "active";
+  useEffect(() => {
+    if (!inPlay) return;
+    const prevent = (event: Event) => event.preventDefault();
+    const blockShortcuts = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (["c", "x", "a", "s", "p", "u"].includes(key)) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener("copy", prevent, true);
+    document.addEventListener("cut", prevent, true);
+    document.addEventListener("dragstart", prevent, true);
+    document.addEventListener("selectstart", prevent, true);
+    document.addEventListener("contextmenu", prevent, true);
+    document.addEventListener("keydown", blockShortcuts, true);
+    return () => {
+      document.removeEventListener("copy", prevent, true);
+      document.removeEventListener("cut", prevent, true);
+      document.removeEventListener("dragstart", prevent, true);
+      document.removeEventListener("selectstart", prevent, true);
+      document.removeEventListener("contextmenu", prevent, true);
+      document.removeEventListener("keydown", blockShortcuts, true);
+    };
+  }, [inPlay]);
+
