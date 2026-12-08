@@ -782,3 +782,118 @@ export function DuelRoomPage() {
     };
   }, [inPlay]);
 
+  async function answer(choice: number) {
+    if (
+      !data?.question ||
+      data.question.my_answer !== null ||
+      busy ||
+      data.pause?.state === "paused"
+    ) {
+      return;
+    }
+    setPendingChoice({ index: data.question.index, choice });
+    setBusy("answer");
+    try {
+      const result = await api.post<DuelState>(`/duels/${data.id}/answer`, {
+        question_index: data.question.index,
+        choice,
+      });
+      setData(result);
+      setTick(Date.now());
+    } catch (err) {
+      setPendingChoice(null);
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not submit that answer.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function requestPause(seconds: number) {
+    if (!data) return;
+    setBusy("pause-request");
+    try {
+      const state = await api.post<DuelState>(`/duels/${data.id}/pause`, {
+        seconds,
+      });
+      setData(state);
+      setPauseOpen(false);
+      setTick(Date.now());
+      toast.push("Pause request sent to your opponent.", "info");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not request a pause.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function respondPause(accept: boolean) {
+    if (!data) return;
+    setBusy("pause-respond");
+    try {
+      const state = await api.post<DuelState>(
+        `/duels/${data.id}/pause/respond`,
+        { accept },
+      );
+      setData(state);
+      setTick(Date.now());
+      toast.push(
+        accept ? "Pause accepted. The timer is frozen." : "Pause declined.",
+        accept ? "info" : "info",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not answer the pause request.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function accept() {
+    if (!data) return;
+    setBusy("accept");
+    try {
+      const state = await api.post<DuelState>(`/duels/${data.id}/accept`);
+      setData(state);
+      setTick(Date.now());
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not accept the duel.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function decline() {
+    if (!data) return;
+    setBusy("decline");
+    try {
+      await api.post(`/duels/${data.id}/decline`);
+      navigate("/duels");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not decline the duel.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
