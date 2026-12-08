@@ -1009,3 +1009,100 @@ export function DuelRoomPage() {
   const revealed = question?.correct_index !== null;
   const correctIndex = question?.correct_index ?? null;
 
+  const header = (
+    <header>
+      <Link
+        to="/duels"
+        className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+      >
+        <ArrowLeft className="size-3" /> Pulse Duel
+      </Link>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+            <Swords className="size-3.5" /> Duel room
+          </p>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
+            {data.deck_title}
+          </h1>
+        </div>
+        <Badge
+          tone={
+            data.status === "active"
+              ? paused
+                ? "amber"
+                : "lime"
+              : data.status === "pending"
+                ? "amber"
+                : "muted"
+          }
+        >
+          {data.status === "active"
+            ? paused
+              ? "Paused"
+              : "Live"
+            : data.status === "pending"
+              ? "Waiting"
+              : data.status}
+        </Badge>
+      </div>
+    </header>
+  );
+
+  if (data.status === "pending") {
+    const waitingForGuest = data.is_host && Boolean(data.opponent);
+    return (
+      <div className="space-y-5">
+        {header}
+        <Card className="overflow-hidden">
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <span className="flex size-14 items-center justify-center rounded-2xl border border-lime/30 bg-lime/10 text-lime">
+              <Swords className="size-7" />
+            </span>
+            <h2 className="mt-4 text-lg font-semibold text-ink">
+              {data.is_guest
+                ? `${opponent?.name ?? "A classmate"} challenged you`
+                : waitingForGuest
+                  ? `Waiting for ${opponent?.name ?? "your classmate"}`
+                  : "Waiting for a classmate"}
+            </h2>
+            <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
+              {data.is_guest
+                ? `${data.total_questions} questions, ${totalSeconds} seconds each. Your answer only affects this duel.`
+                : waitingForGuest
+                  ? "The invite is in their Pulse Duel page. You can also share the private link below."
+                  : "Share this private code or link with one classmate. The first person to open it joins."}
+            </p>
+
+            {data.code ? (
+              <div className="mt-5 w-full max-w-md rounded-2xl border border-line bg-elevated/60 p-4">
+                <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
+                  One-time code
+                </p>
+                <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.22em] text-ink">
+                  {data.code}
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void copy(data.code, "Code")}
+                  >
+                    <Copy className="size-3.5" /> Copy code
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void copy(
+                        data.join_url ||
+                          `${window.location.origin}/duels/join/${data.code}`,
+                        "Invite link",
+                      )
+                    }
+                  >
+                    <Link2 className="size-3.5" /> Copy link
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
