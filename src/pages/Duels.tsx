@@ -1236,3 +1236,111 @@ export function DuelRoomPage() {
               </Link>
             </div>
           </div>
+        </Card>
+
+        {data.last ? (
+          <Card>
+            <CardHeader
+              title="Last question"
+              subtitle="Revealed after the final answer."
+              icon={<CheckCircle2 className="size-4" />}
+              action={
+                <Badge tone={data.last.my_correct ? "lime" : "danger"}>
+                  {data.last.my_correct ? "You were right" : "You missed this"}
+                </Badge>
+              }
+            />
+            <div className="space-y-3 p-5">
+              <p className="text-sm font-medium text-ink">{data.last.prompt}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {data.last.options.map((option, index) => {
+                  const mine = data.last?.my_answer === index;
+                  const theirs = data.last?.opponent_answer === index;
+                  const correct = data.last?.correct_index === index;
+                  return (
+                    <div
+                      key={`${option}-${index}`}
+                      className={cx(
+                        "rounded-lg border px-3 py-2 text-xs",
+                        correct
+                          ? "border-lime/40 bg-lime/[0.07] text-ink"
+                          : mine
+                            ? "border-danger/35 bg-danger/[0.06] text-ink"
+                            : "border-line text-muted",
+                      )}
+                    >
+                      <span className="mr-1.5 font-mono text-[10px] text-dim">
+                        {String.fromCharCode(65 + index)}
+                      </span>
+                      {option}
+                      <span className="ml-2 inline-flex gap-1 text-[10px]">
+                        {mine ? <Badge tone="muted">You</Badge> : null}
+                        {theirs ? <Badge tone="sky">Them</Badge> : null}
+                        {correct ? <Badge tone="lime">Correct</Badge> : null}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Card>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cx(
+        "space-y-5",
+        inPlay && "select-none [-webkit-touch-callout:none]",
+      )}
+      onCopy={(event) => {
+        if (inPlay) event.preventDefault();
+      }}
+      onCut={(event) => {
+        if (inPlay) event.preventDefault();
+      }}
+      onContextMenu={(event) => {
+        if (inPlay) event.preventDefault();
+      }}
+    >
+      {header}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="flex items-center gap-3 p-3">
+          <PlayerAvatar
+            name={data.me.name}
+            photo={data.me.photo}
+            className="size-10"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-ink">You</p>
+            <p className="text-[10px] text-dim">
+              {data.me.connected === false ? "Reconnecting…" : "Ready"}
+            </p>
+          </div>
+          <p className="font-mono text-xl font-semibold text-lime">
+            {data.score.mine}
+          </p>
+        </Card>
+        <Card className="flex items-center gap-3 p-3">
+          <PlayerAvatar
+            name={opponent?.name ?? "Student"}
+            photo={opponent?.photo ?? null}
+            className="size-10"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-ink">
+              {opponent?.name ?? "Opponent"}
+            </p>
+            <p className="text-[10px] text-dim">
+              {opponent?.connected === false ? "Reconnecting…" : "Ready"}
+            </p>
+          </div>
+          <p className="font-mono text-xl font-semibold text-sky">
+            {data.score.opponent}
+          </p>
+        </Card>
+      </div>
+
