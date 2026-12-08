@@ -1106,3 +1106,133 @@ export function DuelRoomPage() {
               </div>
             ) : null}
 
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {data.is_guest ? (
+                <>
+                  <Button loading={busy === "accept"} onClick={() => void accept()}>
+                    <CheckCircle2 className="size-4" /> Accept duel
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    loading={busy === "decline"}
+                    onClick={() => void decline()}
+                  >
+                    Decline
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="ghost"
+                  loading={busy === "cancel"}
+                  onClick={() => void cancel()}
+                >
+                  Cancel invite
+                </Button>
+              )}
+            </div>
+            {data.expires_at ? (
+              <p className="mt-3 text-[11px] text-dim">
+                Invite created {relativeTime(data.created_at)} · expires{" "}
+                {new Date(data.expires_at).toLocaleTimeString("en-IN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: false,
+                })}
+              </p>
+            ) : null}
+          </div>
+        </Card>
+        <p className="text-center text-[11px] text-dim">
+          Updates live when your opponent joins.
+        </p>
+      </div>
+    );
+  }
+
+  if (data.status !== "active" && data.status !== "finished") {
+    return (
+      <div className="space-y-5">
+        {header}
+        <Card className="p-6">
+          <EmptyState
+            icon={<Clock3 className="size-4" />}
+            title="This duel is no longer open"
+            body={endReasonLabel(data.end_reason)}
+            action={
+              <Link to="/duels">
+                <Button size="sm" variant="secondary">
+                  Back to Pulse Duel
+                </Button>
+              </Link>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  if (data.status === "finished") {
+    const result = data.result;
+    const resultLabel =
+      result === "win" ? "You win" : result === "loss" ? "You lost" : "Draw";
+    const resultTone =
+      result === "win"
+        ? "border-lime/30 bg-lime/[0.05]"
+        : result === "loss"
+          ? "border-danger/25 bg-danger/[0.04]"
+          : "border-line";
+    return (
+      <div className="space-y-5">
+        {header}
+        <Card className={cx("overflow-hidden", resultTone)}>
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <span
+              className={cx(
+                "flex size-14 items-center justify-center rounded-2xl border",
+                result === "win"
+                  ? "border-lime/30 bg-lime/10 text-lime"
+                  : result === "loss"
+                    ? "border-danger/30 bg-danger/10 text-danger"
+                    : "border-line bg-elevated text-muted",
+              )}
+            >
+              {result === "win" ? (
+                <Trophy className="size-7" />
+              ) : (
+                <Swords className="size-7" />
+              )}
+            </span>
+            <h2 className="mt-4 text-2xl font-semibold text-ink">
+              {resultLabel}
+            </h2>
+            <p className="mt-1 font-mono text-lg text-muted">
+              {data.score.mine} – {data.score.opponent}
+            </p>
+            <p className="mt-2 max-w-md text-sm text-muted">
+              {data.end_reason === "forfeit"
+                ? result === "win"
+                  ? "Opponent did not reconnect within 30 seconds."
+                  : "You did not reconnect within 30 seconds."
+                : endReasonLabel(data.end_reason)}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <Badge tone={result === "win" ? "lime" : "muted"}>
+                vs {opponent?.name ?? "classmate"}
+              </Badge>
+              {data.xp_earned > 0 ? (
+                <Badge tone="amber">
+                  <Zap className="size-3" /> +{data.xp_earned} XP
+                </Badge>
+              ) : null}
+            </div>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {data.can_rematch ? (
+                <Button loading={busy === "rematch"} onClick={() => void rematch()}>
+                  <RefreshCw className="size-4" /> Rematch
+                </Button>
+              ) : null}
+              <Link to="/duels">
+                <Button variant="secondary">Back to Pulse Duel</Button>
+              </Link>
+            </div>
+          </div>
