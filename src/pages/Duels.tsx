@@ -545,3 +545,131 @@ export function DuelsPage() {
         </Card>
       </div>
 
+      {data.outgoing.length ? (
+        <Card>
+          <CardHeader
+            title="Your waiting invites"
+            subtitle="Share the code or link. Each invite works once."
+            icon={<Clock3 className="size-4" />}
+            action={<Badge tone="amber">{data.outgoing.length} waiting</Badge>}
+          />
+          <div className="divide-y divide-line/60">
+            {data.outgoing.map((invite) => (
+              <div
+                key={invite.id}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {invite.deck_title}
+                  </p>
+                  <p className="text-[11px] text-dim">
+                    {invite.opponent
+                      ? `Sent to ${invite.opponent.name} · `
+                      : "Private link · "}
+                    {relativeTime(invite.created_at)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void copy(invite.code, "Code")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-mono text-[11px] text-ink transition hover:bg-elevated"
+                  >
+                    <Copy className="size-3" /> {invite.code}
+                  </button>
+                  {!invite.opponent ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void copy(joinUrl(invite), "Invite link")}
+                    >
+                      <Link2 className="size-3.5" /> Copy link
+                    </Button>
+                  ) : null}
+                  <Link to={`/duels/${invite.id}`}>
+                    <Button size="sm" variant="secondary">
+                      Open
+                    </Button>
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={busy === `cancel-${invite.id}`}
+                    onClick={() => void cancelInvite(invite)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Your duel record"
+          subtitle="Private wins, losses and draws. Nobody else sees this list."
+          icon={<Trophy className="size-4" />}
+          action={
+            <Badge tone="lime">
+              {data.record.wins}W · {data.record.losses}L
+            </Badge>
+          }
+        />
+        {data.history.length === 0 ? (
+          <EmptyState
+            icon={<Swords className="size-4" />}
+            title="No duels played yet"
+            body="Create an invite above, or ask a classmate to send you a code."
+          />
+        ) : (
+          <div className="divide-y divide-line/60">
+            {data.history.map((match) => (
+              <div
+                key={match.id}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <PlayerAvatar
+                  name={match.opponent?.name ?? "Student"}
+                  photo={match.opponent?.photo ?? null}
+                  className="size-9"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
+                    <span className="truncate">
+                      {match.opponent?.name ?? "Classmate"}
+                    </span>
+                    <ResultBadge result={match.result} />
+                  </p>
+                  <p className="text-[11px] text-dim">
+                    {match.deck_title} · {match.my_score}–{match.opponent_score} ·
+                    {" "}
+                    {match.end_reason === "forfeit"
+                      ? "forfeit · "
+                      : match.end_reason === "abandoned"
+                        ? "abandoned · "
+                        : ""}
+                    {relativeTime(match.finished_at)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <DuelStatusBadge status={match.status} />
+                  {match.can_rematch ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={busy === `rematch-${match.id}`}
+                      onClick={() => void rematch(match)}
+                    >
+                      <RefreshCw className="size-3.5" /> Rematch
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
