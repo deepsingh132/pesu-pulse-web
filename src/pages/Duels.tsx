@@ -367,3 +367,74 @@ export function DuelsPage() {
         />
       </div>
 
+      {active ? (
+        <Card className="flex flex-wrap items-center gap-3 border-lime/25 bg-lime/[0.04] p-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-lime/30 bg-lime/10 text-lime">
+            <Swords className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">
+              Duel in progress against{" "}
+              {active.opponent?.name ?? "your classmate"}
+            </p>
+            <p className="text-[11px] text-muted">
+              {active.deck_title} · {active.my_score}–{active.opponent_score}
+            </p>
+          </div>
+          <Link to={`/duels/${active.id}`}>
+            <Button size="sm">
+              Resume <ArrowRight className="size-3.5" />
+            </Button>
+          </Link>
+        </Card>
+      ) : null}
+
+      {data.invites.length ? (
+        <Card className="border-amber/25">
+          <CardHeader
+            title="Challenges for you"
+            subtitle="Accept to start immediately. Invites expire after 30 minutes."
+            icon={<UserPlus className="size-4" />}
+            action={<Badge tone="amber">{data.invites.length} waiting</Badge>}
+          />
+          <div className="divide-y divide-line/60">
+            {data.invites.map((invite) => (
+              <div
+                key={invite.id}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <PlayerAvatar
+                  name={invite.opponent?.name ?? "Student"}
+                  photo={invite.opponent?.photo ?? null}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {invite.opponent?.name ?? "A classmate"} challenged you
+                  </p>
+                  <p className="text-[11px] text-dim">
+                    {invite.deck_title} · {relativeTime(invite.created_at)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    loading={busy === `accept-${invite.id}`}
+                    onClick={() => void acceptInvite(invite)}
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={busy === `decline-${invite.id}`}
+                    onClick={() => void declineInvite(invite)}
+                  >
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
