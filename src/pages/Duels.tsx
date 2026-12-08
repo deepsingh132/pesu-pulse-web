@@ -1457,3 +1457,133 @@ export function DuelRoomPage() {
         </div>
       </Modal>
 
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-3">
+          <Badge tone="muted">
+            Question {Math.min(data.current_index + 1, data.total_questions)} /{" "}
+            {data.total_questions}
+          </Badge>
+          <div
+            className={cx(
+              "flex items-center gap-1.5 font-mono text-xs",
+              question?.both_answered
+                ? "text-sky"
+                : secondsLeft <= 5
+                  ? "text-danger"
+                  : "text-muted",
+            )}
+          >
+            <Timer className="size-3.5" />
+            {paused
+              ? `Paused · ${Math.floor(pauseRemaining / 60)}:${String(
+                  pauseRemaining % 60,
+                ).padStart(2, "0")}`
+              : question?.both_answered
+                ? `Next in ${secondsLeft}s`
+                : `${secondsLeft}s left`}
+          </div>
+        </div>
+        {question ? (
+          <div className="p-5">
+            <ProgressBar
+              value={Math.max(
+                0,
+                Math.min(100, (secondsLeft / totalSeconds) * 100),
+              )}
+              color={
+                question.both_answered
+                  ? "var(--color-sky)"
+                  : secondsLeft <= 5
+                    ? "var(--color-danger)"
+                    : "var(--color-lime)"
+              }
+              label="Time left for this question"
+            />
+            <h2 className="mt-5 text-base font-semibold leading-relaxed text-ink sm:text-lg">
+              {question.prompt}
+            </h2>
+            <div className="mt-4 grid gap-2">
+              {question.options.map((option, index) => {
+                const selected = myChoice === index;
+                const isCorrect = revealed && correctIndex === index;
+                const isWrong = revealed && selected && correctIndex !== index;
+                return (
+                  <button
+                    key={`${option}-${index}`}
+                    type="button"
+                    disabled={
+                      myChoice !== null ||
+                      busy === "answer" ||
+                      secondsLeft <= 0 ||
+                      paused
+                    }
+                    onClick={() => void answer(index)}
+                    className={cx(
+                      "flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left text-sm transition",
+                      "disabled:cursor-default",
+                      isCorrect
+                        ? "border-lime/50 bg-lime/[0.08] text-ink"
+                        : isWrong
+                          ? "border-danger/45 bg-danger/[0.07] text-ink"
+                          : selected
+                            ? "border-sky/45 bg-sky/[0.06] text-ink"
+                            : "border-line text-muted hover:border-line hover:bg-elevated/60 hover:text-ink",
+                      revealed && !selected && !isCorrect ? "opacity-60" : "",
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "flex size-6 shrink-0 items-center justify-center rounded-md border font-mono text-[11px]",
+                        isCorrect
+                          ? "border-lime/50 text-lime"
+                          : isWrong
+                            ? "border-danger/50 text-danger"
+                            : "border-line text-dim",
+                      )}
+                    >
+                      {String.fromCharCode(65 + index)}
+                    </span>
+                    <span className="min-w-0 flex-1">{option}</span>
+                    {isCorrect ? (
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" />
+                    ) : isWrong ? (
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {myChoice !== null ? (
+                correctIndex !== null && myChoice === correctIndex ? (
+                  <Badge tone="lime">
+                    <CheckCircle2 className="size-3" /> Correct
+                  </Badge>
+                ) : (
+                  <Badge tone="danger">
+                    <XCircle className="size-3" /> Not quite
+                  </Badge>
+                )
+              ) : secondsLeft <= 0 ? (
+                <Badge tone="amber">Time’s up — waiting for the next question</Badge>
+              ) : (
+                <span className="text-[11px] text-dim">
+                  Tap one answer. You cannot change it.
+                </span>
+              )}
+              {question.opponent_answered ? (
+                <Badge tone="sky">Opponent answered</Badge>
+              ) : (
+                <Badge tone="muted">Opponent thinking…</Badge>
+              )}
+              {question.both_answered ? (
+                <span className="text-[11px] text-dim">
+                  Revealing the next question…
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 p-6 text-sm text-muted">
+            <Loader2 className="size-4 animate-spin" /> Loading the next
+            question…
