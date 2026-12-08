@@ -370,3 +370,119 @@ export function LeaderboardsPage() {
 
       <VisibilityPanel data={data} onSaved={() => refetch(true)} />
 
+      <Card className="flex flex-wrap items-center gap-2 p-3">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          {data.available_scopes.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={data.scope === option.key}
+              onClick={() => chooseScope(option.key)}
+              className={cx(
+                "rounded-lg border px-3 py-1.5 text-xs transition",
+                data.scope === option.key
+                  ? "border-lime/40 bg-lime/10 text-ink"
+                  : "border-line text-muted hover:bg-elevated hover:text-ink",
+              )}
+            >
+              {option.key === "global" ? (
+                <Globe2 className="mr-1 inline size-3.5" />
+              ) : option.key === "course" ? (
+                <Users className="mr-1 inline size-3.5" />
+              ) : (
+                <Users className="mr-1 inline size-3.5" />
+              )}
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          {WINDOWS.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={data.window === option.key}
+              onClick={() => setWindow(option.key)}
+              className={cx(
+                "rounded-lg border px-3 py-1.5 text-xs transition",
+                data.window === option.key
+                  ? "border-sky/40 bg-sky/10 text-ink"
+                  : "border-line text-muted hover:bg-elevated hover:text-ink",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-dim">
+        <span>
+          {data.scope_label} · {data.period.label} · {data.total} opted in
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <RefreshCw className={cx("size-3", loading && "animate-spin")} />
+          {data.cached ? "Cached snapshot" : "Fresh snapshot"}
+        </span>
+      </div>
+
+      {data.entries.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<Users className="size-4" />}
+            title="Nobody has opted in here yet"
+            body="Use Your visibility above to join this board, or ask a classmate to opt in from their leaderboard settings."
+          />
+        </Card>
+      ) : (
+        <>
+          <Podium entries={data.entries} />
+
+          {rest.length ? (
+            <Card>
+              <CardHeader
+                title="Ranks"
+                subtitle="Ranked by XP, then active days, reviews and earliest badge."
+                icon={<Award className="size-4" />}
+                action={<Badge tone="muted">Top {data.entries.length}</Badge>}
+              />
+              <div className="hidden grid-cols-[2rem_1fr_4rem_4rem_4rem_5.5rem] gap-3 border-b border-line/60 px-5 py-2 text-[9px] uppercase tracking-wider text-dim sm:grid">
+                <span>Rank</span>
+                <span>Student</span>
+                <span className="text-right">XP</span>
+                <span className="text-right">Active</span>
+                <span className="text-right">Reviews</span>
+                <span className="text-right">First badge</span>
+              </div>
+              <div className="divide-y divide-line/50">
+                {rest.map((entry) => (
+                  <RankRow key={entry.rank} entry={entry} />
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          {meOutsideTop && data.me ? (
+            <Card className="border-lime/30 bg-lime/[0.04]">
+              <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+                <span className="flex size-9 items-center justify-center rounded-lg border border-lime/30 bg-lime/10 font-mono text-xs font-semibold text-lime">
+                  #{data.me.rank}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink">
+                    Your position · {data.me.display}
+                  </p>
+                  <p className="text-[11px] text-dim">
+                    {data.me.points.toLocaleString()} XP ·{" "}
+                    {data.me.active_days} active days · {data.me.reviews} reviews
+                  </p>
+                </div>
+                <Badge tone="lime">
+                  <Zap className="size-3" /> You
+                </Badge>
+              </div>
+            </Card>
+          ) : null}
+        </>
+      )}
+
