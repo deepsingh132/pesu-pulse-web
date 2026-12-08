@@ -199,3 +199,75 @@ function VisibilityPanel({
     }
   }
 
+  return (
+    <Card className="border-lime/20">
+      <CardHeader
+        title="Your visibility"
+        subtitle="Leaderboards are opt-in only. You choose the name other students see."
+        icon={<Eye className="size-4" />}
+        action={
+          <Badge tone={data.opted_in ? "lime" : "muted"}>
+            {data.opted_in ? "On the board" : "Hidden"}
+          </Badge>
+        }
+      />
+      <div className="space-y-3 p-4">
+        <Toggle
+          label="Show me on leaderboards"
+          description="Only eligible, opted-in students are ranked. Demo accounts are always excluded."
+          checked={optIn}
+          onChange={setOptIn}
+        />
+        {optIn ? (
+          <>
+            <Field
+              label="Display as"
+              hint="Your real name only comes from your PESU profile display name. Email and SRN are never shown."
+            >
+              <select
+                value={display}
+                onChange={(event) =>
+                  setDisplay(event.target.value as "name" | "alias")
+                }
+                className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+              >
+                <option value="name">My display name</option>
+                <option value="alias">Anonymous alias</option>
+              </select>
+            </Field>
+            {display === "alias" ? (
+              <Field
+                label="Alias"
+                hint="2–32 characters. Avoid using your SRN, email or phone number."
+              >
+                <Input
+                  value={alias}
+                  maxLength={32}
+                  onChange={(event) => setAlias(event.target.value)}
+                  placeholder="Quiet Otter"
+                />
+              </Field>
+            ) : null}
+          </>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" loading={saving} onClick={() => void save()}>
+            Save visibility
+          </Button>
+          {data.opted_in ? (
+            <span className="text-[10px] text-dim">
+              You currently rank #{data.me?.rank ?? "—"} in{" "}
+              {data.scope_label}.
+            </span>
+          ) : null}
+        </div>
+        <p className="text-[11px] leading-relaxed text-dim">
+          Only XP, active study days, review counts and the date of your first
+          badge are used. Attendance, marks, grades, SRN and email never enter a
+          leaderboard snapshot.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
