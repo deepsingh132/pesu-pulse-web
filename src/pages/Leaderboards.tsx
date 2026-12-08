@@ -109,3 +109,93 @@ function Podium({ entries }: { entries: LeaderboardEntry[] }) {
   );
 }
 
+function RankRow({ entry }: { entry: LeaderboardEntry }) {
+  return (
+    <div
+      className={cx(
+        "grid grid-cols-[2rem_1fr_auto] items-center gap-3 px-5 py-3 sm:grid-cols-[2rem_1fr_4rem_4rem_4rem_5.5rem]",
+        entry.is_me ? "bg-lime/[0.05]" : "",
+      )}
+    >
+      <span className="text-center font-mono text-xs text-dim">{entry.rank}</span>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-1.5 truncate text-sm text-ink">
+          <span className="truncate">{entry.display}</span>
+          {entry.anonymous ? <AnonymousBadge /> : null}
+          {entry.is_me ? (
+            <span className="rounded bg-lime/15 px-1 py-0.5 text-[9px] uppercase tracking-wider text-lime">
+              you
+            </span>
+          ) : null}
+        </p>
+        <p className="mt-0.5 text-[10px] text-dim sm:hidden">
+          {entry.active_days} active days · {entry.reviews} reviews
+          {entry.earliest_achievement
+            ? ` · first badge ${shortDate(entry.earliest_achievement)}`
+            : ""}
+        </p>
+      </div>
+      <span className="text-right font-mono text-sm font-semibold text-lime">
+        {entry.points.toLocaleString()}
+      </span>
+      <span className="hidden text-right font-mono text-[11px] text-muted sm:block">
+        {entry.active_days}
+      </span>
+      <span className="hidden text-right font-mono text-[11px] text-muted sm:block">
+        {entry.reviews}
+      </span>
+      <span className="hidden text-right text-[10px] text-dim sm:block">
+        {entry.earliest_achievement
+          ? shortDate(entry.earliest_achievement)
+          : "—"}
+      </span>
+    </div>
+  );
+}
+
+function VisibilityPanel({
+  data,
+  onSaved,
+}: {
+  data: LeaderboardPayload;
+  onSaved: () => Promise<void>;
+}) {
+  const toast = useToast();
+  const [optIn, setOptIn] = useState(data.opted_in);
+  const [display, setDisplay] = useState<"name" | "alias">(data.display_mode);
+  const [alias, setAlias] = useState(data.alias);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setOptIn(data.opted_in);
+    setDisplay(data.display_mode);
+    setAlias(data.alias);
+  }, [data.opted_in, data.display_mode, data.alias]);
+
+  async function save() {
+    if (optIn && display === "alias" && alias.trim().length < 2) {
+      toast.push("Choose an alias with at least 2 characters.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.patch("/settings", {
+        leaderboard_opt_in: optIn,
+        leaderboard_display: display,
+        leaderboard_alias: alias.trim(),
+      });
+      toast.push(
+        optIn ? "Leaderboard visibility updated." : "You are hidden from leaderboards.",
+        "success",
+      );
+      await onSaved();
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update leaderboard visibility.",
+        "error",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
