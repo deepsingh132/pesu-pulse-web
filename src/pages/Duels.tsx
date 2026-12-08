@@ -249,3 +249,121 @@ export function DuelsPage() {
     }
   }
 
+  async function cancelInvite(match: DuelSummary) {
+    setBusy(`cancel-${match.id}`);
+    try {
+      await api.post(`/duels/${match.id}/cancel`);
+      toast.push("Invite cancelled.", "info");
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not cancel the invite.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function rematch(match: DuelSummary) {
+    setBusy(`rematch-${match.id}`);
+    try {
+      const state = await api.post<DuelState>(`/duels/${match.id}/rematch`);
+      navigate(`/duels/${state.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not start a rematch.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-56 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <ErrorState
+        title="Could not load Pulse Duel"
+        body={error}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  if (!data) return null;
+
+  if (!data.enabled) {
+    return (
+      <Card className="p-6">
+        <EmptyState
+          icon={<Swords className="size-4" />}
+          title="Pulse Duel is disabled"
+          body="Invite-only duels are not enabled on this deployment yet."
+          action={
+            <Link to="/study">
+              <Button size="sm" variant="secondary">
+                <ArrowLeft className="size-3.5" /> Back to Study
+              </Button>
+            </Link>
+          }
+        />
+      </Card>
+    );
+  }
+
+  const rules = data.rules;
+  const active = data.active[0] ?? null;
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <Link
+          to="/study"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Study
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Swords className="size-3.5" /> Pulse Duel
+        </p>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Invite-only flashcard duels
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted">
+              Challenge one classmate to {rules.question_count} multiple-choice
+              questions, {rules.seconds_per_question} seconds each. No
+              matchmaking, ranks or leaderboards.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[10px] text-dim">
+            <Badge tone="muted">
+              <ShieldCheck className="size-3" /> Invite only
+            </Badge>
+            <Badge tone="muted">No scheduling impact</Badge>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <RecordCard label="Wins" value={data.record.wins} tone="lime" />
+        <RecordCard label="Losses" value={data.record.losses} tone="danger" />
+        <RecordCard label="Draws" value={data.record.draws} tone="sky" />
+        <RecordCard
+          label="Duel XP today"
+          value={`${data.xp_today}/${rules.daily_xp_cap}`}
+          tone="amber"
+        />
+      </div>
+
