@@ -897,3 +897,115 @@ export function DuelRoomPage() {
     }
   }
 
+  async function cancel() {
+    if (!data) return;
+    setBusy("cancel");
+    try {
+      await api.post(`/duels/${data.id}/cancel`);
+      navigate("/duels");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not cancel the invite.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function rematch() {
+    if (!data) return;
+    setBusy("rematch");
+    try {
+      const state = await api.post<DuelState>(`/duels/${data.id}/rematch`);
+      navigate(`/duels/${state.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not start a rematch.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await copyText(value);
+      toast.push(`${label} copied.`, "success");
+    } catch {
+      toast.push("Could not copy. Select it manually.", "error");
+    }
+  }
+
+  if (!path) {
+    return (
+      <Card className="p-6">
+        <EmptyState
+          icon={<Swords className="size-4" />}
+          title="Duel not found"
+          body="This link is not a valid duel room."
+          action={
+            <Link to="/duels">
+              <Button size="sm" variant="secondary">
+                Back to Pulse Duel
+              </Button>
+            </Link>
+          }
+        />
+      </Card>
+    );
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-72 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <ErrorState
+        title="Could not open this duel"
+        body={error}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  if (!data) return null;
+
+  const question = data.question;
+  const opponent = data.opponent;
+  const paused = data.pause?.state === "paused";
+  const pauseRequested = data.pause?.state === "requested";
+  const pauseRemaining =
+    paused && data.pause.paused_until
+      ? Math.max(
+          0,
+          Math.ceil((new Date(data.pause.paused_until).getTime() - tick) / 1000),
+        )
+      : 0;
+  const deadline = question ? new Date(question.deadline_at).getTime() : 0;
+  const nextAt = question ? new Date(question.next_at).getTime() : 0;
+  const endAt = question?.both_answered ? nextAt : deadline;
+  const effectiveTick =
+    paused && data.pause.paused_at
+      ? new Date(data.pause.paused_at).getTime()
+      : tick;
+  const secondsLeft = question
+    ? Math.max(0, Math.ceil((endAt - effectiveTick) / 1000))
+    : 0;
+  const totalSeconds = data.seconds_per_question || 15;
+  const myChoice =
+    question?.my_answer ??
+    (pendingChoice && pendingChoice.index === question?.index
+      ? pendingChoice.choice
+      : null);
+  const revealed = question?.correct_index !== null;
+  const correctIndex = question?.correct_index ?? null;
+
