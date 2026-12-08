@@ -271,3 +271,102 @@ function VisibilityPanel({
   );
 }
 
+export function LeaderboardsPage() {
+  const [scope, setScope] = useState<LeaderboardScope | "">("");
+  const [window, setWindow] = useState<LeaderboardWindow>("weekly");
+  const [scopeTouched, setScopeTouched] = useState(false);
+  const query = scope ? `scope=${scope}&window=${window}` : `window=${window}`;
+  const { data, loading, error, refetch } = useApi<LeaderboardPayload>(
+    `/leaderboards?${query}`,
+    { pollMs: 60_000 },
+  );
+
+  useEffect(() => {
+    if (!data || scopeTouched || !data.enabled) return;
+    if (!scope || scope !== data.scope) setScope(data.scope);
+  }, [data, scope, scopeTouched]);
+
+  function chooseScope(next: LeaderboardScope) {
+    setScopeTouched(true);
+    setScope(next);
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <ErrorState
+        title="Could not load leaderboards"
+        body={error}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  if (!data) return null;
+
+  if (!data.enabled) {
+    return (
+      <Card className="p-6">
+        <EmptyState
+          icon={<Trophy className="size-4" />}
+          title="Leaderboards are disabled"
+          body="Opt-in rankings are not enabled for this demo profile."
+          action={
+            <Link to="/achievements">
+              <Button size="sm" variant="secondary">
+                <ArrowLeft className="size-3.5" /> Back to Achievements
+              </Button>
+            </Link>
+          }
+        />
+      </Card>
+    );
+  }
+
+  const rest = data.entries.slice(3);
+  const meOutsideTop = data.me && !data.me.in_top;
+  const ttlMinutes = Math.max(1, Math.round(data.rules.snapshot_ttl_seconds / 60));
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <Link
+          to="/achievements"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Achievements
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Trophy className="size-3.5" /> Leaderboards
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          Opt-in study rankings
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Section, course and global boards for the current week or all time.
+          Only students who choose to appear are ranked.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-dim">
+          <Badge tone="muted">
+            <ShieldCheck className="size-3" /> Opt-in only
+          </Badge>
+          <Badge tone="muted">No attendance · marks · grades · SRN</Badge>
+          <span className="inline-flex items-center gap-1">
+            <Clock3 className="size-3" />
+            Snapshot {relativeTime(data.updated_at)} · refreshes every{" "}
+            {ttlMinutes} min
+          </span>
+        </div>
+      </header>
+
+      <VisibilityPanel data={data} onSaved={() => refetch(true)} />
+
