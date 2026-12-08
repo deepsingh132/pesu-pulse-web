@@ -1344,3 +1344,116 @@ export function DuelRoomPage() {
         </Card>
       </div>
 
+      {paused ? (
+        <Card className="border-amber/40 bg-amber/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-amber">
+              <Pause className="size-4" />
+              <span className="font-medium">Duel paused</span>
+              <span className="text-xs text-muted">
+                Timers and reconnect clock are frozen.
+              </span>
+            </div>
+            <span className="font-mono text-sm text-amber">
+              resumes in {Math.floor(pauseRemaining / 60)}:
+              {String(pauseRemaining % 60).padStart(2, "0")}
+            </span>
+          </div>
+        </Card>
+      ) : pauseRequested ? (
+        <Card className="border-sky/35 bg-sky/[0.05]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-ink">
+              <Pause className="size-4 text-sky" />
+              {data.pause.requested_by_me ? (
+                <span>
+                  Pause requested for{" "}
+                  {Math.round(data.pause.seconds / 60)} minute
+                  {data.pause.seconds === 60 ? "" : "s"}. Waiting for{" "}
+                  {opponent?.name ?? "your opponent"}…
+                </span>
+              ) : (
+                <span>
+                  {opponent?.name ?? "Opponent"} requested a{" "}
+                  {Math.round(data.pause.seconds / 60)}-minute pause.
+                </span>
+              )}
+            </div>
+            {data.pause.can_respond ? (
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  loading={busy === "pause-respond"}
+                  onClick={() => void respondPause(true)}
+                >
+                  Accept pause
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={busy === "pause-respond"}
+                  onClick={() => void respondPause(false)}
+                >
+                  Decline
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </Card>
+      ) : data.status === "active" && data.pause?.can_request ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-dim">
+            Need a moment? Request a cooperative pause. You have{" "}
+            {data.pause.pauses_left} pause
+            {data.pause.pauses_left === 1 ? "" : "s"} left.
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setPauseOpen(true)}
+          >
+            <Pause className="size-3.5" /> Request pause
+          </Button>
+        </div>
+      ) : null}
+
+      <Modal
+        open={pauseOpen}
+        onClose={() => setPauseOpen(false)}
+        title="Request a pause"
+        subtitle="Your opponent must accept. The timer freezes only after they agree."
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-muted">
+            Choose how long you need. Your opponent can accept or decline. The
+            duel resumes automatically when the pause ends. Each player gets
+            two pauses, and a duel can be paused for up to{" "}
+            {Math.floor((data.pause?.max_total_seconds ?? 600) / 60)} minutes
+            total.
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {(data.pause?.options ?? [60, 180, 300]).map((seconds) => (
+              <Button
+                key={seconds}
+                type="button"
+                variant="secondary"
+                loading={busy === "pause-request"}
+                onClick={() => void requestPause(seconds)}
+              >
+                {seconds / 60} min
+              </Button>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setPauseOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
