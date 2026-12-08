@@ -124,3 +124,128 @@ function joinUrl(summary: DuelSummary): string {
   return `${window.location.origin}/duels/join/${summary.code}`;
 }
 
+function copyText(value: string): Promise<void> {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
+  return Promise.reject(new Error("Clipboard unavailable"));
+}
+
+function RecordCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number | string;
+  tone: "lime" | "danger" | "sky" | "amber";
+}) {
+  const toneClass = {
+    lime: "text-lime",
+    danger: "text-danger",
+    sky: "text-sky",
+    amber: "text-amber",
+  }[tone];
+  return (
+    <Card className="p-4">
+      <p className="text-[10px] uppercase tracking-[0.14em] text-dim">{label}</p>
+      <p className={cx("mt-1 text-2xl font-semibold", toneClass)}>{value}</p>
+    </Card>
+  );
+}
+
+export function DuelsPage() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { data, loading, error, refetch } = useApi<DuelListPayload>("/duels", {
+    pollMs: 2500,
+  });
+  const { data: deckData } = useApi<DuelDecksPayload>("/duels/decks");
+  const { data: sectionData } = useApi<SectionPayload>("/section");
+  const [deckId, setDeckId] = useState("");
+  const [opponentId, setOpponentId] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const decks = deckData?.decks ?? [];
+  const playable = decks.filter((deck) => deck.playable);
+  const members = (sectionData?.members ?? []).filter(
+    (member) => !member.is_self && !member.blocked && !member.blocked_by_me,
+  );
+
+  useEffect(() => {
+    if (deckId) return;
+    if (playable.length) setDeckId(String(playable[0].id));
+  }, [deckId, playable]);
+
+  async function copy(value: string, label: string) {
+    try {
+      await copyText(value);
+      toast.push(`${label} copied.`, "success");
+    } catch {
+      toast.push("Could not copy. Select the code or link manually.", "error");
+    }
+  }
+
+  async function createDuel() {
+    const id = Number(deckId);
+    if (!id) {
+      toast.push("Choose a playable deck first.", "error");
+      return;
+    }
+    setBusy("create");
+    try {
+      const match = await api.post<DuelState>("/duels", {
+        deck_id: id,
+        ...(opponentId ? { opponent_id: Number(opponentId) } : {}),
+      });
+      navigate(`/duels/${match.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not create the duel.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function openInvite(codeValue: string) {
+    const value = codeValue.trim().toUpperCase();
+    if (value.length < 4) {
+      toast.push("Enter the invite code you received.", "error");
+      return;
+    }
+    navigate(`/duels/join/${value}`);
+  }
+
+  async function acceptInvite(match: DuelSummary) {
+    setBusy(`accept-${match.id}`);
+    try {
+      const state = await api.post<DuelState>(`/duels/${match.id}/accept`);
+      navigate(`/duels/${state.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not accept this duel.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function declineInvite(match: DuelSummary) {
+    setBusy(`decline-${match.id}`);
+    try {
+      await api.post(`/duels/${match.id}/decline`);
+      toast.push("Invite declined.", "info");
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not decline the invite.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
