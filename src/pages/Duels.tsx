@@ -438,3 +438,110 @@ export function DuelsPage() {
         </Card>
       ) : null}
 
+      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <Card>
+          <CardHeader
+            title="New challenge"
+            subtitle="Your deck, or a deck shared with your section or course."
+            icon={<Swords className="size-4" />}
+          />
+          <div className="space-y-4 p-5">
+            {playable.length === 0 ? (
+              <EmptyState
+                icon={<Swords className="size-4" />}
+                title="No playable deck yet"
+                body={`A duel needs at least ${rules.question_count} active cards with at least four different answers.`}
+                action={
+                  <Link to="/study">
+                    <Button size="sm" variant="secondary">
+                      Open Study
+                    </Button>
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <Field
+                  label="Deck"
+                  hint="Only card questions and answers are shared for this match. Correct answers use other card backs as distractors."
+                >
+                  <select
+                    value={deckId}
+                    onChange={(event) => setDeckId(event.target.value)}
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                  >
+                    {playable.map((deck: DuelDeck) => (
+                      <option key={deck.id} value={deck.id}>
+                        {deck.title} · {deck.active_count} cards
+                        {deck.is_mine ? "" : ` · ${deck.author_name}`}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field
+                  label="Opponent"
+                  hint={
+                    members.length
+                      ? "A direct invite appears in their Pulse Duel page immediately."
+                      : "No section classmates found. Use a private code instead."
+                  }
+                >
+                  <select
+                    value={opponentId}
+                    onChange={(event) => setOpponentId(event.target.value)}
+                    className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                  >
+                    <option value="">Anyone with the private link</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Button
+                  loading={busy === "create"}
+                  onClick={() => void createDuel()}
+                >
+                  <Swords className="size-4" />
+                  {opponentId ? "Send challenge" : "Create private invite"}
+                </Button>
+              </>
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Join with a code"
+            subtitle="Paste the one-time code a classmate sent you."
+            icon={<Link2 className="size-4" />}
+          />
+          <div className="space-y-3 p-5">
+            <Field label="Invite code">
+              <Input
+                value={code}
+                onChange={(event) =>
+                  setCode(event.target.value.toUpperCase().slice(0, 8))
+                }
+                placeholder="ABCD2345"
+                autoCapitalize="characters"
+                autoComplete="off"
+                className="font-mono tracking-[0.18em]"
+              />
+            </Field>
+            <Button
+              variant="secondary"
+              onClick={() => void openInvite(code)}
+              disabled={!code.trim()}
+            >
+              Open invite <ArrowRight className="size-3.5" />
+            </Button>
+            <p className="text-[11px] leading-relaxed text-dim">
+              Codes are single-use. A link opens the same invite for the first
+              classmate who joins.
+            </p>
+          </div>
+        </Card>
+      </div>
+
