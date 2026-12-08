@@ -1675,3 +1675,54 @@ export function DuelJoinPage() {
         </h1>
       </header>
 
+      <Card className="overflow-hidden">
+        <div className="flex flex-col items-center px-6 py-8 text-center">
+          <PlayerAvatar
+            name={data.host.name}
+            photo={data.host.photo}
+            className="size-16 text-lg"
+          />
+          <p className="mt-3 text-lg font-semibold text-ink">
+            {data.host.name}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            challenged you to a {data.total_questions}-question duel
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Badge tone="muted">{data.deck_title}</Badge>
+            <Badge tone="amber">
+              <Clock3 className="size-3" /> {data.seconds_per_question}s per
+              question
+            </Badge>
+            <Badge tone="lime">
+              <Zap className="size-3" /> +{data.rules.complete_xp} XP
+            </Badge>
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {data.is_host ? (
+              <Link to="/duels">
+                <Button variant="secondary">
+                  This is your own invite
+                </Button>
+              </Link>
+            ) : (
+              <Button loading={busy} onClick={() => void join()}>
+                <Swords className="size-4" /> Join duel
+              </Button>
+            )}
+            <Link to="/duels">
+              <Button variant="ghost">Cancel</Button>
+            </Link>
+          </div>
+          <p className="mt-4 max-w-sm text-[11px] leading-relaxed text-dim">
+            {data.is_guest
+              ? "This invite is already reserved for you."
+              : "The first classmate to join gets this one-time invite."}{" "}
+            The duel does not change your flashcard schedule, daily goals or
+            streaks.
+          </p>
+        </div>
+      </Card>
+    </div>
+  );
+}
