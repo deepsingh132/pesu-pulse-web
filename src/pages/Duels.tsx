@@ -1587,3 +1587,91 @@ export function DuelRoomPage() {
           <div className="flex items-center gap-3 p-6 text-sm text-muted">
             <Loader2 className="size-4 animate-spin" /> Loading the next
             question…
+          </div>
+        )}
+      </Card>
+
+      <p className="text-center text-[11px] text-dim">
+        Leaving this page for more than 30 seconds forfeits the duel. This does
+        not affect flashcards, goals or streaks.
+      </p>
+    </div>
+  );
+}
+
+export function DuelJoinPage() {
+  const { code } = useParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { data, loading, error } = useApi<DuelPreview>(
+    code ? `/duels/code/${encodeURIComponent(code)}` : null,
+  );
+  const [busy, setBusy] = useState(false);
+
+  async function join() {
+    if (!data) return;
+    setBusy(true);
+    try {
+      const state = await api.post<DuelState>("/duels/join", {
+        code: data.code,
+      });
+      navigate(`/duels/${state.id}`);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not join this duel.",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4">
+        <Card className="p-6">
+          <EmptyState
+            icon={<Swords className="size-4" />}
+            title="This invite is not available"
+            body="The code may have expired, already been used, or belong to another course. Ask your classmate for a fresh invite."
+            action={
+              <Link to="/duels">
+                <Button size="sm" variant="secondary">
+                  Back to Pulse Duel
+                </Button>
+              </Link>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <div className="mx-auto max-w-lg space-y-5">
+      <header>
+        <Link
+          to="/duels"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Pulse Duel
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Swords className="size-3.5" /> Duel invite
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          You’re invited
+        </h1>
+      </header>
+
