@@ -438,3 +438,79 @@ export function AchievementsPage() {
         </Card>
       ) : null}
 
+      {rewardsOn ? (
+        <Card className="border-lime/25 bg-lime/[0.04] p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+              <Gift className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Your rewards shelf</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                Open the weekly chest, protect a missed day with a freeze token,
+                and equip frames, accents, Jago outfits and cosmetic titles.
+              </p>
+            </div>
+            <Link to="/rewards">
+              <Button size="sm">
+                <Gift className="size-3.5" /> Open Rewards
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Challenges"
+          subtitle="Progress resets daily, weekly, or after a one-off window."
+          icon={<Target className="size-4" />}
+          action={
+            claimable.length ? (
+              <Badge tone="lime">{claimable.length} ready</Badge>
+            ) : null
+          }
+        />
+        <div className="grid gap-3 p-5 md:grid-cols-2 xl:grid-cols-3">
+          {active.length ? (
+            active.map((challenge) => (
+              <ChallengeCard
+                key={challenge.id}
+                challenge={challenge}
+                busy={claiming === challenge.id}
+                onClaim={(item) => void claim(item)}
+              />
+            ))
+          ) : (
+            <p className="text-[11px] text-muted">
+              No active challenges right now. Come back after your next study
+              session.
+            </p>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Badge shelf"
+          subtitle="Earned badges stay forever. Locked badges show their next step."
+          icon={<Award className="size-4" />}
+          action={
+            <Badge tone="muted">
+              {data.summary.badges_earned}/{data.summary.badges_total}
+            </Badge>
+          }
+        />
+        <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+          {data.badges.map((badge) => (
+            <BadgeCard
+              key={badge.key}
+              badge={badge}
+              showTitleReward={rewardsOn}
+            />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
