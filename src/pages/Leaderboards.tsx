@@ -486,3 +486,18 @@ export function LeaderboardsPage() {
         </>
       )}
 
+      <Card className="p-4">
+        <div className="flex items-start gap-2.5">
+          <CalendarDays className="mt-0.5 size-4 shrink-0 text-sky" />
+          <p className="text-[11px] leading-relaxed text-dim">
+            Weekly boards use IST Monday–Sunday. All-time boards include every
+            day since joining. Snapshots are cached for {ttlMinutes} minutes so a
+            page view stays quick. Demo accounts are always excluded. Only
+            display names, aliases, XP, active days, reviews and the date of
+            your first badge are stored.
+          </p>
+        </div>
+      </Card>
+    </div>
+  );
+}
