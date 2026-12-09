@@ -520,3 +520,120 @@ export function RewardsPage() {
         </div>
       </Card>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="Themes & accents"
+            subtitle="One primary accent across buttons, rings and highlights."
+            icon={<Palette className="size-4" />}
+            action={<Badge tone="amber">{themeMeta?.label ?? "Pulse Lime"}</Badge>}
+          />
+          <div className="grid grid-cols-2 gap-3 p-5">
+            {data.themes.map((theme) => {
+              const active = data.equipped.theme === theme.key;
+              const meta = ACCENTS.find((accent) => accent.key === theme.key);
+              return (
+                <div
+                  key={theme.key}
+                  className={`rounded-xl border p-3 ${
+                    active
+                      ? "border-lime/40 bg-lime/[0.07]"
+                      : "border-line/70 bg-elevated/20"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="size-9 shrink-0 rounded-full border border-white/15"
+                      style={{ background: meta?.swatch ?? "#c9f56d" }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs font-semibold text-ink">
+                          {theme.label}
+                        </p>
+                        {active ? <Badge tone="lime">Active</Badge> : null}
+                      </div>
+                      <p className="mt-0.5 text-[10px] text-muted">
+                        {theme.description}
+                      </p>
+                    </div>
+                  </div>
+                  {theme.owned && !active ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-3 w-full"
+                      onClick={() => void equip("theme", theme.key)}
+                      loading={equipping === `theme:${theme.key}`}
+                    >
+                      <Check className="size-3.5" /> Apply accent
+                    </Button>
+                  ) : !theme.owned ? (
+                    <span className="mt-3 inline-flex items-center gap-1 text-[10px] text-dim">
+                      <Lock className="size-3" /> {theme.source}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Jago cosmetics"
+            subtitle="Dress the companion for exam season and late-night revision."
+            icon={<Sparkles className="size-4" />}
+            action={<Badge tone="amber">{jagoMeta?.label ?? "Classic"}</Badge>}
+          />
+          <div className="grid gap-3 p-5 sm:grid-cols-2">
+            {data.jago.map((item) => {
+              const active = data.equipped.jago === item.key;
+              return (
+                <div
+                  key={item.key}
+                  className={`rounded-xl border p-3 ${
+                    active
+                      ? "border-lime/40 bg-lime/[0.07]"
+                      : "border-line/70 bg-elevated/20"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <JagoFullBody
+                      className={`h-20 w-auto shrink-0 ${item.owned ? "" : "grayscale"}`}
+                      cosmetic={item.key}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs font-semibold text-ink">
+                          {item.label}
+                        </p>
+                        {active ? <Badge tone="lime">Worn</Badge> : null}
+                      </div>
+                      <p className="mt-0.5 text-[10px] leading-relaxed text-muted">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                  {item.owned && !active ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-2 w-full"
+                      onClick={() => void equip("jago", item.key)}
+                      loading={equipping === `jago:${item.key}`}
+                    >
+                      <Check className="size-3.5" /> Wear
+                    </Button>
+                  ) : !item.owned ? (
+                    <span className="mt-2 inline-flex items-center gap-1 text-[10px] text-dim">
+                      <Lock className="size-3" /> {item.source}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
