@@ -323,3 +323,118 @@ export function AchievementsPage() {
   const leaderboardsOn =
     (user?.gamification_enabled ?? true) && (platform.leaderboards ?? false);
 
+  return (
+    <div className="space-y-5">
+      <header>
+        <Link
+          to="/study"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Study
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Trophy className="size-3.5" /> Your progress
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+          Achievements
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Badges and challenges for studying, keeping streaks alive and using
+          the ISA simulator. No leaderboards — this is your own shelf.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          {user?.id ? (
+            <Link
+              to={`/pulse/${user.id}`}
+              className="inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
+            >
+              View public profile →
+            </Link>
+          ) : null}
+          {leaderboardsOn ? (
+            <Link
+              to="/leaderboards"
+              className="inline-flex items-center gap-1 text-[11px] text-amber hover:underline"
+            >
+              <Trophy className="size-3" /> Opt-in leaderboards →
+            </Link>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Badges
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-lime">
+            {data.summary.badges_earned}
+            <span className="text-sm font-normal text-dim">
+              /{data.summary.badges_total}
+            </span>
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Level
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-sky">
+            {data.summary.level}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            {data.summary.total_xp.toLocaleString()} XP
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Study streak
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold text-amber">
+            <Flame className="size-4" /> {data.summary.current_streak}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            Best {data.summary.best_streak} days
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Ready to claim
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-lime">
+            {data.summary.claimable_challenges}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            {data.summary.total_reviews.toLocaleString()} cards reviewed
+          </p>
+        </Card>
+      </div>
+
+      {rewardsOn && data.titles.length ? (
+        <Card className="border-amber/25 bg-amber/[0.04] p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Sparkles className="size-4 text-amber" />
+            <span className="text-xs font-semibold text-ink">Titles</span>
+            {data.titles.map((title) => {
+              const exclusive = exclusiveTitles.has(title);
+              return (
+                <Badge
+                  key={title}
+                  tone={exclusive ? "lime" : "amber"}
+                  className={
+                    exclusive
+                      ? "founder-title"
+                      : data.active_title === title
+                        ? "ring-1 ring-lime/60"
+                        : undefined
+                  }
+                >
+                  {exclusive ? <Crown className="size-3" /> : null}
+                  {title}
+                  {data.active_title === title ? " · equipped" : ""}
+                </Badge>
+              );
+            })}
+          </div>
+        </Card>
+      ) : null}
+
