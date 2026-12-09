@@ -202,3 +202,124 @@ function ChallengeCard({
             challenge.claimable
               ? "var(--color-lime)"
               : challenge.expired
+                ? "var(--color-danger)"
+                : undefined
+          }
+        />
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
+        <span className="flex items-center gap-1 text-[10px] text-dim">
+          <Clock3 className="size-3" />
+          {challenge.claimable
+            ? `Claim by ${claimDeadline(challenge.claim_by)}`
+            : challenge.expired
+              ? "Claim window closed"
+              : `Ends ${claimDeadline(challenge.expires_at)}`}
+        </span>
+        {challenge.claimable ? (
+          <Button
+            size="sm"
+            onClick={() => onClaim(challenge)}
+            loading={busy}
+            disabled={busy}
+          >
+            <Gift className="size-3.5" /> Claim
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+export function AchievementsPage() {
+  const toast = useToast();
+  const { user } = useAuth();
+  const { data, loading, error, refetch } = useApi<AchievementsPayload>(
+    "/achievements",
+  );
+  const [claiming, setClaiming] = useState<number | null>(null);
+  const claim = async (challenge: AchievementChallenge) => {
+    setClaiming(challenge.id);
+    try {
+      const result = await api.post<{ awarded_xp: number }>(
+        `/achievements/challenges/${challenge.id}/claim`,
+      );
+      toast.push(
+        result.awarded_xp > 0
+          ? `Challenge claimed: +${result.awarded_xp} XP`
+          : "Challenge claimed.",
+        "success",
+      );
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof Error ? err.message : "Could not claim this challenge.",
+        "error",
+      );
+    } finally {
+      setClaiming(null);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-52" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-52 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Card className="p-6">
+        <p className="text-sm font-semibold text-ink">
+          Could not load achievements
+        </p>
+        <p className="mt-1 text-[11px] text-danger">{error}</p>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-3"
+          onClick={() => void refetch()}
+        >
+          <RotateCcw className="size-3.5" /> Try again
+        </Button>
+      </Card>
+    );
+  }
+
+  if (!data) return null;
+  if (!data.enabled) {
+    return (
+      <Card className="p-6">
+        <p className="text-sm font-semibold text-ink">
+          Achievements are disabled
+        </p>
+        <p className="mt-1 text-[11px] text-muted">
+          Badges and challenges are disabled for this demo profile.
+        </p>
+        <Link to="/study" className="mt-3 inline-block">
+          <Button size="sm" variant="secondary">
+            <ArrowLeft className="size-3.5" /> Back to Study
+          </Button>
+        </Link>
+      </Card>
+    );
+  }
+
+  const claimable = data.challenges.filter((item) => item.claimable);
+  const active = data.challenges.filter((item) => !item.claimed);
+  const exclusiveTitles = new Set(data.exclusive_titles ?? []);
+  const platform = user?.platform_features ?? {};
+  const rewardsOn =
+    (user?.gamification_enabled ?? true) && (platform.rewards ?? false);
+  const leaderboardsOn =
+    (user?.gamification_enabled ?? true) && (platform.leaderboards ?? false);
+
