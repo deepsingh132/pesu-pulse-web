@@ -72,3 +72,133 @@ function claimDeadline(value: string): string {
   });
 }
 
+function BadgeCard({
+  badge,
+  showTitleReward,
+}: {
+  badge: AchievementBadge;
+  showTitleReward: boolean;
+}) {
+  const pct = Math.min(
+    100,
+    badge.progress.target > 0
+      ? (badge.progress.current / badge.progress.target) * 100
+      : 0,
+  );
+  return (
+    <Card
+      className={`p-4 ${
+        badge.earned
+          ? TIER_RING[badge.tier]
+          : "border-line/60 bg-elevated/[0.18] opacity-80"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex h-28 min-w-0 flex-1 items-center">
+          <BadgeMedal
+            badgeKey={badge.key}
+            tier={badge.tier}
+            earned={badge.earned}
+            size={badge.tier === "epic" ? 112 : 136}
+            className="shrink-0"
+          />
+        </div>
+        <Badge tone={badge.earned ? TIER_TONE[badge.tier] : "muted"}>
+          {badge.earned ? "Earned" : badge.tier}
+        </Badge>
+      </div>
+      <p className="mt-3 text-sm font-semibold text-ink">{badge.title}</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">
+        {badge.description}
+      </p>
+      {badge.earned ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-dim">
+          <span className="inline-flex items-center gap-1 text-lime">
+            <CheckCircle2 className="size-3" /> +{badge.xp} XP
+          </span>
+          {showTitleReward && badge.title_reward ? (
+            <span className="inline-flex items-center gap-1 text-amber">
+              <Sparkles className="size-3" /> {badge.title_reward}
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-3">
+          <ProgressBar
+            value={pct}
+            label={`${badge.title} progress`}
+            className="h-1"
+          />
+          <p className="mt-1.5 text-[10px] text-dim">
+            {progressText(badge.progress.current, badge.progress.target)}
+            {badge.target > 1 ? "" : " to unlock"}
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ChallengeCard({
+  challenge,
+  busy,
+  onClaim,
+}: {
+  challenge: AchievementChallenge;
+  busy: boolean;
+  onClaim: (challenge: AchievementChallenge) => void;
+}) {
+  const pct = Math.min(
+    100,
+    challenge.target > 0
+      ? (challenge.progress / challenge.target) * 100
+      : 0,
+  );
+  const tone = challenge.claimable
+    ? "lime"
+    : challenge.expired
+      ? "danger"
+      : challenge.completed
+        ? "sky"
+        : "muted";
+  return (
+    <Card className={`p-4 ${challenge.claimable ? "border-lime/30" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+            {periodLabel(challenge.period)}
+          </p>
+          <p className="mt-1 text-sm font-semibold text-ink">
+            {challenge.title}
+          </p>
+        </div>
+        <Badge tone={tone}>
+          {challenge.claimed
+            ? "Claimed"
+            : challenge.claimable
+              ? "Ready"
+              : challenge.expired
+                ? "Expired"
+                : challenge.completed
+                  ? "Complete"
+                  : "Active"}
+        </Badge>
+      </div>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">
+        {challenge.description}
+      </p>
+      <div className="mt-3">
+        <div className="flex items-center justify-between gap-2 text-[10px] text-dim">
+          <span>{progressText(challenge.progress, challenge.target)}</span>
+          <span className="inline-flex items-center gap-1 text-amber">
+            <Zap className="size-3" /> +{challenge.xp} XP
+          </span>
+        </div>
+        <ProgressBar
+          value={pct}
+          label={`${challenge.title} progress`}
+          className="mt-1.5"
+          color={
+            challenge.claimable
+              ? "var(--color-lime)"
+              : challenge.expired
