@@ -388,3 +388,133 @@ function CrystalBadge({
         </g>
       </g>
       <GlyphOverlay badgeKey={badgeKey} x={313} y={202} scale={1.35} />
+    </svg>
+  );
+}
+
+function EpicCrestBadge({
+  badgeKey,
+  size,
+  earned,
+  className,
+  glow = false,
+}: {
+  badgeKey: string;
+  size: number;
+  earned: boolean;
+  className: string;
+  glow?: boolean;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const metal = METAL.epic;
+  return (
+    <svg
+      viewBox="0 0 626 626"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className={`${className}${glow ? " ultimate-badge-glow" : ""}`}
+      style={earned ? undefined : { filter: "grayscale(1)", opacity: 0.55 }}
+    >
+      <defs>
+        <linearGradient id={`${uid}-gold`} x2="0.2" y2="1">
+          <stop stopColor={metal.light} />
+          <stop offset="0.3" stopColor={metal.mid} />
+          <stop offset="0.65" stopColor="#ffae08" />
+          <stop offset="1" stopColor={metal.dark} />
+        </linearGradient>
+        <linearGradient id={`${uid}-bright`} x2="0.2" y2="1">
+          <stop stopColor="#fffbd0" />
+          <stop offset="0.5" stopColor="#ffca16" />
+          <stop offset="1" stopColor="#ed7100" />
+        </linearGradient>
+        <linearGradient id={`${uid}-gem`} x2="0.7" y2="1">
+          <stop stopColor="#fffac0" />
+          <stop offset="0.3" stopColor="#ffec50" />
+          <stop offset="0.7" stopColor="#ff9a00" />
+          <stop offset="1" stopColor="#bd3900" />
+        </linearGradient>
+        <radialGradient id={`${uid}-glow`}>
+          <stop stopColor="#fff" />
+          <stop offset="0.2" stopColor="#ffeaa0" />
+          <stop offset="1" stopColor="#ffb000" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g stroke="#a85a00" strokeWidth="4" strokeLinejoin="round">
+        {/* wings */}
+        <g fill={`url(#${uid}-gold)`}>
+          <path d="M278 268 Q117 222 94 62 Q67 170 166 287Z" />
+          <path d="M264 284 Q115 265 72 119 Q83 230 169 312Z" />
+          <path d="M251 303 Q117 309 67 184 Q89 281 175 335Z" />
+          <path d="M245 325 Q128 360 87 245 Q115 335 189 359Z" />
+          <path d="M249 347 Q149 403 112 299 Q142 378 207 386Z" />
+          <path d="M262 367 Q174 430 143 344 Q175 408 231 411Z" />
+          <path d="M348 268 Q509 222 532 62 Q559 170 460 287Z" />
+          <path d="M362 284 Q511 265 554 119 Q543 230 457 312Z" />
+          <path d="M375 303 Q509 309 559 184 Q537 281 451 335Z" />
+          <path d="M381 325 Q498 360 539 245 Q511 335 437 359Z" />
+          <path d="M377 347 Q477 403 514 299 Q484 378 419 386Z" />
+          <path d="M364 367 Q452 430 483 344 Q451 408 395 411Z" />
+        </g>
+        <g fill={`url(#${uid}-bright)`} stroke="#d98200" strokeWidth="2">
+          <path d="M282 261 Q208 212 168 111 Q245 172 295 254Z" />
+          <path d="M273 283 Q188 257 132 175 Q218 213 287 278Z" />
+          <path d="M260 309 Q184 308 123 236 Q215 258 276 304Z" />
+          <path d="M344 261 Q418 212 458 111 Q381 172 331 254Z" />
+          <path d="M353 283 Q438 257 494 175 Q408 213 339 278Z" />
+          <path d="M366 309 Q442 308 503 236 Q411 258 350 304Z" />
+        </g>
+        {/* central crest */}
+        <path
+          d="M313 49 L350 119 L396 155 L421 236 L393 340 L313 419 L233 340 L205 236 L230 155 L276 119Z"
+          fill={`url(#${uid}-gold)`}
+          stroke="#ffeb83"
+          strokeWidth="5"
+        />
+        {/* flame crown */}
+        <g fill={`url(#${uid}-bright)`}>
+          <path d="M313 45 Q282 100 291 146 Q313 127 313 93 Q333 129 336 151 Q356 93 313 45Z" />
+          <path d="M281 112 Q250 148 275 187 Q288 155 281 112Z" />
+          <path d="M345 112 Q376 148 351 187 Q338 155 345 112Z" />
+          <path d="M270 164 Q239 194 278 225 Q280 193 270 164Z" />
+          <path d="M356 164 Q387 194 348 225 Q346 193 356 164Z" />
+        </g>
+        {/* gem frame */}
+        <path
+          d="M313 225 L382 256 L367 335 L313 379 L259 335 L244 256Z"
+          fill={`url(#${uid}-gem)`}
+          stroke="#fff2a0"
+          strokeWidth="6"
+        />
+        <path d="M313 240 L359 263 L347 326 L313 356 L279 326 L267 263Z" fill="#ffb500" stroke="#c46b00" strokeWidth="3" />
+        <path d="M313 240 L313 301 L267 263Z" fill="#fff7a0" />
+        <path d="M313 240 L359 263 L313 301Z" fill="#ffe44e" />
+        <path d="M267 263 L313 301 L279 326Z" fill="#ffbd00" />
+        <path d="M359 263 L313 301 L347 326Z" fill="#ff9100" />
+        <path d="M279 326 L313 301 L313 356Z" fill="#e77c00" />
+        <path d="M347 326 L313 301 L313 356Z" fill="#ffb900" />
+        {/* lower ornament */}
+        <path d="M313 372 L385 401 L363 470 L313 535 L263 470 L241 401Z" fill={`url(#${uid}-gold)`} />
+        <path d="M313 392 L350 415 L313 451 L276 415Z" fill="#ffdf4b" />
+        <path d="M276 415 L313 451 L313 500 L277 463Z" fill="#e78a00" />
+        <path d="M350 415 L313 451 L313 500 L349 463Z" fill="#ffc000" />
+        <path d="M313 451 L313 535 L277 463Z" fill="#ffb000" />
+        <path d="M313 451 L313 535 L349 463Z" fill="#d66b00" />
+      </g>
+      {glow ? (
+        <circle
+          cx="313"
+          cy="300"
+          r="250"
+          fill={`url(#${uid}-glow)`}
+          className="ultimate-badge-aura"
+        />
+      ) : null}
+      <circle cx="313" cy="300" r="90" fill={`url(#${uid}-glow)`} />
+      <g fill="#fff5bb">
+        <path d="M313 268 L322 291 L345 300 L322 309 L313 332 L304 309 L281 300 L304 291Z" />
+        <circle cx="313" cy="300" r="8" />
+      </g>
+      <g fill="#fff7d0">
+        <path d="M313 20 L318 38 L336 44 L318 50 L313 69 L307 50 L290 44 L307 38Z" />
+        <circle cx="104" cy="146" r="4" />
