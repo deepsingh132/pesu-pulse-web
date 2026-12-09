@@ -637,3 +637,81 @@ export function RewardsPage() {
         </Card>
       </div>
 
+      <Card>
+        <CardHeader
+          title="Cosmetic titles"
+          subtitle="Pick one title for your public Pulse profile. Badge titles stay available."
+          icon={<Crown className="size-4" />}
+          action={
+            <Badge tone="amber">{data.active_title ?? "No title"}</Badge>
+          }
+        />
+        <div className="grid grid-cols-2 gap-2 p-5 lg:grid-cols-3">
+          {data.titles.map((title) => {
+            const active =
+              (data.equipped.title || "") ===
+              (title.key === "none" ? "" : title.label);
+            return (
+              <div
+                key={title.key}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 ${
+                  active
+                    ? "border-lime/40 bg-lime/[0.07]"
+                    : "border-line/70 bg-elevated/20"
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-ink">
+                    {title.label}
+                  </p>
+                  <p className="truncate text-[10px] text-muted">
+                    {title.owned ? title.description : title.source}
+                  </p>
+                </div>
+                {active ? (
+                  <Badge tone="lime">Active</Badge>
+                ) : title.owned ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void equip("title", title.key)}
+                    loading={equipping === `title:${title.key}`}
+                  >
+                    Equip
+                  </Button>
+                ) : (
+                  <Lock className="size-3.5 shrink-0 text-dim" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card className="border-sky/20 bg-sky/[0.04] p-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky" />
+          <div>
+            <p className="text-xs font-semibold text-ink">Rewards, not commerce</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {data.disclosure} Streak freeze tokens protect one missed study day
+              each. Cosmetics are visual only and never change your attendance,
+              marks, grades or XP curve.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-dim">
+              <span className="inline-flex items-center gap-1">
+                <Trophy className="size-3 text-amber" /> {data.wallet.chests_claimed} chests
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Snowflake className="size-3 text-sky" /> {data.wallet.streak_freezes} freezes
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Zap className="size-3 text-lime" /> Fixed XP, no draw
+              </span>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
