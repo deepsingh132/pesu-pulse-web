@@ -345,3 +345,106 @@ export function RewardsPage() {
               <span className="font-semibold text-amber">
                 +{data.weekly.goal_bonus_xp} XP
               </span>{" "}
+              bonus.
+            </p>
+
+            <div className="mt-4 rounded-xl border border-line/70 bg-elevated/30 p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                {data.weekly.claimed ? "You received" : "You will receive"}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                {rewardLine(chestReward)}
+              </p>
+              {chestReward.cosmetics.length ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {chestReward.cosmetics.map((item) => (
+                    <RewardChip
+                      key={`${item.kind}:${item.key}`}
+                      kind={item.kind}
+                      label={item.label}
+                      source={item.source}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-[10px] text-dim">
+                  Base XP and a freeze token this week. The next fixed cosmetic
+                  is shown below.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                onClick={() => void claim()}
+                loading={claiming}
+                disabled={claiming || data.weekly.claimed || !data.weekly.eligible}
+              >
+                <Gift className="size-3.5" />
+                {data.weekly.claimed
+                  ? "Claimed this week"
+                  : data.weekly.eligible
+                    ? "Open weekly chest"
+                    : "Keep studying"}
+              </Button>
+              {data.weekly.claimed_at ? (
+                <span className="text-[10px] text-dim">
+                  Claimed {new Date(data.weekly.claimed_at).toLocaleString()}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-sky/20 bg-sky/[0.04] p-3">
+              <Snowflake className="mt-0.5 size-4 shrink-0 text-sky" />
+              <p className="text-[10px] leading-relaxed text-muted">
+                Freeze tokens are spent from the streak calendar when you choose
+                a missed day. They do not expire, and extra tokens stop at the
+                wallet cap.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line/70 bg-elevated/20 p-3.5">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+              <CalendarDays className="size-3.5" /> Fixed chest track
+            </p>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-muted">
+              Every chest includes +30 XP and 1 freeze token, plus any milestone
+              below. The weekly goal adds +10 XP; a full freeze wallet turns the
+              token into +10 XP.
+            </p>
+            <div className="mt-2 space-y-2">
+              {data.upcoming.map((item) => (
+                <div
+                  key={item.chest_number}
+                  className="flex items-start gap-2 rounded-lg border border-line/60 bg-surface/60 px-2.5 py-2"
+                >
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-amber/30 bg-amber/10 text-[9px] font-bold text-amber">
+                    {item.chest_number}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-medium text-ink">
+                      Chest #{item.chest_number}
+                    </p>
+                    {item.cosmetics.length ? (
+                      <p className="text-[10px] leading-relaxed text-muted">
+                        {item.cosmetics.map((entry) => entry.label).join(" · ")}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-dim">
+                        +30 XP · 1 freeze token · +10 XP if the weekly goal is met
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-dim">
+              This track is identical for everyone and does not change when you
+              open a chest.
+            </p>
+          </div>
+        </div>
+      </Card>
+
