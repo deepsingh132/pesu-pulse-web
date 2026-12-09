@@ -448,3 +448,75 @@ export function RewardsPage() {
         </div>
       </Card>
 
+      <Card>
+        <CardHeader
+          title="Profile frames"
+          subtitle="Frames from badges and the fixed weekly chest track."
+          icon={<Frame className="size-4" />}
+          action={<Badge tone="amber">{frameMeta?.label ?? "None"}</Badge>}
+        />
+        <div className="grid grid-cols-2 gap-3 p-5 lg:grid-cols-4">
+          {data.frames.map((frame) => {
+            const active = data.equipped.frame === frame.key;
+            return (
+              <div
+                key={frame.key}
+                className={`rounded-xl border p-3 ${
+                  active
+                    ? "border-lime/40 bg-lime/[0.07]"
+                    : "border-line/70 bg-elevated/20"
+                }`}
+              >
+                <span className="relative mx-auto flex size-24 items-center justify-center">
+                  <span
+                    className={`absolute flex items-center justify-center rounded-full border border-line bg-elevated text-sm font-semibold text-ink ${
+                      frame.key === "none" ? "inset-0" : "inset-[21%]"
+                    }`}
+                  >
+                    {user?.photo && !photoBroken ? (
+                      <img
+                        src={user.photo}
+                        alt=""
+                        onError={() => setPhotoBroken(true)}
+                        className="size-full rounded-full object-cover"
+                      />
+                    ) : (
+                      initials(user?.name ?? user?.email ?? "P")
+                    )}
+                  </span>
+                  <ProfileFrame
+                    variant={frame.key as ProfileFrameKey}
+                    className={`absolute inset-0 size-full ${
+                      frame.owned ? "" : "grayscale"
+                    }`}
+                    glow={active && Boolean(user?.is_owner)}
+                  />
+                </span>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-ink">{frame.label}</p>
+                  {active ? <Badge tone="lime">Equipped</Badge> : null}
+                </div>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                  {frame.description}
+                </p>
+                {frame.owned && !active ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mt-2 w-full"
+                    onClick={() => void equip("frame", frame.key)}
+                    loading={equipping === `frame:${frame.key}`}
+                  >
+                    <Check className="size-3.5" /> Equip
+                  </Button>
+                ) : !frame.owned ? (
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] text-dim">
+                    <Lock className="size-3" /> {frame.source}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
