@@ -258,3 +258,133 @@ function WingedShieldBadge({
           <path d="M400 176 Q443 183 446 171 Q436 205 398 198Z" />
         </g>
         {/* shield */}
+        <path
+          d="M313 49 L401 91 L402 171 L313 269 L224 171 L224 91Z"
+          fill={`url(#${uid}-gold)`}
+          stroke="#6c3000"
+          strokeWidth="7"
+        />
+        <path
+          d="M313 63 L389 99 L389 166 L313 251 L237 166 L237 99Z"
+          fill="#07144e"
+          stroke="#fff2a0"
+          strokeWidth="3"
+        />
+        <path d="M313 66 L357 100 L313 186 L268 100Z" fill={`url(#${uid}-gem)`} />
+        <path d="M268 100 L313 186 L243 164 L243 104Z" fill={`url(#${uid}-blue)`} />
+        <path d="M357 100 L383 104 L383 164 L313 186Z" fill={`url(#${uid}-blue)`} />
+        <path d="M243 164 L313 186 L313 251 L252 170Z" fill={gem.mid} />
+        <path d="M383 164 L313 186 L313 251 L374 170Z" fill={gem.dark} />
+        <path d="M313 49 L313 186 L268 100Z" fill={gem.light} opacity=".55" />
+        <path d="M313 49 L357 100 L313 186Z" fill={metal.light} opacity=".5" />
+        {/* center sparkle */}
+        <circle cx="313" cy="186" r="24" fill={`url(#${uid}-shine)`} stroke="none" />
+        <path
+          d="M313 155 L320 180 L345 186 L320 192 L313 217 L306 192 L281 186 L306 180Z"
+          fill="white"
+          stroke="none"
+        />
+        {/* stars */}
+        <g fill={`url(#${uid}-gem)`} stroke="#9d4800" strokeWidth="4">
+          <path d="M240 229 L253 251 L278 244 L266 267 L280 289 L255 281 L240 304 L234 278 L211 268 L234 258Z" />
+          <path d="M386 229 L373 251 L348 244 L360 267 L346 289 L371 281 L386 304 L392 278 L415 268 L392 258Z" />
+          <path d="M313 264 L327 286 L350 294 L328 304 L313 326 L298 304 L276 294 L299 286Z" />
+        </g>
+        <g fill="#fff39b" stroke="#d76b00" strokeWidth="2">
+          <path d="M240 247 L245 264 L262 266 L248 276 L251 291 L239 281 L226 291 L231 275 L219 265 L235 264Z" />
+          <path d="M386 247 L381 264 L364 266 L378 276 L375 291 L387 281 L400 291 L395 275 L407 265 L391 264Z" />
+          <path d="M313 281 L319 296 L334 297 L322 307 L326 318 L313 310 L300 318 L304 307 L292 297 L307 296Z" />
+        </g>
+      </g>
+      <GlyphOverlay badgeKey={badgeKey} x={313} y={166} scale={1.35} />
+    </svg>
+  );
+}
+
+function CrystalBadge({
+  badgeKey,
+  metal,
+  gem,
+  size,
+  earned,
+  className,
+}: {
+  badgeKey: string;
+  metal: { light: string; mid: string; dark: string };
+  gem: { light: string; mid: string; dark: string };
+  size: number;
+  earned: boolean;
+  className: string;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  return (
+    <svg
+      viewBox="0 0 626 417"
+      width={size}
+      height={(size * 417) / 626}
+      aria-hidden="true"
+      className={className}
+      style={earned ? undefined : { filter: "grayscale(1)", opacity: 0.55 }}
+    >
+      <defs>
+        <linearGradient id={`${uid}-gold`} x2="0.2" y2="1">
+          <stop stopColor={metal.light} />
+          <stop offset="0.35" stopColor={metal.mid} />
+          <stop offset="0.75" stopColor={metal.mid} />
+          <stop offset="1" stopColor={metal.dark} />
+        </linearGradient>
+        <linearGradient id={`${uid}-crystal`} x2="0.8" y2="1">
+          <stop stopColor={gem.light} />
+          <stop offset="0.35" stopColor={gem.mid} />
+          <stop offset="1" stopColor={gem.dark} />
+        </linearGradient>
+      </defs>
+      <g stroke="#a35b12" strokeWidth="4" strokeLinejoin="round">
+        {/* wings */}
+        <g fill={`url(#${uid}-gold)`}>
+          <path d="M198 159 Q112 129 74 31 Q65 105 143 178Z" />
+          <path d="M192 175 Q111 161 77 92 Q83 150 155 198Z" />
+          <path d="M188 191 Q117 199 88 151 Q103 207 163 217Z" />
+          <path d="M428 159 Q514 129 552 31 Q561 105 483 178Z" />
+          <path d="M434 175 Q515 161 549 92 Q543 150 471 198Z" />
+          <path d="M438 191 Q509 199 538 151 Q523 207 463 217Z" />
+        </g>
+        <g fill={metal.light} stroke="#d38b22" strokeWidth="3">
+          <path d="M191 139 Q158 91 145 79 Q173 87 208 132Z" />
+          <path d="M186 158 Q149 122 131 113 Q162 119 203 152Z" />
+          <path d="M435 139 Q468 91 481 79 Q453 87 418 132Z" />
+          <path d="M440 158 Q477 122 495 113 Q464 119 423 152Z" />
+        </g>
+        {/* outer circular frame */}
+        <circle cx="313" cy="202" r="133" fill={`url(#${uid}-gold)`} stroke="#713b08" strokeWidth="8" />
+        <circle cx="313" cy="202" r="113" fill="#683708" stroke="#ffe18a" strokeWidth="6" />
+        <circle cx="313" cy="202" r="101" fill="#061b4d" stroke="#dca13d" strokeWidth="5" />
+        {/* crystal */}
+        <path
+          d="M313 104 L381 143 L406 204 L374 267 L313 300 L251 267 L220 204 L245 143Z"
+          fill={`url(#${uid}-crystal)`}
+          stroke="#b6efff"
+          strokeWidth="3"
+        />
+        <path d="M313 104 L313 204 L245 143Z" fill={gem.light} />
+        <path d="M313 104 L381 143 L313 204Z" fill={gem.mid} />
+        <path d="M381 143 L406 204 L313 204Z" fill={gem.dark} />
+        <path d="M245 143 L313 204 L220 204Z" fill={gem.mid} opacity="0.75" />
+        <path d="M313 204 L406 204 L374 267Z" fill={gem.dark} opacity="0.9" />
+        <path d="M313 204 L374 267 L313 300Z" fill={gem.mid} />
+        <path d="M313 204 L313 300 L251 267Z" fill={gem.dark} opacity="0.85" />
+        <path d="M313 204 L251 267 L220 204Z" fill={gem.mid} opacity="0.8" />
+        <path d="M245 143 L313 104 L281 176Z" fill="#fff" opacity=".45" stroke="none" />
+        {/* ornamental diamonds */}
+        <g fill={`url(#${uid}-crystal)`} stroke="#fff0ae" strokeWidth="4">
+          <path d="M313 43 L335 66 L313 89 L291 66Z" />
+          <path d="M313 316 L338 340 L313 365 L288 340Z" />
+          <path d="M184 174 L207 189 L194 211 L173 198Z" />
+          <path d="M442 174 L453 198 L432 211 L419 189Z" />
+        </g>
+        <g fill={`url(#${uid}-gold)`}>
+          <path d="M215 275 L243 283 L230 312 L198 329Z" />
+          <path d="M411 275 L383 283 L396 312 L428 329Z" />
+        </g>
+      </g>
+      <GlyphOverlay badgeKey={badgeKey} x={313} y={202} scale={1.35} />
