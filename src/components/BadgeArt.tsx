@@ -518,3 +518,73 @@ function EpicCrestBadge({
       <g fill="#fff7d0">
         <path d="M313 20 L318 38 L336 44 L318 50 L313 69 L307 50 L290 44 L307 38Z" />
         <circle cx="104" cy="146" r="4" />
+        <circle cx="522" cy="146" r="4" />
+        <circle cx="180" cy="92" r="3" />
+        <circle cx="446" cy="92" r="3" />
+      </g>
+      <GlyphOverlay badgeKey={badgeKey} x={313} y={300} scale={1.45} />
+    </svg>
+  );
+}
+
+export function BadgeMedal({
+  badgeKey,
+  tier,
+  earned = true,
+  size = 76,
+  className = "",
+  glow = false,
+}: {
+  badgeKey: string;
+  tier: Tier;
+  earned?: boolean;
+  size?: number;
+  className?: string;
+  glow?: boolean;
+}) {
+  const gem = GEM[badgeKey] ?? GEM.first_review;
+  const metal = METAL[tier];
+  const design =
+    tier === "epic"
+      ? "crest"
+      : badgeKey === "streak_7" ||
+          badgeKey === "streak_30" ||
+          badgeKey === "reviews_1000" ||
+          badgeKey === "perfect_week"
+        ? "crystal"
+        : "shield";
+
+  if (design === "crest") {
+    return (
+      <EpicCrestBadge
+        badgeKey={badgeKey}
+        size={size}
+        earned={earned}
+        className={className}
+        glow={glow && earned}
+      />
+    );
+  }
+  if (design === "crystal") {
+    return (
+      <CrystalBadge
+        badgeKey={badgeKey}
+        metal={metal}
+        gem={gem}
+        size={size}
+        earned={earned}
+        className={className}
+      />
+    );
+  }
+  return (
+    <WingedShieldBadge
+      badgeKey={badgeKey}
+      metal={metal}
+      gem={gem}
+      size={size}
+      earned={earned}
+      className={className}
+    />
+  );
+}
