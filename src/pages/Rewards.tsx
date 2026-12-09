@@ -215,3 +215,133 @@ export function RewardsPage() {
   const themeMeta = data.themes.find((theme) => theme.key === data.equipped.theme);
   const jagoMeta = data.jago.find((item) => item.key === data.equipped.jago);
 
+  return (
+    <div className="space-y-5">
+      <header>
+        <Link
+          to="/achievements"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" /> Achievements
+        </Link>
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
+          <Gift className="size-3.5" /> Collectibles
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Rewards</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Weekly chests, streak freeze tokens and a shelf of cosmetics. Every
+          chest shows its contents before you claim it — no purchases, random
+          draws, cash or real-world prizes.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Freeze tokens
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold text-sky">
+            <Snowflake className="size-5" /> {data.wallet.streak_freezes}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            {data.wallet.max_streak_freezes} max · {data.wallet.freezes_used} used
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Chests opened
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold text-amber">
+            <Gift className="size-5" /> {data.wallet.chests_claimed}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            Next: chest #{data.next_chest_number}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            This week
+          </p>
+          <p className="mt-1 text-2xl font-semibold text-lime">
+            {data.weekly.active_days}/{data.weekly.active_days_target}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            active days · {data.weekly.reviews} reviews
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+            Active title
+          </p>
+          <p className="mt-1 truncate text-lg font-semibold text-ink">
+            {data.active_title || "No title"}
+          </p>
+          <p className="mt-0.5 text-[10px] text-dim">
+            {frameMeta?.label ?? "No frame"} · {themeMeta?.label ?? "Pulse Lime"}
+          </p>
+        </Card>
+      </div>
+
+      <Card className={data.weekly.claimed ? "" : "border-amber/25"}>
+        <CardHeader
+          title={`Weekly chest #${data.weekly.chest_number}`}
+          subtitle={`${shortDate(data.weekly.week_start)} – ${shortDate(
+            data.weekly.week_end,
+          )} · study on ${data.weekly.active_days_target} days or review ${data.weekly.reviews_target} cards`}
+          icon={<Gift className="size-4" />}
+          action={
+            <Badge
+              tone={
+                data.weekly.claimed
+                  ? "lime"
+                  : data.weekly.eligible
+                    ? "amber"
+                    : "muted"
+              }
+            >
+              {data.weekly.claimed
+                ? "Claimed"
+                : data.weekly.eligible
+                  ? "Ready"
+                  : "Locked"}
+            </Badge>
+          }
+        />
+        <div className="grid gap-5 p-5 lg:grid-cols-[1.2fr_0.8fr]">
+          <div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between text-[10px] text-dim">
+                  <span>Active study days</span>
+                  <span>
+                    {data.weekly.active_days}/{data.weekly.active_days_target}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={dayProgress}
+                  label="Weekly active days"
+                  className="mt-1.5"
+                  color={data.weekly.active_days >= data.weekly.active_days_target ? "var(--color-lime)" : "var(--color-amber)"}
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between text-[10px] text-dim">
+                  <span>Card reviews</span>
+                  <span>
+                    {data.weekly.reviews}/{data.weekly.reviews_target}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={reviewProgress}
+                  label="Weekly reviews"
+                  className="mt-1.5"
+                  color={data.weekly.reviews >= data.weekly.reviews_target ? "var(--color-lime)" : "var(--color-sky)"}
+                />
+              </div>
+            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-muted">
+              Either route opens the chest. Hitting {data.weekly.reviews_target}{" "}
+              reviews before you open it adds a{" "}
+              <span className="font-semibold text-amber">
+                +{data.weekly.goal_bonus_xp} XP
+              </span>{" "}
