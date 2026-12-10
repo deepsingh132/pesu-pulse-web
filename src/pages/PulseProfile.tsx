@@ -116,3 +116,126 @@ export function PulseProfilePage() {
         </p>
       </header>
 
+      <Card>
+        <div className="flex flex-col items-center gap-5 p-6 sm:flex-row sm:items-start">
+          <div className="relative flex size-32 shrink-0 items-center justify-center">
+            <span className="absolute inset-[21%] flex items-center justify-center overflow-hidden rounded-full border border-line bg-elevated text-2xl font-semibold text-ink">
+              {data.photo && !photoBroken ? (
+                <img
+                  src={data.photo}
+                  alt=""
+                  onError={() => setPhotoBroken(true)}
+                  className="size-full rounded-full object-cover"
+                />
+              ) : (
+                initials(data.name)
+              )}
+            </span>
+            <ProfileFrame
+              variant={frame}
+              className="absolute inset-0 size-full"
+              glow={data.frame_glow}
+            />
+          </div>
+
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                {data.name}
+              </h1>
+              {data.active_title ? (
+                <Badge
+                  tone={exclusiveTitles.has(data.active_title) ? "lime" : "amber"}
+                  className={
+                    exclusiveTitles.has(data.active_title)
+                      ? "founder-title"
+                      : undefined
+                  }
+                >
+                  {exclusiveTitles.has(data.active_title) ? (
+                    <Crown className="size-3" />
+                  ) : null}
+                  {data.active_title}
+                </Badge>
+              ) : null}
+              {data.is_self ? <Badge tone="lime">You</Badge> : null}
+            </div>
+            {secondary ? (
+              <p className="mt-0.5 text-sm text-muted">{secondary}</p>
+            ) : null}
+            {data.bio ? (
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted sm:mx-0">
+                {data.bio}
+              </p>
+            ) : null}
+            {classLine ? (
+              <p className="mt-3 text-[11px] text-dim">{classLine}</p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-[10px] text-dim sm:justify-start">
+              <span>Joined {joined(data.joined_at)}</span>
+              <span className="inline-flex items-center gap-1">
+                <Trophy className="size-3" /> {data.badges?.length ?? 0} badges
+              </span>
+            </div>
+            {data.is_self ? (
+              <Link to="/settings" className="mt-4 inline-block">
+                <Button size="sm" variant="secondary">
+                  Edit profile
+                </Button>
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </Card>
+
+      {data.stats ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Card className="p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+              Level
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-sky">
+              {data.stats.level}
+            </p>
+            <p className="mt-0.5 text-[10px] text-dim">
+              {data.stats.total_xp.toLocaleString()} XP
+            </p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+              Study streak
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold text-amber">
+              <Flame className="size-4" /> {data.stats.current_streak}
+            </p>
+            <p className="mt-0.5 text-[10px] text-dim">
+              Best {data.stats.best_streak} days
+            </p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+              Cards reviewed
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-lime">
+              {data.stats.total_reviews.toLocaleString()}
+            </p>
+            <p className="mt-0.5 text-[10px] text-dim">
+              {data.stats.imported_decks} imported deck
+              {data.stats.imported_decks === 1 ? "" : "s"}
+            </p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+              ISA mocks
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-2xl font-semibold text-ink">
+              <Target className="size-4 text-sky" /> {data.stats.mock_attempts}
+            </p>
+            <p className="mt-0.5 text-[10px] text-dim">
+              {data.stats.media_decks} media deck
+              {data.stats.media_decks === 1 ? "" : "s"}
+            </p>
+          </Card>
+        </div>
+      ) : null}
+
