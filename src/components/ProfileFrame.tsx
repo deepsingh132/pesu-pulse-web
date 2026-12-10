@@ -124,3 +124,132 @@ export function ProfileFrame({
         </>
       )}
 
+      {variant === "flame" && (
+        <RotatedPetals
+          count={12}
+          fill={`url(#${uid}-metal)`}
+          stroke={colors.dark}
+          path="M80 8 C89 20 94 29 94 38 C94 47 88 54 80 54 C72 54 66 47 66 38 C66 29 71 20 80 8Z"
+        />
+      )}
+
+      {variant === "ice" && (
+        <RotatedPetals
+          count={10}
+          fill={`url(#${uid}-metal)`}
+          stroke={colors.dark}
+          path="M80 6 L88 25 L80 35 L72 25 Z"
+        />
+      )}
+
+      {variant === "bronze" && (
+        <g fill={`url(#${uid}-metal)`} stroke={colors.dark} strokeWidth="1.2">
+          {Array.from({ length: 12 }).map((_, index) => (
+            <rect
+              key={index}
+              x="75"
+              y="8"
+              width="10"
+              height="18"
+              rx="3"
+              transform={`rotate(${index * 30} 80 80)`}
+            />
+          ))}
+        </g>
+      )}
+
+      {variant === "laurel" && (
+        <g fill={`url(#${uid}-metal)`} stroke={colors.dark} strokeWidth="1">
+          {Array.from({ length: 16 }).map((_, index) => (
+            <ellipse
+              key={index}
+              cx="80"
+              cy="15"
+              rx="5.5"
+              ry="13"
+              transform={`rotate(${index * 22.5} 80 80)`}
+            />
+          ))}
+        </g>
+      )}
+
+      {variant === "aurora" && (
+        <RotatedPetals
+          count={10}
+          fill={`url(#${uid}-metal)`}
+          stroke={colors.dark}
+          path="M80 6 C91 17 97 28 95 38 C93 48 85 54 80 54 C75 54 67 48 65 38 C63 28 69 17 80 6Z"
+        />
+      )}
+
+      {variant === "starlight" && (
+        <RotatedPetals
+          count={8}
+          fill={`url(#${uid}-metal)`}
+          stroke={colors.dark}
+          path="M80 4 L86 24 L106 18 L92 34 L108 44 L88 44 L84 64 L76 44 L56 44 L72 34 L58 18 L78 24 Z"
+        />
+      )}
+
+      {/* Medal ring */}
+      <circle
+        cx="80"
+        cy="80"
+        r="52"
+        fill="none"
+        stroke={colors.dark}
+        strokeWidth="10"
+      />
+      <circle
+        cx="80"
+        cy="80"
+        r="52"
+        fill="none"
+        stroke={`url(#${uid}-metal)`}
+        strokeWidth="7.5"
+      />
+      <circle
+        cx="80"
+        cy="80"
+        r="57"
+        fill="none"
+        stroke={colors.light}
+        strokeWidth="1.5"
+        opacity="0.7"
+      />
+      <circle
+        cx="80"
+        cy="80"
+        r="47"
+        fill="none"
+        stroke={colors.dark}
+        strokeWidth="2"
+        opacity="0.9"
+      />
+      <circle
+        cx="80"
+        cy="80"
+        r="45.5"
+        fill="none"
+        stroke={colors.light}
+        strokeWidth="1.2"
+        opacity="0.45"
+      />
+
+      {/* Top crest */}
+      <path
+        d="M80 18 L91 31 L80 43 L69 31 Z"
+        fill={`url(#${uid}-metal)`}
+        stroke={colors.dark}
+        strokeWidth="1.5"
+      />
+      <path d="M80 23 L85 31 L80 37 L75 31 Z" fill="#fff" opacity="0.5" />
+
+      {/* Bottom crest */}
+      <path
+        d="M64 128 L80 151 L96 128 L80 137 Z"
+        fill={`url(#${uid}-metal)`}
+        stroke={colors.dark}
+        strokeWidth="1.5"
+      />
+
