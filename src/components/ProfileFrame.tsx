@@ -253,3 +253,23 @@ export function ProfileFrame({
         strokeWidth="1.5"
       />
 
+      {variant === "rose" && (
+        <path
+          d="M80 142 C74 135 62 127 62 118 C62 111 68 107 74 107 C77 107 80 109 80 109 C80 109 83 107 86 107 C92 107 98 111 98 118 C98 127 86 135 80 142Z"
+          fill={colors.mid}
+          stroke={colors.dark}
+          strokeWidth="1.5"
+        />
+      )}
+
+      {variant === "blue" && (
+        <path
+          d="M80 140 L88 147 L80 154 L72 147 Z"
+          fill={`url(#${uid}-metal)`}
+          stroke={colors.dark}
+          strokeWidth="1.2"
+        />
+      )}
+    </svg>
+  );
+}
