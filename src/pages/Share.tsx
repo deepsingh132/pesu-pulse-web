@@ -233,3 +233,128 @@ export function SharePage() {
         </div>
       ) : null}
 
+      {pending.length ? (
+        <Card>
+          <CardHeader
+            title="Waiting to be saved"
+            subtitle="Shared while you were offline or not signed in"
+            icon={<Loader2 className="size-4" />}
+          />
+          <div className="divide-y divide-line/60">
+            {pending.map((entry) => (
+              <div key={entry.id} className="flex items-center gap-3 px-4 py-3">
+                <FileText className="size-4 shrink-0 text-sky" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-ink">
+                    {entry.title || entry.files[0]?.name || entry.url || entry.text}
+                  </p>
+                  <p className="text-[10px] text-dim">
+                    {entry.files.length
+                      ? `${entry.files.length} file${entry.files.length === 1 ? "" : "s"} · ${sizeLabel(entry.files[0].size)}`
+                      : entry.url || "Text"}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => void savePending(entry)}
+                  loading={saving}
+                >
+                  Save
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          title="Saved shares"
+          subtitle={`${data?.items.length ?? 0} saved`}
+          icon={<Inbox className="size-4" />}
+        />
+        {loading && !data ? (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Could not load shared items"
+            body={error}
+            onRetry={() => void refetch()}
+          />
+        ) : !data?.items.length ? (
+          <div className="space-y-3 p-4">
+            <EmptyState
+              title="Nothing shared yet"
+              body="Use your phone's share sheet on a PDF or link and choose PESU Pulse."
+            />
+            <JagoCoach title="Share straight from WhatsApp or Drive">
+              Open a PDF or link, tap Share, and choose PESU Pulse. It lands here
+              without downloading and finding the file again.
+            </JagoCoach>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/60">
+            {data.items.map((item) => (
+              <div key={item.id} className="flex items-start gap-3 px-4 py-3">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-sky">
+                  {item.kind === "file" ? (
+                    <FileText className="size-4" />
+                  ) : (
+                    <Link2 className="size-4" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-ink">
+                    {item.title || item.filename || item.url || "Shared item"}
+                  </p>
+                  <p className="truncate text-[10px] text-dim">
+                    {item.kind === "file"
+                      ? `${item.filename || "File"} · ${sizeLabel(item.size)}`
+                      : item.url || item.text}
+                  </p>
+                  {item.text && item.url ? (
+                    <p className="mt-0.5 line-clamp-2 text-[10px] text-muted">
+                      {item.text}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {item.kind === "file" ? (
+                    <a
+                      href={`/api/share/items/${item.id}/file`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open ${item.title}`}
+                      className="rounded p-1.5 text-dim hover:text-sky"
+                    >
+                      <Download className="size-3.5" />
+                    </a>
+                  ) : item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open ${item.title}`}
+                      className="rounded p-1.5 text-dim hover:text-sky"
+                    >
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => void remove(item.id)}
+                    aria-label={`Remove ${item.title}`}
+                    className="rounded p-1.5 text-dim hover:text-danger"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
