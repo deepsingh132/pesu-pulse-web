@@ -239,3 +239,110 @@ export function PulseProfilePage() {
         </div>
       ) : null}
 
+      {data.badges || (data.titles && data.titles.length) ? (
+        <Card>
+          <CardHeader
+            title="Achievements"
+            subtitle="Badges and titles earned on PESU Pulse"
+            icon={<Trophy className="size-4" />}
+            action={
+              <Badge tone="amber">
+                {data.badges?.length ?? 0} earned
+              </Badge>
+            }
+          />
+          {data.badges && data.badges.length ? (
+            <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
+              {data.badges.map((badge) => (
+                <div
+                  key={badge.key}
+                  className="rounded-xl border border-line/70 bg-elevated/25 p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <BadgeMedal
+                      badgeKey={badge.key}
+                      tier={badge.tier}
+                      size={84}
+                      className="shrink-0"
+                      glow={
+                        data.is_self &&
+                        data.is_owner &&
+                        badge.key === "streak_100"
+                      }
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">
+                        {badge.title}
+                      </p>
+                      <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                        {badge.description}
+                      </p>
+                      {badge.title_reward ? (
+                        <p className="mt-1 text-[10px] text-amber">
+                          Title: {badge.title_reward}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-5 text-[11px] text-muted">
+              No badges earned yet.
+            </div>
+          )}
+          {data.titles && data.titles.length ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-line/60 px-5 py-3">
+              <span className="text-[10px] uppercase tracking-[0.14em] text-dim">
+                Titles
+              </span>
+              {data.titles.map((title) => {
+                const exclusive = exclusiveTitles.has(title);
+                return (
+                  <Badge
+                    key={title}
+                    tone={exclusive ? "lime" : "amber"}
+                    className={exclusive ? "founder-title" : undefined}
+                  >
+                    {exclusive ? <Crown className="size-3" /> : null}
+                    {title}
+                  </Badge>
+                );
+              })}
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {data.stats === null &&
+      data.badges === null &&
+      !(data.titles && data.titles.length) ? (
+        <Card className="p-5">
+          <p className="text-xs font-medium text-ink">
+            This student keeps their study details private.
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            Their profile is visible, but badges, titles and stats are hidden.
+          </p>
+        </Card>
+      ) : null}
+
+      {user?.id === data.id ? (
+        <Card className="p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Zap className="size-4 text-lime" />
+            <p className="text-xs text-muted">
+              This is your public profile. Choose what is visible in Settings.
+            </p>
+            <Link to="/settings" className="ml-auto">
+              <Button size="sm" variant="secondary">
+                Profile settings
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
