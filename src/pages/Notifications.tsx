@@ -168,3 +168,126 @@ function PushStatusCard({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+export function NotificationsPage() {
+  const toast = useToast();
+  const { data, loading, error, refetch } = useApi<UpdatesPayload>(
+    "/updates/center?limit=100",
+    { pollMs: 60_000 },
+  );
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  const [marking, setMarking] = useState(false);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState<Set<string>>(new Set());
+
+  const items = useMemo(
+    () =>
+      (data?.items ?? []).filter(
+        (item) =>
+          !removed.has(item.id) &&
+          (filter === "all" || filterOf(item) === filter),
+      ),
+    [data?.items, filter, removed],
+  );
+
+  async function remove(item: UpdateItem) {
+    if (deleting.has(item.id)) return;
+    setRemoved((current) => new Set(current).add(item.id));
+    setDeleting((current) => new Set(current).add(item.id));
+    try {
+      await api.del(`/updates/items/${encodeURIComponent(item.id)}`);
+      window.dispatchEvent(new Event("pesu:updates-seen"));
+      toast.push("Notification deleted", "success");
+      await refetch(true);
+    } catch (err) {
+      setRemoved((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not delete notification",
+        "error",
+      );
+    } finally {
+      setDeleting((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  }
+
+  async function markAllRead() {
+    setMarking(true);
+    try {
+      await api.post("/updates/seen");
+      window.dispatchEvent(new Event("pesu:updates-seen"));
+      await refetch(true);
+      toast.push("Notification centre marked read", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not mark notifications read",
+        "error",
+      );
+    } finally {
+      setMarking(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
+          <p className="mt-1 text-sm text-muted">
+            Attendance, deadlines, results, class reminders, chat and section
+            activity in one place. This inbox clears after 24 hours.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(data?.unread ?? 0) > 0 ? (
+            <Badge tone="sky">{data?.unread} unread</Badge>
+          ) : null}
+          <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+            <RefreshCw className="size-3.5" />
+            Refresh
+          </Button>
+          {data?.items.length ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => void markAllRead()}
+              loading={marking}
+            >
+              Mark all read
+            </Button>
+          ) : null}
+        </div>
+      </header>
+
+      <PushStatusCard onChanged={() => void refetch(true)} />
+
+      <div
+        role="tablist"
+        aria-label="Notification filters"
+        className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1"
+      >
+        {FILTERS.map((entry) => (
+          <button
+            key={entry.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === entry.key}
+            onClick={() => setFilter(entry.key)}
+            className={cx(
+              "min-h-10 shrink-0 rounded-lg px-3 text-[11px] font-medium transition",
+              filter === entry.key
+                ? "bg-elevated text-ink"
+                : "text-muted hover:text-ink",
+            )}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+
