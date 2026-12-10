@@ -125,3 +125,49 @@ export function InviteCard() {
                     </Button>
                   </div>
 
+                  <div className="rounded-xl border border-line bg-elevated/40 px-3 py-2">
+                    <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+                      Invite link
+                    </p>
+                    <p className="mt-1 truncate font-mono text-[11px] text-muted">
+                      {data.share_url}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => void shareInvite()}>
+                      <Share2 className="size-3.5" /> Share invite
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        void copyText(data.share_url, "Invite link copied.")
+                      }
+                    >
+                      <Copy className="size-3.5" /> Copy link
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      loading={busy}
+                      onClick={() => void regenerate()}
+                    >
+                      <RefreshCw className="size-3.5" /> New QR
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+
+              <p className="text-[11px] leading-relaxed text-dim">
+                {status === "revoked"
+                  ? "This sample QR was revoked. Generate a new code if you need one."
+                  : `${data.invite.used_count} of ${data.invite.max_uses} demo invites used. No real accounts are created in this demo.`}
+              </p>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  );
+}
