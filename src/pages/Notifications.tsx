@@ -291,3 +291,91 @@ export function NotificationsPage() {
         ))}
       </div>
 
+      {loading && !data ? (
+        <Skeleton className="h-72 w-full" />
+      ) : error ? (
+        <Card>
+          <ErrorState
+            title="Could not load notifications"
+            body={error}
+            onRetry={() => void refetch()}
+          />
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <EmptyState
+            title={
+              filter === "all"
+                ? "Nothing new in the last 24 hours"
+                : "Nothing in this filter"
+            }
+            body={
+              filter === "all"
+                ? "Attendance changes, deadlines, results and class activity appear here, then clear after 24 hours."
+                : "Try another filter or wait for the next sync."
+            }
+          />
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="divide-y divide-line/60">
+            {items.map((item) => {
+              const Icon = iconFor(item.kind, item.tone);
+              return (
+                <SwipeToDelete
+                  key={item.id}
+                  onDelete={() => void remove(item)}
+                >
+                  <div className="flex items-stretch transition hover:bg-elevated/50">
+                    <Link
+                      to={item.href}
+                      className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3"
+                    >
+                      <span
+                        className={cx(
+                          "flex size-9 shrink-0 items-center justify-center rounded-xl bg-elevated",
+                          TONE_TEXT[item.tone],
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-medium text-ink">
+                          {item.title}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                          {item.subtitle}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[10px] text-dim">
+                        {item.when ? relativeTime(item.when) : ""}
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      aria-label={`Delete notification: ${item.title}`}
+                      title="Delete notification"
+                      onClick={() => void remove(item)}
+                      disabled={deleting.has(item.id)}
+                      className="tap-target my-2 mr-2 flex shrink-0 items-center justify-center rounded-lg px-2 text-dim transition hover:bg-danger/10 hover:text-danger focus-visible:text-danger disabled:opacity-40"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </SwipeToDelete>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      <p className="text-[10px] leading-relaxed text-dim">
+        This inbox clears after 24 hours. Swipe a notification left to delete
+        it, or use its trash button. High-value alerts in “Since your last
+        visit” last 7 days; assignment alerts stay until 7 days after their
+        deadline. Quiet hours, per-type toggles, the daily cap and exam-week
+        mode live in Settings → Push notifications.
+      </p>
+    </div>
+  );
+}
