@@ -228,3 +228,128 @@ export function CommandPalette({
     return () => window.cancelAnimationFrame(frame);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const id = ++requestId.current;
+    const term = query.trim();
+    if (!term) {
+      setGroups([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    // A short debounce keeps a fast typist from issuing one request per
+    // keystroke. The request id above still discards out-of-order responses.
+    const timer = window.setTimeout(async () => {
+      try {
+        const payload = await api.get<SearchPayload>(
+          `/search?q=${encodeURIComponent(term)}&limit=6`,
+        );
+        if (id === requestId.current) {
+          setGroups(payload.groups);
+          setActive(0);
+        }
+      } catch (err) {
+        if (id === requestId.current) {
+          setGroups([]);
+          setError(
+            err instanceof ApiError ? err.message : "Search is unavailable.",
+          );
+        }
+      } finally {
+        if (id === requestId.current) setLoading(false);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query, open, attempt]);
+
+  const displayed = useMemo<SearchGroup[]>(() => {
+    if (query.trim()) return groups;
+    return [{ key: "actions", label: "Go to", items: actions }];
+  }, [actions, groups, query]);
+
+  const flat = useMemo(
+    () => displayed.flatMap((group) => group.items),
+    [displayed],
+  );
+
+  useEffect(() => {
+    if (active > flat.length - 1) setActive(0);
+  }, [active, flat.length]);
+
+  function activate(item: SearchItem) {
+    onClose();
+    if (item.href === "#platform-tour") {
+      startPlatformTour();
+      return;
+    }
+    if (item.external) {
+      window.open(item.href, "_blank", "noreferrer");
+    } else {
+      navigate(item.href);
+    }
+  }
+
+  let cursor = -1;
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Search PESU Pulse"
+      subtitle="Subjects, assignments, cards, classmates, notices and chat"
+      wide
+    >
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-3.5 size-4 text-dim"
+        />
+        <input
+          ref={inputRef}
+          autoFocus
+          role="combobox"
+          aria-label="Search PESU Pulse"
+          aria-autocomplete="list"
+          aria-expanded={flat.length > 0}
+          aria-controls="pulse-search-results"
+          aria-activedescendant={
+            flat[active] ? `pulse-search-option-${active}` : undefined
+          }
+          aria-describedby="pulse-search-help"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setActive((index) => Math.min(index + 1, Math.max(0, flat.length - 1)));
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setActive((index) => Math.max(0, index - 1));
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              const item = flat[active];
+              if (item) activate(item);
+            }
+          }}
+          placeholder="Type to search, or pick a page…"
+          className="w-full rounded-xl border border-line bg-elevated py-3 pl-10 pr-16 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/50"
+        />
+        <kbd className="pointer-events-none absolute right-3 top-3 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-dim">
+          esc
+        </kbd>
+      </div>
+      <p id="pulse-search-help" className="sr-only">
+        Use the up and down arrows to choose a result, then Enter to open it.
+        Escape closes search.
+      </p>
+      <p aria-live="polite" role="status" className="sr-only">
+        {loading
+          ? "Searching"
+          : query.trim()
+            ? `${flat.length} result${flat.length === 1 ? "" : "s"}`
+            : `${flat.length} pages and actions`}
+      </p>
+
