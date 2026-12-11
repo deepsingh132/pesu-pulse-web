@@ -120,3 +120,131 @@ const FEATURES: {
   },
 ];
 
+export function SettingsPage() {
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const offline = useOffline();
+  const { enabled: lowData, setEnabled: setLowData } = useLowData();
+  const install = useInstallPrompt();
+  const isIOS =
+    typeof navigator !== "undefined" &&
+    /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const toast = useToast();
+  const { user, refresh: refreshUser, logout } = useAuth();
+  const { start: startPlatformTour } = usePlatformTour();
+  const { data, loading, refetch } = useApi<SettingsPayload>("/settings");
+
+  const [target, setTarget] = useState(75);
+  const [threshold, setThreshold] = useState(75);
+  const [semEnd, setSemEnd] = useState("");
+  const [interval, setIntervalMinutes] = useState(15);
+  const [features, setFeatures] = useState<Record<FeatureKey, boolean> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [textSize, setTextSizeState] = useState<TextSize>(() => getTextSize());
+  const [reduceMotion, setReduceMotionState] = useState(() => getReduceMotion());
+  const [notifyPermission, setNotifyPermission] =
+    useState<NotificationState>(notificationState());
+  const [profileBio, setProfileBio] = useState("");
+  const [profileVisibility, setProfileVisibility] = useState<
+    "everyone" | "course" | "section" | "nobody"
+  >("everyone");
+  const [profileShowAchievements, setProfileShowAchievements] = useState(true);
+  const [profileShowStats, setProfileShowStats] = useState(true);
+
+  useEffect(() => {
+    if (!data) return;
+    setTarget(data.target_pct);
+    setThreshold(data.alert_threshold);
+    setSemEnd(data.sem_end_date ?? "");
+    setIntervalMinutes(data.sync_interval_minutes);
+    setFeatures(data.features);
+    setProfileBio(data.profile_bio);
+    setProfileVisibility(data.profile_visibility);
+    setProfileShowAchievements(data.profile_show_achievements);
+    setProfileShowStats(data.profile_show_stats);
+  }, [data]);
+
+  async function toggleGamification(value: boolean) {
+    setBusy("gamification");
+    try {
+      await api.patch("/settings", { gamification_enabled: value });
+      await refreshUser();
+      await refetch(true);
+      toast.push(
+        value
+          ? "Gamification is back on."
+          : "Gamification paused. Your progress is safe in the machine.",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not change gamification.",
+        "error",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function patch(body: Record<string, unknown>, message?: string) {
+    try {
+      await api.patch("/settings", body);
+      await refetch(true);
+      if (message) toast.push(message, "success");
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Save failed", "error");
+    }
+  }
+
+  async function enableMessageNotifications() {
+    const result = await enableChatNotifications();
+    setNotifyPermission(result);
+    if (result === "granted") {
+      toast.push("Notifications enabled on this device", "success");
+    } else if (result === "denied") {
+      toast.push("Notifications are blocked in your browser settings", "error");
+    } else if (result === "unsupported") {
+      toast.push("This browser does not support notifications", "error");
+    }
+  }
+
+  async function savePreferences() {
+    setSaving(true);
+    try {
+      await api.patch("/settings", {
+        target_pct: target,
+        alert_threshold: threshold,
+        sem_end_date: semEnd || null,
+        sync_interval_minutes: interval,
+      });
+      await refetch(true);
+      toast.push("Preferences saved", "success");
+    } catch (err) {
+      toast.push(err instanceof ApiError ? err.message : "Save failed", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleFeature(key: FeatureKey, value: boolean) {
+    setFeatures((prev) => (prev ? { ...prev, [key]: value } : prev));
+    try {
+      await api.patch("/settings", { features: { [key]: value } });
+    } catch (err) {
+      setFeatures((prev) => (prev ? { ...prev, [key]: !value } : prev));
+      toast.push(err instanceof ApiError ? err.message : "Could not save", "error");
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
