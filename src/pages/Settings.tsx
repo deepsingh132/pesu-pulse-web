@@ -826,3 +826,133 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      <Card tour="settings-device">
+        <CardHeader
+          title="Appearance"
+          subtitle="Light, dark, or follow your device — saved on this device"
+          icon={<Sun className="size-4" />}
+        />
+        <div className="p-5">
+          <div
+            role="radiogroup"
+            aria-label="Theme"
+            className="grid grid-cols-3 gap-2"
+          >
+            {(
+              [
+                ["system", "System", Monitor, "Follows your phone or computer"],
+                ["light", "Light", Sun, "Bright surfaces"],
+                ["dark", "Dark", Moon, "Original PESU Pulse look"],
+              ] as const
+            ).map(([value, label, Icon, hint]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={themeMode === value}
+                aria-label={`${label} theme — ${hint}`}
+                onClick={() => setThemeMode(value)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-medium transition ${
+                  themeMode === value
+                    ? "border-lime/50 bg-lime/10 text-lime shadow-[inset_0_0_0_1px_rgba(201,245,109,0.15)]"
+                    : "border-line text-muted hover:bg-elevated hover:text-ink"
+                }`}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-dim">
+            System is the default and switches automatically with your device’s
+            light/dark setting. On desktop, the sidebar toggle switches between
+            light and dark immediately. On mobile, choose an option above.
+          </p>
+          {showRewards ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line/70 bg-elevated/30 p-3">
+              <span className="flex size-8 items-center justify-center rounded-full border border-line bg-surface">
+                <Palette className="size-4 text-lime" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-ink">
+                  Accent:{" "}
+                  {ACCENTS.find((accent) => accent.key === data.theme_accent)
+                    ?.label ?? "Pulse Lime"}
+                </p>
+                <p className="text-[10px] text-dim">
+                  Collect accents from the weekly chest and equip them in Rewards.
+                </p>
+              </div>
+              <Link to="/rewards">
+                <Button size="sm" variant="secondary">
+                  Change accent
+                </Button>
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Accessibility"
+          subtitle="Text size, motion and keyboard shortcuts — saved on this device"
+          icon={<Accessibility className="size-4" />}
+        />
+        <div className="space-y-4 p-5">
+          <div>
+            <p className="text-sm font-medium text-ink">Text size</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Also respects your browser or phone font-size setting.
+            </p>
+            <div
+              id="text-size-options"
+              role="radiogroup"
+              aria-label="Text size"
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {(
+                [
+                  ["normal", "Default"],
+                  ["large", "Large"],
+                  ["xlarge", "Largest"],
+                ] as const
+              ).map(([value, label], index, all) => {
+                const change = (next: TextSize) => {
+                  setTextSizeState(next);
+                  setTextSize(next);
+                };
+                const move = (step: number) => {
+                  const next = all[(index + step + all.length) % all.length][0];
+                  change(next);
+                  const group = document.getElementById("text-size-options");
+                  const button = group?.children[
+                    (index + step + all.length) % all.length
+                  ] as HTMLElement | undefined;
+                  button?.focus();
+                };
+                return (
+                  <button
+                    key={value}
+                    id={`text-size-${value}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={textSize === value}
+                    tabIndex={textSize === value ? 0 : -1}
+                    onClick={() => change(value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                        event.preventDefault();
+                        move(1);
+                      } else if (
+                        event.key === "ArrowLeft" ||
+                        event.key === "ArrowUp"
+                      ) {
+                        event.preventDefault();
+                        move(-1);
+                      } else if (event.key === " " || event.key === "Enter") {
+                        event.preventDefault();
+                        change(value);
+                      }
+                    }}
+                    className={cx(
