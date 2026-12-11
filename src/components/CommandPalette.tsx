@@ -128,3 +128,103 @@ const ACTIONS: SearchItem[] = [
     href: "#platform-tour",
     kind: "explore",
   },
+  {
+    title: "Assignments",
+    subtitle: "Deadlines and submission status",
+    href: "/assignments",
+    kind: "action",
+  },
+  {
+    title: "Course materials",
+    subtitle: "Slides, notes, QB, Q&A and MCQs",
+    href: "/materials",
+    kind: "action",
+  },
+  {
+    title: "Settings",
+    subtitle: "Targets, notifications and privacy",
+    href: "/settings",
+    kind: "action",
+  },
+  {
+    title: "Open PESU Academy portal",
+    subtitle: "Submit, register, pay or download from the official portal",
+    href: "https://www.pesuacademy.com/Academy/s/studentProfilePESU",
+    kind: "external",
+    external: true,
+  },
+];
+
+const ICONS: Record<string, typeof Compass> = {
+  subject: BookOpen,
+  assignment: ClipboardList,
+  deck: Layers,
+  card: Layers,
+  material: FileText,
+  classmate: Users,
+  notice: Megaphone,
+  chat: MessageCircle,
+  club: Compass,
+  action: ArrowRight,
+  study: GraduationCap,
+  ai: Sparkles,
+  inbox: Inbox,
+  explore: Compass,
+  external: ExternalLink,
+};
+
+export function CommandPalette({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { start: startPlatformTour } = usePlatformTour();
+  const platform = user?.platform_features ?? {};
+  const gamificationOn = user?.gamification_enabled ?? true;
+  const actions = useMemo(
+    () =>
+      ACTIONS.filter((item) => {
+        if (item.href === "/achievements") {
+          return gamificationOn && (platform.achievements ?? true);
+        }
+        if (item.href === "/rewards") {
+          return gamificationOn && (platform.rewards ?? false);
+        }
+        if (item.href === "/leaderboards") {
+          return gamificationOn && (platform.leaderboards ?? false);
+        }
+        if (item.href === "/duels") {
+          return gamificationOn && (platform.duels ?? true);
+        }
+        return true;
+      }),
+    [gamificationOn, platform.achievements, platform.duels, platform.leaderboards, platform.rewards],
+  );
+  const [query, setQuery] = useState("");
+  const [groups, setGroups] = useState<SearchGroup[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [active, setActive] = useState(0);
+  const requestId = useRef(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setGroups([]);
+    setActive(0);
+    // <dialog>.showModal() focuses the first focusable element (the close
+    // button). Move focus to the search field after the dialog has opened so a
+    // Ctrl/Cmd+K followed immediately by typing always lands here.
+    const frame = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open]);
+
