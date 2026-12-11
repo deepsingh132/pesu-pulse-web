@@ -451,3 +451,90 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      {/* Widgets */}
+      <Card>
+        <CardHeader
+          title="Dashboard widgets"
+          subtitle="Turn each card on or off independently — changes save instantly"
+          icon={<LayoutGrid className="size-4" />}
+        />
+        <div className="grid grid-cols-1 gap-1 p-3 md:grid-cols-2">
+          {FEATURES.map((feature) => (
+            <Toggle
+              key={feature.key}
+              label={feature.label}
+              description={feature.description}
+              checked={features?.[feature.key] ?? false}
+              onChange={(value) => void toggleFeature(feature.key, value)}
+            />
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Section directory"
+          subtitle="Who can see you in your division, and whether your attendance is shared"
+          icon={<Users className="size-4" />}
+        />
+        <div className="space-y-3 p-5">
+          <Toggle
+            label="Appear in the section directory"
+            description="Show your name and SRN to students in your branch and division."
+            checked={data.share_directory}
+            onChange={(value) => void patch({ share_directory: value })}
+          />
+          <Toggle
+            label="Share my attendance percentage"
+            description="Off by default. Classmates see your overall % next to your name."
+            checked={data.share_attendance}
+            onChange={(value) => void patch({ share_attendance: value })}
+          />
+          <p className="text-[11px] leading-relaxed text-dim">
+            The portal does not publish a class roster, so the directory only lists
+            students who have joined PESU Pulse in your section.
+          </p>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Profile photo"
+          subtitle="Who can see your PESU photo in chat and the section directory"
+          icon={<Camera className="size-4" />}
+        />
+        <div className="space-y-3 p-5">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted">Show my photo to</span>
+            <select
+              value={data.photo_privacy}
+              onChange={(event) =>
+                void patch({
+                  photo_privacy: event.target
+                    .value as typeof data.photo_privacy,
+                })
+              }
+              className="rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-lime/40"
+            >
+              <option value="section">Only my section (default)</option>
+              <option value="course">My course — includes other sections</option>
+              <option value="everyone">Anyone on PESU Pulse</option>
+              <option value="nobody">Nobody — initials only</option>
+            </select>
+          </label>
+          <p className="text-[11px] leading-relaxed text-dim">
+            {data.photo_privacy === "section"
+              ? "Classmates in your division see your PESU photo in chat and the section list."
+              : data.photo_privacy === "course"
+                ? "Students in your branch and programme see it, including other sections."
+                : data.photo_privacy === "everyone"
+                  ? "Any approved PESU Pulse student with a linked PESU account can see it."
+                  : "Your photo is hidden everywhere; people see your initials. You still see your own photo."}
+          </p>
+          <p className="text-[11px] leading-relaxed text-dim">
+            This is separate from who can message you. Choosing “Nobody” does not
+            remove you from your section room or existing chats.
+          </p>
+        </div>
+      </Card>
+
