@@ -248,3 +248,95 @@ export function SettingsPage() {
 
   if (!data) return null;
 
+  const platform = user?.platform_features ?? {};
+  const gamificationOn = data.gamification_enabled;
+  const showAchievements = gamificationOn && (platform.achievements ?? true);
+  const showStreaks = gamificationOn && (platform.streak_xp ?? true);
+  const showLeaderboards =
+    gamificationOn && (platform.leaderboards ?? false);
+  const showRewards = gamificationOn && (platform.rewards ?? false);
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-muted">
+          Tune targets, dashboard widgets, privacy and device preferences.
+        </p>
+      </header>
+
+      <div data-tour="settings-tour">
+        <Card className="border-sky/25 bg-sky/[0.04]">
+          <CardHeader
+            title="Platform tour"
+            subtitle="Replay the spotlight walkthrough of every feature whenever you want."
+            icon={<Sparkles className="size-4 text-sky" />}
+            action={
+              <Button size="sm" variant="secondary" onClick={startPlatformTour}>
+                <Sparkles className="size-3.5" /> Replay tour
+              </Button>
+            }
+          />
+          <div className="px-5 py-3 text-[11px] leading-relaxed text-muted">
+            This demo starts with sample data. Replaying
+            it never changes your settings, attendance or study data.
+          </div>
+        </Card>
+      </div>
+
+      <Card className="border-lime/25 bg-lime/[0.04]">
+        <CardHeader
+          title="Gamification"
+          subtitle="One switch for the whole arcade"
+          icon={<Gamepad className="size-4" />}
+          action={
+            <Badge tone={data.gamification_enabled ? "lime" : "muted"}>
+              {data.gamification_enabled ? "On" : "Paused"}
+            </Badge>
+          }
+        />
+        <div className="p-5">
+          <Toggle
+            checked={data.gamification_enabled}
+            onChange={(value) => void toggleGamification(value)}
+            disabled={busy === "gamification"}
+            label="Keep gamification switched on"
+            description="Turn this off and streaks, XP, badges, ranks, chests, cosmetics and duels all take a nap. Your progress stays exactly where you left it and comes back when you flip the switch again."
+          />
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Account"
+          subtitle={data.email}
+          icon={<Settings2 className="size-4" />}
+          action={<Badge tone="lime">Demo</Badge>}
+        />
+        <div className="p-5">
+          <p className="text-xs leading-relaxed text-muted">
+            This source-available demo runs on synthetic data in your browser.
+            Account and authentication screens are intentionally omitted.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => void logout()}>
+              <LogOut className="size-3.5" /> Sign out
+            </Button>
+            {showAchievements ? (
+              <Link
+                to="/achievements"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-amber transition hover:bg-amber/10"
+              >
+                <Trophy className="size-3.5" /> Achievements
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </Card>
+
+      {import.meta.env.VITE_GAMIFICATION_STREAK !== "false" && showStreaks ? (
+        <ProgressPanel detailed />
+      ) : null}
+
+      <InviteCard />
+
