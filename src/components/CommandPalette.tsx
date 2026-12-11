@@ -353,3 +353,108 @@ export function CommandPalette({
             : `${flat.length} pages and actions`}
       </p>
 
+      <div
+        id="pulse-search-results"
+        role="listbox"
+        aria-label="Search results"
+        className="mt-3 max-h-[24rem] overflow-y-auto overscroll-contain"
+      >
+        {loading ? (
+          <div className="flex items-center gap-2 px-2 py-6 text-xs text-dim">
+            <Loader2 className="size-3.5 animate-spin" />
+            Searching…
+          </div>
+        ) : error ? (
+          <div role="alert" className="px-2 py-6 text-center">
+            <p className="text-sm text-danger">{error}</p>
+            <p className="mt-1 text-xs text-muted">
+              Check your connection, then retry.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
+              Retry search
+            </Button>
+          </div>
+        ) : flat.length === 0 ? (
+          <p className="px-2 py-8 text-center text-sm text-muted">
+            No matches for “{query.trim()}”.
+          </p>
+        ) : (
+          displayed.map((group) => (
+            <section
+              key={group.key}
+              role="group"
+              aria-label={group.label}
+              className="mb-2"
+            >
+              <p
+                aria-hidden="true"
+                className="px-2 pb-1 text-[10px] uppercase tracking-[0.14em] text-dim"
+              >
+                {group.label}
+              </p>
+              <div role="presentation" className="space-y-0.5">
+                {group.items.map((item) => {
+                  cursor += 1;
+                  const index = cursor;
+                  const Icon = ICONS[item.kind] ?? Compass;
+                  return (
+                    <button
+                      key={`${group.key}-${item.href}-${item.title}`}
+                      id={`pulse-search-option-${index}`}
+                      type="button"
+                      role="option"
+                      aria-selected={index === active}
+                      tabIndex={-1}
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => activate(item)}
+                      className={cx(
+                        "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition",
+                        index === active
+                          ? "bg-elevated text-ink ring-1 ring-lime/40"
+                          : "text-muted hover:bg-elevated/60",
+                      )}
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                        <Icon aria-hidden="true" className="size-3.5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-ink">
+                          {item.title}
+                        </span>
+                        {item.subtitle ? (
+                          <span className="mt-0.5 block truncate text-[11px] text-dim">
+                            {item.subtitle}
+                          </span>
+                        ) : null}
+                      </span>
+                      {index === active ? (
+                        <span
+                          aria-hidden="true"
+                          className="rounded border border-line px-1.5 py-0.5 text-[10px] text-dim"
+                        >
+                          ↵
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-line/60 pt-2 text-[10px] text-dim">
+        <span>↑↓ navigate</span>
+        <span>↵ open</span>
+        <span>esc close</span>
+        <span className="ml-auto">⌘K or Ctrl+K</span>
+      </div>
+    </Modal>
+  );
+}
