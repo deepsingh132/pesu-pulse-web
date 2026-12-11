@@ -748,3 +748,81 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      <Card>
+        <CardHeader
+          title="Install PESU Pulse"
+          subtitle="Full-screen app with an offline shell — no store, no APK"
+          icon={<Smartphone className="size-4" />}
+        />
+        <div className="space-y-3 p-5">
+          {install.installed ? (
+            <p className="text-xs text-lime">
+              Installed. PESU Pulse now opens in its own window.
+            </p>
+          ) : install.canInstall ? (
+            <Button size="sm" onClick={() => void install.install()}>
+              <Smartphone className="size-3.5" />
+              Install app
+            </Button>
+          ) : isIOS ? (
+            <p className="text-xs leading-relaxed text-muted">
+              On iPhone or iPad: open this page in <strong>Safari</strong>, tap{" "}
+              <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted">
+              On Android Chrome: open the browser menu and choose{" "}
+              <strong>Install app</strong> (or “Add to Home screen”). On desktop
+              Chrome/Edge, use the install icon in the address bar.
+            </p>
+          )}
+          <p className="text-[11px] leading-relaxed text-dim">
+            The app shell and the last successful response for every page are
+            saved on this device, so attendance and flashcards open on weak campus
+            Wi-Fi. Flashcards reviewed offline are queued and synced when the
+            server is reachable. Signing out clears every saved copy.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-elevated/40 px-3 py-2">
+            <span className="text-[11px] text-dim">
+              {offline.pending
+                ? `${offline.pending} review${offline.pending === 1 ? "" : "s"} waiting to sync`
+                : "Offline copy is up to date"}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (!window.confirm("Clear saved pages and queued reviews on this device?")) {
+                  return;
+                }
+                void clearOfflineData().then(() =>
+                  toast.push("Offline copy cleared", "success"),
+                );
+              }}
+            >
+              Clear saved data
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Data saving"
+          subtitle="Slower refresh, less background traffic"
+          icon={<Smartphone className="size-4" />}
+        />
+        <div className="space-y-2 p-5">
+          <Toggle
+            checked={lowData}
+            onChange={setLowData}
+            label="Low-data mode"
+            description="Chat updates every 15 seconds instead of 3, dashboard and Today checks run three times less often, and API requests carry Save-Data. Offline caching still works."
+          />
+          <p className="text-[11px] leading-relaxed text-dim">
+            Defaults to your browser or phone’s data-saver setting. Manual PDF and
+            resource downloads are unchanged.
+          </p>
+        </div>
+      </Card>
+
