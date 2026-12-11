@@ -638,3 +638,113 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      {showLeaderboards ? (
+      <Card>
+        <CardHeader
+          title="Leaderboards"
+          subtitle="Opt-in section, course and global study rankings"
+          icon={<Medal className="size-4" />}
+          action={
+            <Badge tone={data.leaderboard_opt_in ? "lime" : "muted"}>
+              {data.leaderboard_opt_in
+                ? data.leaderboard_display === "alias"
+                  ? data.leaderboard_alias || "Alias"
+                  : "Display name"
+                : "Hidden"}
+            </Badge>
+          }
+        />
+        <div className="space-y-3 p-5">
+          <p className="text-[11px] leading-relaxed text-muted">
+            Leaderboards are opt-in only. Choose whether to appear, and whether
+            to show your display name or an anonymous alias. Demo accounts are always excluded. Attendance, marks, grades, SRN and email never
+            appear.
+          </p>
+          <Link to="/leaderboards">
+            <Button size="sm" variant="secondary">
+              <Trophy className="size-3.5" /> Manage leaderboard visibility
+            </Button>
+          </Link>
+        </div>
+      </Card>
+      ) : null}
+
+      <Card id="chat">
+        <CardHeader
+          title="Chat"
+          subtitle="Direct messages, and who is allowed to start them with you"
+          icon={<MessageCircle className="size-4" />}
+        />
+        <div className="space-y-3 p-5">
+          <Toggle
+            label="Allow direct messages"
+            description="Turn off to refuse new conversations. Existing chats stay readable."
+            checked={data.chat_enabled}
+            onChange={(value) => void patch({ chat_enabled: value })}
+          />
+          {data.chat_enabled ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-muted">Who can message me</span>
+              <select
+                value={data.chat_privacy}
+                onChange={(event) =>
+                  void patch({ chat_privacy: event.target.value as typeof data.chat_privacy })
+                }
+                className="rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-lime/40"
+              >
+                <option value="section">Only my section (default)</option>
+                <option value="course">My course — includes other sections</option>
+                <option value="everyone">Anyone on PESU Pulse</option>
+                <option value="nobody">Nobody new (read-only)</option>
+              </select>
+            </label>
+          ) : null}
+          {data.chat_enabled && data.chat_privacy === "course" ? (
+            <p className="rounded-lg border border-sky/20 bg-sky/5 px-3 py-2 text-[11px] leading-relaxed text-sky">
+              You are discoverable to students in other sections of your branch and
+              programme who also chose “My course”. Section chat is unaffected.
+            </p>
+          ) : null}
+          <p className="text-[11px] leading-relaxed text-dim">
+            The section room is separate: everyone in your division can read and post
+            there. Hiding from the directory still lets you read it.
+          </p>
+
+          <div className="rounded-xl border border-line bg-elevated/40 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                  <BellRing className="size-3.5 text-lime" />
+                  Message notifications
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-dim">
+                  A notification for new chats while PESU Pulse is open in another
+                  tab or running in the background.
+                </p>
+              </div>
+              {notifyPermission === "granted" ? (
+                <Badge tone="lime">On</Badge>
+              ) : notifyPermission === "denied" ? (
+                <Badge tone="danger">Blocked</Badge>
+              ) : notifyPermission === "unsupported" ? (
+                <Badge tone="muted">Unsupported</Badge>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void enableMessageNotifications()}
+                >
+                  Enable
+                </Button>
+              )}
+            </div>
+            {notifyPermission === "denied" ? (
+              <p className="mt-2 text-[10px] leading-relaxed text-amber">
+                Allow notifications for this site in your browser settings, then
+                reload this page.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </Card>
+
