@@ -538,3 +538,103 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      <Card>
+        <CardHeader
+          title="Pulse profile"
+          subtitle="What other students can see on your profile page"
+          icon={<Trophy className="size-4" />}
+          action={
+            user?.id ? (
+              <Link
+                to={`/pulse/${user.id}`}
+                className="inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
+              >
+                View my profile
+              </Link>
+            ) : null
+          }
+        />
+        <div className="space-y-4 p-5">
+          <Field label="Short bio" hint="Optional. Up to 240 characters.">
+            <textarea
+              value={profileBio}
+              onChange={(event) => setProfileBio(event.target.value)}
+              rows={3}
+              maxLength={240}
+              placeholder="What are you studying, building or revising?"
+              className="w-full rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink outline-none focus:border-lime/60"
+            />
+          </Field>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted">
+              Who can see my profile
+            </span>
+            <select
+              value={profileVisibility}
+              onChange={(event) =>
+                setProfileVisibility(
+                  event.target.value as typeof profileVisibility,
+                )
+              }
+              className="rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-lime/40"
+            >
+              <option value="everyone">Anyone on PESU Pulse</option>
+              <option value="course">My course — same branch and programme</option>
+              <option value="section">Only my section</option>
+              <option value="nobody">Only me</option>
+            </select>
+          </label>
+          {gamificationOn ? (
+            <>
+              <Toggle
+                label="Show badges, titles and rewards"
+                description="Your earned badge shelf and cosmetic titles appear on your profile."
+                checked={profileShowAchievements}
+                onChange={setProfileShowAchievements}
+              />
+              <Toggle
+                label="Show study stats"
+                description="Level, XP, streak, review count and deck counts. No attendance or marks."
+                checked={profileShowStats}
+                onChange={setProfileShowStats}
+              />
+            </>
+          ) : (
+            <p className="rounded-xl border border-line/70 bg-elevated/30 px-3 py-2.5 text-[11px] text-dim">
+              Gamification is paused, so badges, titles and study stats are
+              hidden from your profile. Your saved values return with the switch.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                void patch(
+                  {
+                    profile_bio: profileBio.trim(),
+                    profile_visibility: profileVisibility,
+                    profile_show_achievements: profileShowAchievements,
+                    profile_show_stats: profileShowStats,
+                  },
+                  "Pulse profile updated",
+                )
+              }
+            >
+              Save profile
+            </Button>
+            {showRewards ? (
+              <Link
+                to="/rewards"
+                className="text-[10px] text-amber hover:underline"
+              >
+                Change frame, accent or title →
+              </Link>
+            ) : null}
+          </div>
+          <p className="text-[11px] leading-relaxed text-dim">
+            Your email, SRN, attendance and marks are never shown on the public
+            Pulse profile. Photo visibility still follows the setting above.
+          </p>
+        </div>
+      </Card>
+
