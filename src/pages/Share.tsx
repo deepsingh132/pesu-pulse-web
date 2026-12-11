@@ -358,3 +358,10 @@ export function SharePage() {
         )}
       </Card>
 
+      <p className="text-[11px] leading-relaxed text-dim">
+        Shared files are private to your account and stay in your own shared
+        folder until you remove them.
+      </p>
+    </div>
+  );
+}
