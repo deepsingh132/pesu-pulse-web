@@ -340,3 +340,114 @@ export function SettingsPage() {
 
       <InviteCard />
 
+      {/* Targets */}
+      <Card>
+        <CardHeader
+          title="Attendance target"
+          subtitle="Everything is computed against this threshold"
+          icon={<Target className="size-4" />}
+          action={
+            <Button
+              size="sm"
+              onClick={() => void savePreferences()}
+              loading={saving}
+            >
+              Save preferences
+            </Button>
+          }
+        />
+        <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-2">
+          <div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-medium text-muted">Target attendance</span>
+              <span className="font-mono text-lg font-semibold text-lime">
+                {target}%
+              </span>
+            </div>
+            <input
+              type="range"
+              aria-label="Target attendance percentage"
+              min={50}
+              max={95}
+              step={1}
+              value={target}
+              onChange={(event) => setTarget(Number(event.target.value))}
+              className="mt-2 w-full accent-[var(--color-lime)]"
+            />
+            <p className="mt-1 text-[11px] text-dim">
+              PESU usually requires 75%. Keep it higher if you want a safety margin.
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-medium text-muted">Alert me below</span>
+              <span className="font-mono text-lg font-semibold text-amber">
+                {threshold}%
+              </span>
+            </div>
+            <input
+              type="range"
+              aria-label="Alert threshold percentage"
+              min={40}
+              max={100}
+              step={1}
+              value={threshold}
+              onChange={(event) => setThreshold(Number(event.target.value))}
+              className="mt-2 w-full accent-[var(--color-amber)]"
+            />
+            <p className="mt-1 text-[11px] text-dim">
+              Drives the red banner and the once-a-day low attendance email.
+            </p>
+          </div>
+
+          <Field label="Semester end date" hint="Used for 'classes left' projections.">
+            <Input
+              type="date"
+              value={semEnd}
+              onChange={(event) => setSemEnd(event.target.value)}
+            />
+          </Field>
+
+          <Field label="Semester" hint="Switching triggers a fresh sync.">
+            <select
+              value={data.selected_batch_class_id ?? ""}
+              onChange={(event) =>
+                void patch(
+                  { selected_batch_class_id: Number(event.target.value) },
+                  "Semester switched",
+                )
+              }
+              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+            >
+              {data.semesters.length ? (
+                data.semesters.map((semester) => (
+                  <option key={semester.batch_class_id} value={semester.batch_class_id}>
+                    {semester.class_name || `Semester ${semester.order}`}
+                  </option>
+                ))
+              ) : (
+                <option value="">No semesters synced</option>
+              )}
+            </select>
+          </Field>
+
+          <Field
+            label="Sync interval"
+            hint="Normal background interval. Around your timetable classes, attendance is checked every ~90s, then returns to this."
+          >
+            <select
+              value={interval}
+              onChange={(event) => setIntervalMinutes(Number(event.target.value))}
+              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+            >
+              {[5, 10, 15, 30, 60].map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  Every {minutes} minutes
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </Card>
+
