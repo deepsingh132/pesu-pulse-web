@@ -956,3 +956,60 @@ export function SettingsPage() {
                       }
                     }}
                     className={cx(
+                      "min-h-10 rounded-lg border px-3 text-xs transition",
+                      textSize === value
+                        ? "border-lime/50 bg-lime/10 text-lime"
+                        : "border-line text-muted hover:text-ink",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Toggle
+            label="Reduce motion"
+            description="Stops animations and smooth transitions in the app."
+            checked={reduceMotion}
+            onChange={(value) => {
+              setReduceMotionState(value);
+              setReduceMotion(value);
+            }}
+          />
+
+          <div className="rounded-xl border border-line bg-elevated/40 p-3.5">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted">
+              <Keyboard className="size-3.5" /> Keyboard shortcuts
+            </p>
+            <dl className="mt-2 grid gap-1.5 text-[11px] text-muted sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-2">
+                <dt>Search</dt>
+                <dd className="font-mono text-dim">Ctrl/⌘ K or /</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt>Close a dialog</dt>
+                <dd className="font-mono text-dim">Esc</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt>Move through search</dt>
+                <dd className="font-mono text-dim">↑ ↓</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt>Review: reveal</dt>
+                <dd className="font-mono text-dim">Space / Enter</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt>Review: rate</dt>
+                <dd className="font-mono text-dim">1 2 3 4</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </Card>
+
+    </div>
+  );
+}
+
