@@ -258,3 +258,79 @@ export const FEATURES: FeatureTour[] = [
     href: "/notifications",
     category: "Privacy & data",
     icon: Bell,
+    mascot: "Good alerts are the ones you actually want to read.",
+    cta: "Open notifications",
+  },
+  {
+    key: "offline_mode",
+    title: "Campus Wi-Fi died? Keep reading.",
+    short: "The last successful page is saved on your device.",
+    body: "Pulse keeps an offline copy of the pages you have opened and queues flashcard reviews when the connection drops. An amber banner tells you when you are on saved data.",
+    tips: [
+      "Open the pages you need before entering a weak-signal lab.",
+      "Offline reviews sync when you reconnect.",
+      "Signing out clears the saved copy from the device.",
+    ],
+    href: "/settings",
+    category: "Privacy & data",
+    icon: CloudOff,
+    mascot: "Bad Wi-Fi is a fact of campus life. Losing your notes is not.",
+    cta: "Open settings",
+  },
+  {
+    key: "low_data",
+    title: "Make your data last",
+    short: "Low-data mode checks less often and sends Save-Data.",
+    body: "Low-data mode backs chat polling off to 15 seconds, triples other polling intervals and marks API requests with Save-Data. It uses your phone's data-saver setting as the default.",
+    tips: [
+      "Turn it on for a long commute or a low balance.",
+      "Offline caching still works.",
+      "Manual downloads are unchanged.",
+    ],
+    href: "/settings",
+    category: "Privacy & data",
+    icon: Gauge,
+    mascot: "Less chatter, same answers.",
+    cta: "Open settings",
+  },
+  {
+    key: "chat_privacy",
+    title: "Control who can message you",
+    short: "Chat requests, blocking and section/course privacy.",
+    body: "Settings → Chat controls whether anyone, your course or only your section can start a DM. Chat requests need your acceptance, and blocking hides the conversation both ways.",
+    tips: [
+      "Cross-section DMs need both students to opt in.",
+      "You can block from a conversation or the roster.",
+      "Section notices remain visible even if DMs are off.",
+    ],
+    href: "/settings",
+    category: "Privacy & data",
+    icon: ShieldCheck,
+    mascot: "Your attention is yours to protect.",
+    cta: "Open privacy",
+  },
+  {
+    key: "clubs",
+    title: "Find your people in E-Clubs",
+    short: "Topic-led student communities with their own chat.",
+    body: "E-Clubs are student-created spaces for tech, cybersecurity, sports, music and anything else. Join a club to see its room and members.",
+    tips: [
+      "Browse by topic.",
+      "Create a club if your topic is missing.",
+      "Keep discussions respectful and on-topic.",
+    ],
+    href: "/clubs",
+    category: "Section",
+    icon: MessageCircle,
+    mascot: "The best study group is sometimes a club.",
+    cta: "Explore clubs",
+  },
+];
+
+export function featureByKey(key: string): FeatureTour | undefined {
+  return FEATURES.find((feature) => feature.key === key);
+}
+
+export function featurePath(href: string): string {
+  return href.split("?")[0];
+}
