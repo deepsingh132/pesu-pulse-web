@@ -496,3 +496,112 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     centered: true,
   });
 
+  if (user) {
+    const gamificationOn = user.gamification_enabled ?? true;
+    const phaseOn = (key: string, fallback: boolean) =>
+      gamificationOn && (user.platform_features?.[key] ?? fallback);
+    const pausedNotes: Record<string, string> = {};
+    if (!phaseOn("achievements", true)) {
+      pausedNotes.achievements =
+        "Achievements are currently paused on this deployment; your saved progress returns when the phase is re-enabled.";
+    }
+    if (!phaseOn("rewards", false)) {
+      pausedNotes.rewards =
+        "Rewards are currently paused on this deployment; this page shows the paused state and your saved items return when the phase is re-enabled.";
+    }
+    if (!phaseOn("leaderboards", false)) {
+      pausedNotes.leaderboards =
+        "Leaderboards are currently disabled on this deployment; this page explains the opt-in rankings until the phase is enabled.";
+    }
+    if (!phaseOn("duels", true)) {
+      pausedNotes.duels =
+        "Pulse Duel is currently paused on this deployment; this page shows the paused state until the phase is re-enabled.";
+    }
+    for (const step of steps) {
+      const note = pausedNotes[step.key];
+      if (note) step.body = `${step.body} ${note}`;
+    }
+  }
+
+  const prefetchByKey: Record<string, string[]> = {
+    welcome: [
+      "/dashboard",
+      "/today",
+      "/assignments",
+      "/flashcards/summary",
+      "/gamification/progress",
+    ],
+    pesu_link: [
+      "/dashboard",
+      "/today",
+      "/assignments",
+      "/flashcards/summary",
+      "/gamification/progress",
+    ],
+    today: [
+      "/dashboard",
+      "/today",
+      "/assignments",
+      "/flashcards/summary",
+      "/gamification/progress",
+    ],
+    navigation: [
+      "/dashboard",
+      "/today",
+      "/assignments",
+      "/flashcards/summary",
+      "/gamification/progress",
+    ],
+    attendance: ["/attendance"],
+    timetable: ["/timetable"],
+    results: ["/results"],
+    exam: ["/dashboard", "/flashcards/summary"],
+    assignments: ["/assignments"],
+    notifications: ["/updates/center?limit=100", "/notifications/status"],
+    materials: [
+      "/materials",
+      "/materials/bookmarks",
+      "/materials/index-all/status",
+      "/materials/index-subject/active",
+      "/materials/index-unit/active",
+    ],
+    annotations: ["/materials/annotations/recent?limit=200"],
+    esa_papers: [],
+    shared_inbox: ["/share/items"],
+    flashcards: [
+      "/flashcards/decks",
+      "/flashcards/summary",
+      "/attendance",
+      "/results",
+      "/materials",
+      "/materials/annotations/recent?limit=6",
+    ],
+    ai_bundle: [],
+    study_analytics: ["/flashcards/analytics"],
+    study_buddy: ["/study-buddy/overview"],
+    section: ["/section", "/section/notices"],
+    clubs: ["/clubs"],
+    chat: ["/chat/threads", "/chat/wallpaper"],
+    duels: ["/duels", "/duels/decks", "/section"],
+    achievements: ["/achievements"],
+    rewards: ["/rewards"],
+    leaderboards: ["/leaderboards?window=weekly"],
+    profile: user?.id ? [`/profile/${user.id}`] : [],
+    invite: ["/invites/me"],
+    explore: [],
+    privacy: ["/settings"],
+    device: ["/settings"],
+    finish: [
+      "/dashboard",
+      "/today",
+      "/assignments",
+      "/flashcards/summary",
+      "/gamification/progress",
+    ],
+  };
+
+  return steps.map((step) => ({
+    ...step,
+    prefetch: prefetchByKey[step.key] ?? [],
+  }));
+}
