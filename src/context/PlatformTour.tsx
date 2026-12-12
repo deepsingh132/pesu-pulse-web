@@ -210,3 +210,104 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, finish, goBack, goNext]);
 
+  useEffect(() => {
+    if (
+      !active ||
+      !step ||
+      location.pathname !== step.route
+    ) {
+      setRect(null);
+      return;
+    }
+    setRect(null);
+    if (step.centered) {
+      return;
+    }
+    let cancelled = false;
+    let scrolled = false;
+    let last = "";
+    const selectors = step.selectors?.length ? step.selectors : DEFAULT_SELECTORS;
+
+    const update = () => {
+      if (cancelled) return;
+      const nextViewport = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+      setViewport((current) =>
+        current.width === nextViewport.width &&
+        current.height === nextViewport.height
+          ? current
+          : nextViewport,
+      );
+      const target = findTarget(selectors);
+      if (!target) {
+        setRect(null);
+        return;
+      }
+      if (!scrolled) {
+        scrolled = true;
+        target.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: "auto",
+        });
+      }
+      const box = target.getBoundingClientRect();
+      const pad = 10;
+      const left = Math.max(8, box.left - pad);
+      const top = Math.max(8, box.top - pad);
+      const width = Math.min(
+        window.innerWidth - 16,
+        box.width + pad * 2,
+        window.innerWidth - left - 8,
+      );
+      const height = Math.min(
+        window.innerHeight - 16,
+        box.height + pad * 2,
+        window.innerHeight - top - 8,
+      );
+      if (width < 8 || height < 8) return;
+      const key = `${Math.round(left)}:${Math.round(top)}:${Math.round(
+        width,
+      )}:${Math.round(height)}`;
+      if (key === last) return;
+      last = key;
+      setRect({ left, top, width, height });
+    };
+
+    update();
+    const timer = window.setInterval(update, 180);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [active, step, location.pathname]);
+
+  const start = useCallback(() => {
+    if (!steps.length) return;
+    clearPrefetchedApi();
+    setRect(null);
+    setIndex(0);
+    setActive(true);
+  }, [steps.length]);
+
+  const stop = useCallback(() => {
+    void finish();
+  }, [finish]);
+
+  const value = useMemo<PlatformTourValue>(
+    () => ({
+      active,
+      stepIndex: index,
+      totalSteps: steps.length,
+      start,
+      stop,
+    }),
+    [active, index, start, steps.length, stop],
+  );
+
