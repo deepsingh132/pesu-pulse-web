@@ -311,3 +311,81 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
     [active, index, start, steps.length, stop],
   );
 
+  const tooltipStyle = useMemo<CSSProperties>(() => {
+    const width = Math.min(400, viewport.width - 24);
+    if (viewport.width < 760) {
+      const putOnTop = rect
+        ? rect.top + rect.height / 2 > viewport.height / 2
+        : false;
+      return {
+        left: 12,
+        right: 12,
+        ...(putOnTop ? { top: 12 } : { bottom: 12 }),
+        maxHeight: `${Math.min(viewport.height * 0.58, 460)}px`,
+        overflowY: "auto",
+      };
+    }
+    if (!rect || step?.centered) {
+      return {
+        left: "50%",
+        top: "50%",
+        transform: "translate(-50%, -50%)",
+        width,
+        maxHeight: `${Math.max(260, viewport.height - 40)}px`,
+        overflowY: "auto",
+      };
+    }
+    const below = viewport.height - (rect.top + rect.height) - 24;
+    const above = rect.top - 24;
+    const left = Math.min(
+      Math.max(16, rect.left + rect.width / 2 - width / 2),
+      viewport.width - width - 16,
+    );
+    if (below >= 230) {
+      return {
+        left,
+        top: rect.top + rect.height + 14,
+        width,
+        maxHeight: `${Math.max(200, below)}px`,
+        overflowY: "auto",
+      };
+    }
+    if (above >= 230) {
+      return {
+        left,
+        bottom: viewport.height - rect.top + 14,
+        width,
+        maxHeight: `${Math.max(200, above)}px`,
+        overflowY: "auto",
+      };
+    }
+    const rightSpace = viewport.width - (rect.left + rect.width) - 24;
+    const leftSpace = rect.left - 24;
+    if (rightSpace >= width) {
+      return {
+        left: rect.left + rect.width + 14,
+        top: Math.max(16, Math.min(rect.top, viewport.height - 320)),
+        width,
+        maxHeight: `${Math.max(200, viewport.height - 32)}px`,
+        overflowY: "auto",
+      };
+    }
+    if (leftSpace >= width) {
+      return {
+        right: viewport.width - rect.left + 14,
+        top: Math.max(16, Math.min(rect.top, viewport.height - 320)),
+        width,
+        maxHeight: `${Math.max(200, viewport.height - 32)}px`,
+        overflowY: "auto",
+      };
+    }
+    return {
+      right: 16,
+      bottom: 16,
+      width,
+      maxHeight: `${Math.min(viewport.height - 32, 520)}px`,
+      overflowY: "auto",
+    };
+  }, [rect, step?.centered, viewport.height, viewport.width]);
+  const StepIcon = step?.icon ?? Sparkles;
+
