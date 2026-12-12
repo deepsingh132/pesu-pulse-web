@@ -389,3 +389,133 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
   }, [rect, step?.centered, viewport.height, viewport.width]);
   const StepIcon = step?.icon ?? Sparkles;
 
+  return (
+    <PlatformTourContext.Provider value={value}>
+      {children}
+      {active && step && typeof document !== "undefined"
+        ? createPortal(
+            <>
+              {!step.centered && rect ? (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="fixed inset-0 z-[100]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    data-tour-spotlight="true"
+                    className="pointer-events-none fixed z-[101] rounded-2xl border-2 border-lime transition-[left,top,width,height] duration-200"
+                    style={{
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                      boxShadow:
+                        "0 0 0 4px rgba(201,245,109,0.14), 0 0 0 9999px rgba(3,7,18,0.82)",
+                    }}
+                  />
+                </>
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="fixed inset-0 z-[100] bg-[rgba(3,7,18,0.82)] backdrop-blur-[2px]"
+                />
+              )}
+              <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="platform-tour-title"
+                aria-describedby="platform-tour-body"
+                tabIndex={-1}
+                data-tour-card="true"
+                className="fixed z-[110] rounded-2xl border border-lime/30 bg-surface/98 text-ink shadow-2xl backdrop-blur outline-none"
+                style={tooltipStyle}
+              >
+                <div className="h-1 overflow-hidden rounded-t-2xl bg-line/60">
+                  <div
+                    className="h-full bg-lime transition-[width] duration-300"
+                    style={{
+                      width: `${((index + 1) / steps.length) * 100}%`,
+                    }}
+                  />
+                </div>
+                <div className="p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="lime">{step.chapter}</Badge>
+                    <span className="text-[10px] text-dim">
+                      {index + 1} of {steps.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void finish()}
+                      aria-label="Skip platform tour"
+                      className="ml-auto rounded-lg p-1 text-dim transition hover:bg-elevated hover:text-ink"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  <div className="mt-3 flex items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+                      <StepIcon className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h2
+                          id="platform-tour-title"
+                          className="text-base font-semibold tracking-tight text-ink"
+                        >
+                          {step.title}
+                        </h2>
+                        {step.key === "welcome" || step.key === "finish" ? (
+                          <Jago className="size-7" animated mood="wave" />
+                        ) : null}
+                      </div>
+                      <p
+                        id="platform-tour-body"
+                        className="mt-1 text-[13px] leading-relaxed text-muted"
+                      >
+                        {step.body}
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="mt-3 space-y-1.5">
+                    {step.tips.map((tip) => (
+                      <li
+                        key={tip}
+                        className="flex gap-2 text-[11px] leading-relaxed text-muted"
+                      >
+                        <Check className="mt-0.5 size-3 shrink-0 text-lime" />
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    {index === 0 ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-dim">
+                        <Sparkles className="size-3" /> Spotlight guided
+                      </span>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={goBack}
+                        aria-label="Previous tour step"
+                      >
+                        <ArrowLeft className="size-3.5" /> Back
+                      </Button>
+                    )}
+                    <div className="ml-auto flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void finish()}
+                        className="text-[11px] text-dim transition hover:text-ink"
+                      >
+                        Skip tour
+                      </button>
+                      <Button
+                        size="sm"
+                        onClick={goNext}
+                        aria-label={
+                          index === steps.length - 1
+                            ? "Finish platform tour"
