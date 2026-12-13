@@ -519,3 +519,40 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
                         aria-label={
                           index === steps.length - 1
                             ? "Finish platform tour"
+                            : "Next tour step"
+                        }
+                      >
+                        {index === steps.length - 1 ? (
+                          <>
+                            Finish <Check className="size-3.5" />
+                          </>
+                        ) : (
+                          <>
+                            Next <ArrowRight className="size-3.5" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-[10px] text-dim">
+                    Use the left and right arrow keys to move between steps · Esc
+                    to skip. Replay any time from the sidebar, Explore, Settings
+                    or the command palette.
+                  </p>
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
+    </PlatformTourContext.Provider>
+  );
+}
+
+export function usePlatformTour(): PlatformTourValue {
+  const value = useContext(PlatformTourContext);
+  if (!value) {
+    throw new Error("usePlatformTour must be used inside PlatformTourProvider");
+  }
+  return value;
+}
