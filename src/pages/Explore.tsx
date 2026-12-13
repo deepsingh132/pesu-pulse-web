@@ -92,3 +92,68 @@ export function ExplorePage() {
       </Card>
       </div>
 
+      {ORDER.map((category) => {
+        const items = features.filter((feature) => feature.category === category);
+        if (!items.length) return null;
+        return (
+          <Card key={category}>
+            <CardHeader
+              title={category}
+              subtitle={`${items.length} feature${items.length === 1 ? "" : "s"}`}
+              icon={<Sparkles className="size-4" />}
+            />
+            <div className="grid gap-2 p-4 sm:grid-cols-2">
+              {items.map((feature) => {
+                const Icon = feature.icon;
+                const status = statusOf(feature, states);
+                return (
+                  <div
+                    key={feature.key}
+                    className="flex flex-col rounded-xl border border-line/70 bg-elevated/30 p-3.5"
+                  >
+                    <div className="flex items-start gap-2">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-lime">
+                        <Icon className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-ink">{feature.title}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                          {feature.short}
+                        </p>
+                      </div>
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-dim">{feature.category}</span>
+                      <Button
+                        size="sm"
+                        variant={states[feature.key]?.completed_at ? "secondary" : "primary"}
+                        onClick={() => startTour(feature)}
+                      >
+                        {states[feature.key]?.completed_at ? (
+                          <>
+                            <Check className="size-3.5" /> Revisit
+                          </>
+                        ) : (
+                          <>
+                            Show me <ArrowRight className="size-3.5" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        );
+      })}
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Jago tips are independent per student and stored on your account, so a
+        feature you have already seen will not keep appearing automatically.
+        Everything remains available here.
+      </p>
+    </div>
+  );
+}
