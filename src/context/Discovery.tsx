@@ -219,3 +219,108 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
     [mark],
   );
 
+  useEffect(() => {
+    if (
+      !user ||
+      !ready ||
+      shownRef.current ||
+      pending ||
+      surface ||
+      jagoFocusMode ||
+      platformTourActive
+    ) {
+      return;
+    }
+    const eligible = FEATURES.filter((feature) => {
+      const state = states[feature.key];
+      return !state?.seen_at && !state?.dismissed_at && !state?.completed_at;
+    });
+    if (!eligible.length) return;
+
+    const now = Date.now();
+    const nudgeKey = `pesu-pulse-discovery:${user.id}:nudge`;
+    const modalKey = `pesu-pulse-discovery:${user.id}:modal`;
+    const lastNudge = readTime(nudgeKey);
+    const lastModal = readTime(modalKey);
+    const canNudge = now - lastNudge > 12 * 60 * 60 * 1000;
+    const canModal = now - lastModal > 3 * DAY_MS;
+    if (!canNudge && !canModal) return;
+
+    const day = new Date().toISOString().slice(0, 10);
+    const random = seeded(hash(`${user.id}:${day}:discovery`));
+    const method: "nudge" | "modal" =
+      canModal && (!canNudge || random() < 0.3) ? "modal" : "nudge";
+    const contextual: Array<{ key: string; reason: string }> = [];
+    if (context.flashcard_due > 0) {
+      contextual.push({
+        key: "flashcards",
+        reason: `You have ${context.flashcard_due} card${
+          context.flashcard_due === 1 ? "" : "s"
+        } due today. A short review would clear them.`,
+      });
+    }
+    if (context.at_risk_subjects > 0) {
+      contextual.push({
+        key: "attendance_what_if",
+        reason: `${context.at_risk_subjects} subject${
+          context.at_risk_subjects === 1 ? " is" : "s are"
+        } below your target. Test a bunk before you take it.`,
+      });
+    }
+    if (context.shared_items > 0) {
+      contextual.push({
+        key: "shared_inbox",
+        reason: `You have ${context.shared_items} shared item${
+          context.shared_items === 1 ? "" : "s"
+        } waiting in your inbox.`,
+      });
+    }
+    if (context.indexed_pdfs > 0) {
+      contextual.push({
+        key: "pdf_search",
+        reason: `You have ${context.indexed_pdfs} indexed PDF${
+          context.indexed_pdfs === 1 ? "" : "s"
+        }. Search inside them instead of opening each file.`,
+      });
+    }
+    const contextualKey = new Set(eligible.map((feature) => feature.key));
+    const dataTip = contextual.find((tip) => contextualKey.has(tip.key));
+    const feature = dataTip
+      ? eligible.find((item) => item.key === dataTip.key)!
+      : eligible[Math.floor(random() * eligible.length)];
+    const delay = 9000 + Math.floor(random() * 19000);
+
+    const timer = window.setTimeout(() => {
+      shownRef.current = true;
+      setSurface({ feature, method, reason: dataTip?.reason });
+      mark(feature.key, "seen");
+      if (method === "modal") writeTime(modalKey, Date.now());
+      else writeTime(nudgeKey, Date.now());
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [
+    user,
+    ready,
+    states,
+    context,
+    pending,
+    surface,
+    mark,
+    jagoFocusMode,
+    platformTourActive,
+  ]);
+
+  const value = useMemo<DiscoveryValue>(
+    () => ({
+      features: FEATURES,
+      states,
+      startTour,
+      markDismissed,
+      markCompleted,
+    }),
+    [states, startTour, markDismissed, markCompleted],
+  );
+
+  const quiet =
+    jagoFocusMode || platformTourActive;
+
