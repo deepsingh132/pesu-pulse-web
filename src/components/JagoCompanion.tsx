@@ -116,3 +116,123 @@ export function JagoCompanion({
     }
     if (!wasSuppressed) return;
 
+    clearTimers();
+    setSugarcane(false);
+    setPresence("returning");
+    setAnimation("walk");
+    const enter = window.setTimeout(() => {
+      setPresence("here");
+      setAnimation("walk");
+      const settle = window.setTimeout(() => setAnimation("idle"), 1400);
+      idleTimer.current = settle;
+    }, 80);
+    presenceTimer.current = enter;
+    return () => window.clearTimeout(enter);
+  }, [suppressed]);
+
+  useEffect(() => {
+    if (hidden || suppressed || open || presence !== "here" || !motionAllowed()) return;
+    const delay = 16000 + Math.floor(Math.random() * 20000);
+    const id = window.setTimeout(() => {
+      setPresence("leaving");
+      setAnimation("walk");
+      setSugarcane(false);
+      setThought(null);
+      presenceTimer.current = window.setTimeout(() => {
+        setPresence("away");
+        tripTimer.current = window.setTimeout(
+          () => {
+            setSugarcane(true);
+            setPresence("returning");
+            setAnimation("walk");
+            presenceTimer.current = window.setTimeout(() => {
+              setPresence("here");
+              setAnimation("walk");
+              window.setTimeout(() => {
+                setAnimation("eat");
+                window.setTimeout(() => {
+                  setAnimation("idle");
+                  setSugarcane(false);
+                }, 4200);
+              }, 1400);
+            }, 80);
+          },
+          7000 + Math.floor(Math.random() * 9000),
+        );
+      }, 1250);
+    }, delay);
+    idleTimer.current = id;
+    return () => window.clearTimeout(id);
+  }, [hidden, suppressed, open, presence]);
+
+  useEffect(() => {
+    if (
+      hidden ||
+      suppressed ||
+      open ||
+      presence !== "here" ||
+      animation !== "idle" ||
+      !motionAllowed()
+    ) {
+      return;
+    }
+    const id = window.setTimeout(() => {
+      const next =
+        IDLE_ACTIONS[Math.floor(Math.random() * IDLE_ACTIONS.length)];
+      setAnimation(next);
+      setSugarcane(next === "eat");
+      window.setTimeout(() => {
+        setAnimation("idle");
+        setSugarcane(false);
+      }, 2100);
+    }, 6000 + Math.floor(Math.random() * 9000));
+    idleTimer.current = id;
+    return () => window.clearTimeout(id);
+  }, [hidden, suppressed, open, presence, animation]);
+
+  useEffect(() => {
+    if (
+      hidden ||
+      suppressed ||
+      !thoughtsEnabled ||
+      open ||
+      presence !== "here" ||
+      thought
+    ) {
+      return;
+    }
+    const id = window.setTimeout(() => {
+      const next = pickJagoThought(context, lastThought.current);
+      lastThought.current = next;
+      setThought(next);
+      thoughtHideTimer.current = window.setTimeout(() => setThought(null), 6500);
+    }, 14000 + Math.floor(Math.random() * 22000));
+    thoughtTimer.current = id;
+    return () => window.clearTimeout(id);
+  }, [hidden, suppressed, thoughtsEnabled, open, presence, thought, context]);
+
+  if (hidden) return null;
+
+  const unseen = features.filter((feature) => {
+    const state = states[feature.key];
+    return !state?.seen_at && !state?.dismissed_at && !state?.completed_at;
+  });
+  const pool = unseen.length ? unseen : features;
+  const embedded = new URLSearchParams(location.search).has("embed");
+  const exploreHref = embedded ? "/explore?embed=1" : "/explore";
+
+  function poke() {
+    if (suppressed) return;
+    if (timer.current !== undefined) window.clearTimeout(timer.current);
+    const next = REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
+    setAnimation(next);
+    setSugarcane(next === "eat");
+    setThought(null);
+    setTip(pool[Math.floor(Math.random() * pool.length)] ?? null);
+    setOpen(true);
+    timer.current = window.setTimeout(() => {
+      setAnimation("idle");
+      setSugarcane(false);
+    }, next === "eat" ? 4200 : 2200);
+  }
+
