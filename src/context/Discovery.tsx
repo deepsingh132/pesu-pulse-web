@@ -324,3 +324,89 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const quiet =
     jagoFocusMode || platformTourActive;
 
+  return (
+    <DiscoveryContext.Provider value={value}>
+      {children}
+      {!quiet && surface?.method === "nudge" ? (
+        <Nudge
+          feature={surface.feature}
+          reason={surface.reason}
+          onShow={() => startTour(surface.feature)}
+          onDismiss={() => markDismissed(surface.feature)}
+        />
+      ) : null}
+      {!quiet && surface?.method === "modal" ? (
+        <Modal
+          open
+          onClose={() => markDismissed(surface.feature)}
+          title="A quick tip from Jago"
+          subtitle="One feature, thirty seconds"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <Jago className="size-20 shrink-0" mood="wave" animated />
+              <p className="text-xs leading-relaxed text-muted">
+                {surface.feature.mascot}
+              </p>
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-ink">
+                {surface.feature.title}
+              </h3>
+              {surface.reason ? (
+                <p className="mt-1 rounded-lg border border-sky/25 bg-sky/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-sky">
+                  {surface.reason}
+                </p>
+              ) : null}
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                {surface.feature.body}
+              </p>
+            </div>
+            <ul className="space-y-1.5">
+              {surface.feature.tips.map((tip) => (
+                <li key={tip} className="flex gap-2 text-[11px] leading-relaxed text-muted">
+                  <Sparkles className="mt-0.5 size-3 shrink-0 text-lime" />
+                  {tip}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => markDismissed(surface.feature)}
+              >
+                Not now
+              </Button>
+              <Button onClick={() => startTour(surface.feature)}>
+                Take me there
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+      {!quiet && pending ? (
+        <TourCard
+          feature={pending}
+          onDone={() => markCompleted(pending)}
+          onDismiss={() => markDismissed(pending)}
+        />
+      ) : null}
+      {((!surface && !pending) || jagoFocusMode) && !platformTourActive ? (
+        <JagoCompanion
+          features={FEATURES}
+          states={states}
+          context={context}
+          onStart={startTour}
+          suppressed={jagoFocusMode || platformTourActive}
+        />
+      ) : null}
+    </DiscoveryContext.Provider>
+  );
+}
+
+export function useDiscovery(): DiscoveryValue {
+  const value = useContext(DiscoveryContext);
+  if (!value) throw new Error("useDiscovery must be used inside DiscoveryProvider");
+  return value;
+}
+
