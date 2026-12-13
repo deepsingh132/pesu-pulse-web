@@ -410,3 +410,101 @@ export function useDiscovery(): DiscoveryValue {
   return value;
 }
 
+function Nudge({
+  feature,
+  reason,
+  onShow,
+  onDismiss,
+}: {
+  feature: FeatureTour;
+  reason?: string;
+  onShow: () => void;
+  onDismiss: () => void;
+}) {
+  const Icon = feature.icon;
+  return (
+    <div
+      role="status"
+      className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-lime/30 bg-surface/95 p-3 shadow-2xl backdrop-blur lg:left-6 lg:right-auto lg:bottom-6 lg:mx-0 lg:w-[24rem]"
+    >
+      <div className="flex items-start gap-3">
+        <Jago className="size-14 shrink-0" animated />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-lime">
+            <Sparkles className="size-3" /> Jago found something
+          </p>
+          <p className="mt-0.5 text-xs font-semibold text-ink">{feature.title}</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+            {reason ?? feature.short}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={onShow}>
+              <Icon className="size-3.5" /> {feature.cta}
+            </Button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="text-[11px] text-dim hover:text-ink"
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss feature tip"
+          className="rounded p-1 text-dim hover:text-ink"
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function TourCard({
+  feature,
+  onDone,
+  onDismiss,
+}: {
+  feature: FeatureTour;
+  onDone: () => void;
+  onDismiss: () => void;
+}) {
+  const Icon = feature.icon;
+  return (
+    <div className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-lg rounded-2xl border border-line bg-surface/98 p-4 shadow-2xl backdrop-blur lg:bottom-6">
+      <div className="flex items-start gap-3">
+        <Jago className="size-16 shrink-0" mood="wave" animated />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-sky">
+            <Icon className="size-3" /> Jago's tour
+          </p>
+          <h3 className="mt-0.5 text-sm font-semibold text-ink">{feature.title}</h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">{feature.body}</p>
+          <ul className="mt-2 space-y-1">
+            {feature.tips.map((tip) => (
+              <li key={tip} className="flex gap-1.5 text-[10px] leading-relaxed text-dim">
+                <span className="mt-1 size-1 shrink-0 rounded-full bg-lime" />
+                {tip}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={onDone}>
+              Got it
+            </Button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="text-[11px] text-dim hover:text-ink"
+            >
+              Skip this feature
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
