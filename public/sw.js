@@ -81,3 +81,85 @@ function shareDb() {
   });
 }
 
+async function storeShare(request) {
+  const form = await request.formData();
+  const files = [];
+  for (const value of form.getAll("files")) {
+    if (value instanceof File) {
+      files.push({
+        name: value.name,
+        type: value.type || "application/octet-stream",
+        size: value.size,
+        blob: value,
+      });
+    }
+  }
+  const entry = {
+    id: crypto.randomUUID(),
+    title: String(form.get("title") || ""),
+    text: String(form.get("text") || ""),
+    url: String(form.get("url") || ""),
+    files,
+    createdAt: Date.now(),
+  };
+  const db = await shareDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(SHARE_STORE, "readwrite");
+    tx.objectStore(SHARE_STORE).put(entry);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+  return entry.id;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (
+    request.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname === "/share"
+  ) {
+    event.respondWith(
+      (async () => {
+        try {
+          const id = await storeShare(request);
+          return Response.redirect(
+            new URL(`/share?id=${id}`, self.location.origin).href,
+            303,
+          );
+        } catch {
+          return Response.redirect(
+            new URL("/share?error=1", self.location.origin).href,
+            303,
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(() => caches.match("/").then((hit) => hit ?? Response.error())),
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok && (url.pathname.startsWith("/assets/") || SHELL.includes(url.pathname))) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        }
+        return response;
+      })
+      .catch(() => caches.match(request).then((hit) => hit ?? Response.error())),
+  );
+});
