@@ -471,3 +471,130 @@ const members = [
   },
 ];
 
+const sectionLeaderboard = {
+  entries: members
+    .filter((member) => member.attendance)
+    .map((member) => ({
+      rank: 0,
+      id: member.id,
+      name: member.name,
+      is_self: member.is_self,
+      percentage: member.attendance?.percentage ?? 0,
+      attended: member.attendance?.attended ?? 0,
+      total: member.attendance?.total ?? 0,
+    }))
+    .sort((a, b) => b.percentage - a.percentage)
+    .map((entry, index) => ({ ...entry, rank: index + 1 })),
+  sharing: 7,
+  you_share: true,
+};
+
+const sectionPayload = {
+  section: {
+    branch: "Computer Science and Engineering",
+    program: "B.Tech CSE",
+    section: "A",
+    class_name: "Semester 5 · CSE-A",
+    label: "CS-A",
+  },
+  members,
+  leaderboard: sectionLeaderboard,
+  total: members.length,
+  reason: null,
+};
+
+const clubList = [
+  {
+    id: 1,
+    name: "Code & Coffee",
+    topic: "tech",
+    topic_label: "Technology",
+    description: "Weekly problem-solving circles, project demos and far too much filter coffee.",
+    owner_id: 103,
+    thread_id: 301 as number | null,
+    member_count: 34,
+    joined: true,
+    unread: 2,
+    created_at: iso(todayMs - 40 * DAY_MS),
+    last_activity_at: iso(todayMs - 35 * 60 * 1000),
+  },
+  {
+    id: 2,
+    name: "Campus Lens",
+    topic: "arts",
+    topic_label: "Arts & Media",
+    description: "Photowalks, campus stories and a shared pool of creative prompts.",
+    owner_id: 102,
+    thread_id: 302 as number | null,
+    member_count: 19,
+    joined: false,
+    unread: 0,
+    created_at: iso(todayMs - 28 * DAY_MS),
+    last_activity_at: iso(todayMs - 4 * HOUR_MS),
+  },
+  {
+    id: 3,
+    name: "Robotics Circle",
+    topic: "tech",
+    topic_label: "Technology",
+    description: "Build, break and rebuild small robots together.",
+    owner_id: 106,
+    thread_id: 303 as number | null,
+    member_count: 22,
+    joined: true,
+    unread: 0,
+    created_at: iso(todayMs - 33 * DAY_MS),
+    last_activity_at: iso(todayMs - 9 * HOUR_MS),
+  },
+];
+
+export const CLUB_TOPICS = [
+  { key: "tech", label: "Technology" },
+  { key: "sports", label: "Sports" },
+  { key: "music", label: "Music" },
+  { key: "arts", label: "Arts & Media" },
+  { key: "academics", label: "Academics" },
+];
+
+const dmMessages = new Map<number, Array<Record<string, unknown>>>();
+const message = (
+  id: number,
+  author_id: number,
+  author_name: string,
+  body: string,
+  minutesAgo: number,
+  is_mine = false,
+) => ({
+  id,
+  body,
+  kind: "text",
+  deleted: false,
+  author_id,
+  author_name,
+  author_photo: null,
+  created_at: iso(todayMs - minutesAgo * 60 * 1000),
+  is_mine,
+  reply_to: null,
+  receipt: is_mine ? "read" : null,
+  read_count: is_mine ? 12 : 0,
+  delivered_count: is_mine ? 14 : 0,
+});
+
+const sectionMessages = [
+  message(1001, 102, "Diya Menon", "Did everyone find the new Operating Systems notes?", 180),
+  message(1002, 103, "Kabir Nair", "Yes — Unit 3 is under Materials now.", 170),
+  message(1003, 101, "Aarav Sharma", "Perfect. Mock test on Saturday morning?", 160, true),
+  message(1004, 102, "Diya Menon", "Works for me — see you in LH-204.", 8),
+];
+const diyaMessages = [
+  message(1101, 102, "Diya Menon", "Hey! Are the DBMS slides uploaded yet?", 95),
+  message(1102, 101, "Aarav Sharma", "Yes, Unit 3 is in Materials. I just downloaded the normalization notes.", 90, true),
+  message(1103, 102, "Diya Menon", "Perfect. ISA mock tomorrow after the 11:30 class?", 12),
+];
+const kabirMessages = [
+  message(1201, 103, "Kabir Nair", "Sending the DSA tree questions in a minute.", 240),
+  message(1202, 101, "Aarav Sharma", "Great, I'll add them to the study plan.", 232, true),
+];
+const rohanMessages = [
+  message(1301, 105, "Rohan Iyer", "Hi! Could you share the OS lab template?", 45),
+];
