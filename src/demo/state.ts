@@ -255,3 +255,104 @@ const notices = [
   },
 ];
 
+const polls = [
+  {
+    id: 1,
+    question: "Which unit should the next peer study session cover?",
+    created_at: iso(todayMs - 9 * HOUR_MS),
+    closes_at: iso(todayMs + 18 * HOUR_MS),
+    closed: false,
+    author_id: 104,
+    author_name: "Isha Rao",
+    is_mine: false,
+    can_manage: false,
+    total_votes: 14,
+    my_vote: 2 as number | null,
+    options: [
+      { id: 1, text: "Transactions & concurrency", votes: 5 },
+      { id: 2, text: "Normalization & ER design", votes: 6 },
+      { id: 3, text: "Indexing & query plans", votes: 3 },
+    ],
+  },
+];
+
+const posts = [
+  {
+    id: 1,
+    kind: "lost_found" as const,
+    title: "Found: blue water bottle near LH-204",
+    body: "Left it at the department desk after the OS lecture.",
+    contact: "Diya (CS-A)",
+    status: "open" as const,
+    created_at: iso(todayMs - 3 * HOUR_MS),
+    author_id: 102,
+    author_name: "Diya Menon",
+    is_mine: false,
+    can_edit: false,
+  },
+  {
+    id: 2,
+    kind: "study_group" as const,
+    title: "DSA mock contest group",
+    body: "Two more people for a weekly 45-minute contest practice.",
+    contact: "Meet after Friday lab",
+    status: "open" as const,
+    created_at: iso(todayMs - 26 * HOUR_MS),
+    author_id: 101,
+    author_name: "Aarav Sharma",
+    is_mine: true,
+    can_edit: true,
+  },
+];
+
+const doubts = [
+  {
+    id: 1,
+    body: "In deadlock avoidance, is a safe state enough to guarantee no future deadlock?",
+    anonymous: true,
+    author_name: "Anonymous",
+    is_mine: false,
+    can_delete: false,
+    created_at: iso(todayMs - 6 * HOUR_MS),
+    upvotes: 7,
+    upvoted: false,
+    answers: [
+      {
+        id: 1,
+        body: "Yes — if every request is granted only when the resulting state stays safe, the system can always complete all processes.",
+        anonymous: false,
+        author_name: "Meera Kapoor",
+        verified: true,
+        can_verify: false,
+        can_delete: false,
+        created_at: iso(todayMs - 5 * HOUR_MS),
+      },
+    ],
+  },
+];
+
+const sharedDecks = [
+  {
+    id: 1,
+    title: "DSA · Trees and Heaps",
+    subject_code: "CS201",
+    subject_title: "Data Structures and Algorithms",
+    card_count: 18,
+    author_name: "Meera Kapoor",
+    is_mine: false,
+    share_scope: "section" as const,
+    shared_at: iso(todayMs - 28 * HOUR_MS),
+  },
+  {
+    id: 2,
+    title: "OS · Scheduling quick recall",
+    subject_code: "CS203",
+    subject_title: "Operating Systems",
+    card_count: 12,
+    author_name: "Aarav Sharma",
+    is_mine: true,
+    share_scope: "section" as const,
+    shared_at: iso(todayMs - 50 * HOUR_MS),
+  },
+];
+
