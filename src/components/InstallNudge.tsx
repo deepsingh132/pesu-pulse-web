@@ -111,3 +111,52 @@ export function InstallNudge() {
   const copy = platformCopy();
   const CopyIcon = copy.icon;
 
+  return (
+    <aside
+      role="region"
+      aria-label="Install PESU Pulse"
+      className="fixed inset-x-3 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-[70] sm:left-auto sm:right-6 sm:w-[26rem] sm:bottom-6"
+    >
+      <div className="rounded-2xl border border-lime/25 bg-surface/95 p-4 shadow-2xl backdrop-blur">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-lime/15 text-lime">
+            <BellRing className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">
+              Install PESU Pulse for instant alerts
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              Get a push the moment attendance is marked present or absent,
+              plus deadlines, results and class reminders — even when the app is
+              closed.
+            </p>
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-sky">
+              <CopyIcon className="mt-0.5 size-3.5 shrink-0" />
+              <span>{copy.action}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Dismiss install prompt"
+            className="tap-target flex items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          {install.canInstall ? (
+            <Button size="sm" onClick={() => void installNow()} loading={busy}>
+              <Download className="size-3.5" />
+              Install app
+            </Button>
+          ) : null}
+          <Button size="sm" variant="ghost" onClick={dismiss}>
+            Not now
+          </Button>
+        </div>
+      </div>
+    </aside>
+  );
+}
