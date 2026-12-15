@@ -15,8 +15,8 @@ interface WsTicket {
 }
 
 /**
- * Optional realtime transport. The standalone demo has no backend, so it
- * reports offline and lets pages use their polling fallbacks.
+ * Optional realtime transport. When no backend is connected, it reports
+ * offline and lets pages use their polling fallbacks.
  */
 export function useRealtime(
   kind: "chat" | "duels",

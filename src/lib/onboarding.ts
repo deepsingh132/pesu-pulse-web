@@ -73,8 +73,8 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     {
       key: "pesu_link",
       chapter: "Get set up",
-      title: "Demo data, ready to explore",
-      body: "This standalone demo starts with a linked synthetic student profile, so attendance, timetable, results, exams and study data are already filled in. No real PESU account or credentials are used.",
+      title: "Sample data, ready to explore",
+      body: "This preview starts with a linked student profile, so attendance, timetable, results, exams and study data are already filled in. No account setup is needed to look around.",
       tips: [
         "Every name, mark, lecture and message is fictional sample data.",
         "The mock API runs in your browser and resets when you reload.",
@@ -427,11 +427,11 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       key: "invite",
       chapter: "Campus",
       title: "Invite classmates",
-      body: "Invite a classmate with your personal QR code or link. The example screen shows how invite sharing works using synthetic data.",
+      body: "Invite a classmate with your personal QR code or link. The preview shows how invite sharing works with sample data.",
       tips: [
         "Regenerate the QR to revoke the old invite.",
         "Share only with classmates who should join your section.",
-        "Invites are illustrative only in this standalone demo.",
+        "Invites are illustrative in this local preview.",
       ],
       route: "/invite",
       icon: UserPlus,

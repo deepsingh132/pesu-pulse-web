@@ -315,8 +315,8 @@ export function SettingsPage() {
         />
         <div className="p-5">
           <p className="text-xs leading-relaxed text-muted">
-            This source-available demo runs on synthetic data in your browser.
-            Account and authentication screens are intentionally omitted.
+            This local preview runs on sample data in your browser. Preferences
+            and appearance changes apply for the current session.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => void logout()}>

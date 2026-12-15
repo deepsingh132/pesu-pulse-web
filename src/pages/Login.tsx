@@ -59,9 +59,8 @@ export function LoginPage() {
             <span className="text-lime">skip</span>.
           </h1>
           <p className="mt-5 text-sm leading-relaxed text-muted">
-            An interactive frontend showcase: attendance budgets, exam countdowns,
-            study decks, section chat and a little gamification, all running on
-            synthetic demo data in your browser.
+            Attendance budgets, exam countdowns, study decks, section chat and a
+            little gamification, running locally in your browser with sample data.
           </p>
 
           <div className="mt-10 space-y-4">
@@ -82,8 +81,8 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-[11px] leading-relaxed text-dim">
-          Unofficial project, not affiliated with PES University. Demo build only —
-          no backend, no real accounts and no personal data.
+          Unofficial project, not affiliated with PES University. Local preview —
+          no real accounts and no personal data.
         </p>
       </div>
 
@@ -102,14 +101,14 @@ export function LoginPage() {
           </div>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-lime/25 bg-lime/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-lime">
-            <Database className="size-3" /> Demo mode
+            <Database className="size-3" /> Local preview
           </span>
           <h2 className="mt-4 text-xl font-semibold tracking-tight">
             Explore the student experience
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            This source-available build runs entirely in your browser with a local
-            mock API and seeded synthetic data.
+            This preview runs entirely in your browser with a local mock API and
+            sample data.
           </p>
 
           {error ? (
@@ -128,7 +127,7 @@ export function LoginPage() {
           </Button>
 
           <div className="mt-6 space-y-2 border-t border-line/70 pt-4 text-[11px] leading-relaxed text-dim">
-            <p>All names, marks, chats and attendance in this demo are fictional.</p>
+            <p>All names, marks, chats and attendance are fictional sample data.</p>
             <p>No network requests leave your browser; data resets on refresh.</p>
             <p>Unofficial project, not affiliated with PES University.</p>
           </div>

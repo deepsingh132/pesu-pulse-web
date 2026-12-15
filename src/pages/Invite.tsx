@@ -15,8 +15,7 @@ export function InvitePage() {
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Invite classmates</h1>
         <p className="mt-1 text-sm text-muted">
-          Share this illustrative QR or link. In this standalone demo the invite
-          flow uses synthetic data only.
+          Share your invite QR or link. This local preview uses sample data only.
         </p>
       </div>
 
@@ -24,8 +23,8 @@ export function InvitePage() {
 
       <p className="flex items-start gap-2 text-[11px] leading-relaxed text-dim">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-        Demo invites can be regenerated at any time; regenerating the code
-        invalidates the previous sample link.
+        Invites can be regenerated at any time; regenerating the code invalidates
+        the previous link.
       </p>
     </div>
   );
