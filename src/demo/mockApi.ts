@@ -1517,3 +1517,133 @@ function routeDemo(
           count: 20,
           total: 24,
           one_mark: { count: 16, marks: 1, total: 16 },
+          two_mark: { count: 4, marks: 2, total: 8 },
+        },
+        theory: { count: 4, marks: 4, total: 16 },
+      },
+      subjects: [],
+    });
+  }
+
+  // --- Duels, leaderboards, rewards, achievements, profile, invite ---
+  if (path === "/duels" && method === "GET") {
+    return json({
+      enabled: state.settings.gamification_enabled,
+      record: { played: 6, wins: 4, losses: 1, draws: 1 },
+      xp_today: 40,
+      invites: [],
+      outgoing: [],
+      active: [],
+      history: [
+        {
+          id: 501,
+          status: "finished",
+          deck_title: "Data Structures · Trees and Heaps",
+          opponent: { id: 102, name: "Diya Menon", photo: null, score: 6 },
+          my_score: 8,
+          opponent_score: 6,
+          result: "win",
+          winner_id: state.user.id,
+          end_reason: "completed",
+          rematch_of_id: null,
+          can_rematch: true,
+          created_at: iso(Date.now() - 2 * HOUR_MS),
+          started_at: iso(Date.now() - 2 * HOUR_MS),
+          finished_at: iso(Date.now() - 1 * HOUR_MS),
+          expires_at: iso(Date.now() + DAY_MS),
+          join_url: `${window.location.origin}/duels/join/DEMO01`,
+          code: "DEMO01",
+        },
+      ],
+      rules: makeDuelRules(),
+    });
+  }
+  if (path === "/duels" && method === "POST") {
+    const id = state.nextDuelId++;
+    const duel = makeDuelState(state, id, "active");
+    state.duelStates.set(id, duel);
+    return json(duel, 201);
+  }
+  if (path === "/duels/decks" && method === "GET") {
+    return json({
+      enabled: state.settings.gamification_enabled,
+      decks: state.decks.map((deck) => ({
+        id: deck.id,
+        title: deck.title,
+        subject_code: deck.subject_code,
+        subject_title: deck.subject_title,
+        active_count: deck.card_count,
+        is_mine: true,
+        author_name: state.user.name,
+        share_scope: deck.share_scope ?? "private",
+        playable: deck.card_count >= 4,
+        reason: deck.card_count >= 4 ? "" : "Needs at least 4 cards.",
+      })),
+      rules: makeDuelRules(),
+    });
+  }
+  if (path === "/duels/join" && method === "POST") {
+    const id = state.nextDuelId++;
+    const duel = makeDuelState(state, id, "active", "Kabir Nair");
+    state.duelStates.set(id, duel);
+    return json(duel, 201);
+  }
+  const duelCodePath = path.match(/^\/duels\/code\/(.+)$/);
+  if (duelCodePath && method === "GET") {
+    return json({
+      code: decodeURIComponent(duelCodePath[1]),
+      host: { id: 102, name: "Diya Menon", photo: null },
+      deck_title: "Data Structures · Trees and Heaps",
+      total_questions: 10,
+      seconds_per_question: 15,
+      is_host: false,
+      is_guest: true,
+      expires_at: iso(Date.now() + DAY_MS),
+      rules: makeDuelRules(),
+    });
+  }
+  const duelActionPath = path.match(
+    /^\/duels\/(\d+)(?:\/(accept|decline|cancel|rematch|answer|pause|pause\/respond))?$/,
+  );
+  if (duelActionPath) {
+    const id = Number(duelActionPath[1]);
+    const action = duelActionPath[2];
+    let duel = state.duelStates.get(id);
+    if (!duel) {
+      if (id === 501) {
+        duel = makeDuelState(state, id, "finished");
+      } else {
+        duel = makeDuelState(state, id, "active");
+      }
+      state.duelStates.set(id, duel);
+    }
+    if (method === "GET" && !action) return json(duel);
+    if (method === "POST" && action === "rematch") {
+      const nextId = state.nextDuelId++;
+      const next = makeDuelState(state, nextId, "pending");
+      state.duelStates.set(nextId, next);
+      return json(next);
+    }
+    if (method === "POST" && action === "accept") {
+      duel.status = "active";
+      duel.question = makeDuelState(state, id, "active").question;
+      return json(duel);
+    }
+    if (method === "POST" && action === "answer") {
+      duel.score = {
+        mine: Number((duel.score as { mine: number }).mine) + 1,
+        opponent: Number((duel.score as { opponent: number }).opponent),
+      };
+      if (duel.question) {
+        duel.question = {
+          ...(duel.question as Record<string, unknown>),
+          my_answer: body.choice,
+          both_answered: true,
+        };
+      }
+      return json(duel);
+    }
+    if (method === "POST" && action === "pause") {
+      duel.pause = { ...makeDuelPause(), state: "paused", requested_by_me: true };
+      return json(duel);
+    }
