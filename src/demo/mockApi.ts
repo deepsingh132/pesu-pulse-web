@@ -117,3 +117,111 @@ function buildDashboard(state: DemoState) {
   };
 }
 
+function buildStreakPayload(state: DemoState) {
+  const today = new Date();
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const d = 13 - index;
+    const date = new Date(today.getTime() - d * DAY_MS);
+    const reviewed = d === 0 ? 6 : d === 1 ? 10 : d < 6 ? 8 + (index % 4) : 0;
+    return {
+      date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`,
+      reviews: reviewed,
+      goal_met: reviewed >= 10,
+      logged_in: d < 8,
+      repaired: false,
+      frozen: false,
+      has_activity: reviewed > 0,
+    };
+  });
+  const tomorrow = new Date(today);
+  tomorrow.setHours(24, 0, 0, 0);
+  return {
+    enabled: state.settings.gamification_enabled,
+    timezone: state.settings.timezone,
+    joined: iso(Date.now() - 90 * DAY_MS).slice(0, 10),
+    today: demoConstants.todayKey,
+    next_rollover: iso(tomorrow.getTime()),
+    study: {
+      current: 5,
+      best: 11,
+      last_date: demoConstants.todayKey,
+      today_secured: true,
+    },
+    login: {
+      current: 5,
+      best: 12,
+      last_date: demoConstants.todayKey,
+      today_secured: true,
+    },
+    goal: { cards: 10, reviewed_today: 6, met: false },
+    repairs: {
+      available: 1,
+      max: 2,
+      progress: 3,
+      per_streak: 5,
+      repaired_dates: [],
+    },
+    freezes: {
+      available: state.claimedRewards.wallet.streak_freezes,
+      max: state.claimedRewards.wallet.max_streak_freezes,
+      used: state.claimedRewards.wallet.freezes_used,
+      frozen_dates: [],
+    },
+    days,
+  };
+}
+
+function buildProgress(state: DemoState) {
+  const today = new Date();
+  const day = today.getDay();
+  const weekStart = new Date(today.getTime() - ((day + 6) % 7) * DAY_MS);
+  const weekEnd = new Date(weekStart.getTime() + 6 * DAY_MS);
+  return {
+    enabled: state.settings.gamification_enabled,
+    timezone: state.settings.timezone,
+    today: demoConstants.todayKey,
+    xp: {
+      total: 1240,
+      level: 4,
+      level_start: 1050,
+      next_level: 5,
+      next_level_xp: 1500,
+      into_level: 190,
+      level_span: 450,
+      remaining: 260,
+      progress: 42,
+      today: 45,
+      week: 260,
+      rules: {
+        daily_login: 5,
+        first_review: 10,
+        card_review: 2,
+        card_review_daily_cap: 40,
+        daily_goal: 20,
+      },
+      milestones: [
+        { days: 3, xp: 25, awarded: true },
+        { days: 7, xp: 50, awarded: false },
+        { days: 14, xp: 100, awarded: false },
+      ],
+      curve: Array.from({ length: 10 }, (_, index) => ({
+        level: index + 1,
+        xp: [0, 150, 400, 700, 1050, 1500, 2050, 2700, 3450, 4300][index],
+      })),
+    },
+    goals: {
+      daily: { cards: 10, reviewed: 6, met: false, xp: 20 },
+      weekly: {
+        cards: 50,
+        reviewed: 48,
+        met: false,
+        week_start: weekStart.toISOString().slice(0, 10),
+        week_end: weekEnd.toISOString().slice(0, 10),
+        days_active: 5,
+        days_goal_met: 2,
+      },
+    },
+    streak: { current: 5, best: 11 },
+  };
+}
+
