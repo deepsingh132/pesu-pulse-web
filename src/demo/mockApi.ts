@@ -1172,3 +1172,133 @@ function routeDemo(
     }
   }
 
+  // --- Study, flashcards, materials ---
+  if (path === "/flashcards/summary" && method === "GET") return json(buildSummary(state));
+  if (path === "/flashcards/decks" && method === "GET") return json({ decks: state.decks });
+  if (path === "/flashcards/decks" && method === "POST") {
+    const deck = {
+      ...state.decks[0],
+      id: state.nextDeckId++,
+      title: String(body.title ?? "New deck"),
+      subject_id: Number(body.subject_id ?? 101),
+      subject_code: String(body.subject_code ?? "CS201"),
+      subject_title: String(body.subject_title ?? "Data Structures and Algorithms"),
+      kind: "manual",
+      source: "manual",
+      description: String(body.description ?? ""),
+      card_count: 0,
+      due_count: 0,
+      draft_count: 0,
+      created_at: iso(),
+      updated_at: iso(),
+      share_scope: "private",
+    };
+    state.decks.push(deck);
+    return json({ deck }, 201);
+  }
+  const deckPath = path.match(/^\/flashcards\/decks\/(\d+)$/);
+  if (deckPath) {
+    const id = Number(deckPath[1]);
+    const deck = state.decks.find((item) => item.id === id);
+    if (!deck) return errorResponse(404, "Deck not found.");
+    if (method === "GET") {
+      return json({
+        deck,
+        cards: state.cards.filter((card) => card.deck_id === id),
+      });
+    }
+    if (method === "DELETE") {
+      state.decks = state.decks.filter((item) => item.id !== id);
+      state.cards = state.cards.filter((card) => card.deck_id !== id);
+      return json(null, 204);
+    }
+    if (method === "PATCH") {
+      Object.assign(deck, body);
+      return json({ deck });
+    }
+  }
+  const acceptDeckPath = path.match(/^\/flashcards\/decks\/(\d+)\/accept$/);
+  if (acceptDeckPath && method === "POST") return json({ accepted: 0 });
+  const shareDeckPath = path.match(/^\/flashcards\/decks\/(\d+)\/share$/);
+  if (shareDeckPath && method === "POST") {
+    const id = Number(shareDeckPath[1]);
+    const deck = state.decks.find((item) => item.id === id);
+    if (!deck) return errorResponse(404, "Deck not found.");
+    const scope = String(body.scope ?? "link");
+    const token = `demo-${deck.id}`;
+    deck.share_scope = scope as typeof deck.share_scope;
+    (deck as Record<string, unknown>).share_token = token;
+    const shareUrl = `${window.location.origin}/shared/deck/${token}`;
+    (deck as Record<string, unknown>).share_url = shareUrl;
+    return json({
+      scope,
+      token,
+      share_url: shareUrl,
+      copied: 0,
+    });
+  }
+  const deckCardsPath = path.match(/^\/flashcards\/decks\/(\d+)\/cards$/);
+  if (deckCardsPath && method === "POST") {
+    const deckId = Number(deckCardsPath[1]);
+    const deck = state.decks.find((item) => item.id === deckId);
+    const card = {
+      ...state.cards[0],
+      id: state.nextCardId++,
+      deck_id: deckId,
+      front: String(body.front ?? ""),
+      back: String(body.back ?? ""),
+      tags: String(body.tags ?? ""),
+      status: "draft" as string,
+      due_at: iso(),
+      repetitions: 0,
+      lapses: 0,
+      last_reviewed_at: null as string | null,
+      last_rating: null as string | null,
+      deck_title: deck?.title ?? "Deck",
+    };
+    state.cards.push(card);
+    if (deck) {
+      deck.card_count += 1;
+      deck.draft_count += 1;
+    }
+    return json({ card, id: card.id }, 201);
+  }
+  const cardPath = path.match(/^\/flashcards\/cards\/(\d+)$/);
+  if (cardPath) {
+    const id = Number(cardPath[1]);
+    const card = state.cards.find((item) => item.id === id);
+    if (!card) return errorResponse(404, "Card not found.");
+    if (method === "PATCH") {
+      Object.assign(card, body);
+      return json({ card });
+    }
+    if (method === "DELETE") {
+      state.cards = state.cards.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+  if (path === "/flashcards/due" && method === "GET") {
+    const deckId = query.get("deck_id");
+    const cards = state.cards
+      .filter((card) => card.status === "active")
+      .filter((card) => !deckId || card.deck_id === Number(deckId))
+      .slice()
+      .sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? ""));
+    return json({ cards, learning: [] });
+  }
+  const reviewPath = path.match(/^\/flashcards\/cards\/(\d+)\/review$/);
+  if (reviewPath && method === "POST") {
+    const id = Number(reviewPath[1]);
+    const card = state.cards.find((item) => item.id === id);
+    if (!card) return errorResponse(404, "Card not found.");
+    const rating = String(body.rating ?? "good");
+    const intervals: Record<string, number> = { again: 0.01, hard: 1, good: 3, easy: 7 };
+    const intervalDays = intervals[rating] ?? 3;
+    card.last_rating = rating as typeof card.last_rating;
+    card.last_reviewed_at = iso();
+    card.interval_days = intervalDays;
+    card.repetitions += 1;
+    if (rating === "again") card.lapses += 1;
+    card.due_at = iso(Date.now() + Math.max(1, intervalDays) * DAY_MS);
+    return json({
+      card,
