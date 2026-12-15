@@ -1210,3 +1210,129 @@ const classesToday =
 
 const nextClassDate = new Date(todayMs + 45 * 60 * 1000);
 
+const todayBrief = {
+  generated_at: iso(todayMs),
+  date: todayKey,
+  greeting: "Good evening",
+  name: "Aarav",
+  linked: true,
+  is_holiday: false,
+  holiday: null,
+  current_class: null,
+  next_class: {
+    subject_code: classesToday[0]?.subject_code ?? "CS201",
+    subject_name: classesToday[0]?.subject_name ?? "Data Structures and Algorithms",
+    room: classesToday[0]?.room ?? "LH-204",
+    start_time: classesToday[0]?.start_time ?? "09:00",
+    end_time: classesToday[0]?.end_time ?? "09:50",
+    status: "upcoming",
+    starts_at: iso(nextClassDate.getTime()),
+    ends_at: iso(nextClassDate.getTime() + 50 * 60 * 1000),
+    minutes_until: 45,
+  },
+  attendance: {
+    overall,
+    risk_subjects: subjectList
+      .filter((subject) => subject.percentage < 75)
+      .map((subject) => ({
+        subject_code: subject.subject_code,
+        subject_name: subject.subject_name,
+        percentage: subject.percentage,
+        must_attend: subject.must_attend,
+      })),
+    message: `You are at ${overall.percentage.toFixed(1)}% overall. ${atRiskCount} subjects are below your 75% target.`,
+  },
+  counts: {
+    assignments_today: 1,
+    assignments_week: 2,
+    assignments_overdue: 0,
+    flashcards_due: 3,
+    flashcard_drafts: 0,
+    flashcard_decks: decks.length,
+    unread_chat: 4,
+    notices_today: 2,
+    exams_today: 0,
+  },
+  agenda: [
+    {
+      kind: "class",
+      title: classesToday[0]?.subject_name ?? "Data Structures and Algorithms",
+      subtitle: `Next class · ${classesToday[0]?.room ?? "LH-204"} · ${classesToday[0]?.start_time ?? "09:00"}`,
+      when: iso(nextClassDate.getTime()),
+      href: "/timetable",
+      tone: "lime",
+    },
+    {
+      kind: "assignment",
+      title: "DBMS worksheet: normalization practice",
+      subtitle: "Due tomorrow · Database Systems",
+      when: iso(todayMs + DAY_MS),
+      href: "/assignments",
+      tone: "amber",
+    },
+    {
+      kind: "exam",
+      title: "ISA-2 · Data Structures and Algorithms",
+      subtitle: "Room LH-204 · 3 days to go",
+      when: iso(examStart),
+      href: "/exam",
+      tone: "amber",
+    },
+  ],
+  pulse: [
+    {
+      kind: "notice",
+      title: "ISA-2 timetable is out",
+      subtitle: "Check Exam mode for room and reporting time.",
+      when: iso(todayMs - 4 * HOUR_MS),
+      href: "/section",
+      tone: "sky",
+    },
+    {
+      kind: "flashcards",
+      title: "3 cards are due today",
+      subtitle: "Clear your review goal in about five minutes.",
+      when: iso(todayMs),
+      href: "/study",
+      tone: "lime",
+    },
+  ],
+  nothing_urgent: false,
+  attendance_marked: {
+    lecture_id: 9001,
+    subject_code: "CS203",
+    subject_name: "Operating Systems",
+    room: "LH-204",
+    start_time: "11:00",
+    end_time: "11:50",
+    status: "present",
+    marked_at: iso(todayMs - 6 * HOUR_MS),
+    href: "/attendance?subject=CS203",
+  },
+  bunk_plan: subjectList.map((subject) => ({
+    subject_code: subject.subject_code,
+    subject_name: subject.subject_name,
+    room: "LH-204",
+    start_time: "11:00",
+    end_time: "11:50",
+    standard: subject.subject_code,
+    safe_to_miss: subject.percentage >= subject.target_pct,
+    projected_if_missed: Math.round(((subject.attended / (subject.total + 1)) * 100) * 10) / 10,
+    projected_if_attended: Math.round(((subject.attended + 1) / (subject.total + 1)) * 1000) / 10,
+    target_pct: subject.target_pct,
+    message:
+      subject.percentage >= subject.target_pct
+        ? "You are above target in this subject."
+        : "Attend this class to move back toward your target.",
+  })),
+  bunk_headline: "Attend the next few classes to rebuild a safety margin.",
+  attendance_check: [],
+  updates: {
+    count: 3,
+    unread: 3,
+    items: [],
+    since: iso(todayMs - 1 * DAY_MS),
+    seen_at: iso(todayMs - 12 * HOUR_MS),
+  },
+};
+
