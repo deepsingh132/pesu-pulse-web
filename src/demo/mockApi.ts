@@ -1387,3 +1387,133 @@ function routeDemo(
     return errorResponse(400, "Deck import is not available in this standalone demo.");
   }
 
+  if (path === "/materials" && method === "GET") {
+    return json({
+      subjects: state.subjects.map((subject) => ({
+        subject_id: subject.subject_id,
+        code: subject.subject_code,
+        title: subject.subject_name,
+        type: "Theory",
+        status: "active",
+      })),
+    });
+  }
+  if (path === "/materials/units" && method === "GET") {
+    const subjectId = Number(query.get("subject_id") ?? "101");
+    return json({
+      units: [1, 2, 3].map((index) => ({
+        coursecontent_id: subjectId * 10 + index,
+        title: `Unit ${index} · ${index === 1 ? "Foundations" : index === 2 ? "Core concepts" : "Applications"}`,
+      })),
+    });
+  }
+  if (path === "/materials/classes" && method === "GET") {
+    const subjectId = Number(query.get("subject_id") ?? "101");
+    const contentId = query.get("coursecontent_id") ?? `${subjectId}101`;
+    return json({
+      classes: [1, 2].map((index) => ({
+        unit_id: String(contentId),
+        subject_id: subjectId,
+        coursecontent_id: Number(contentId) || subjectId * 10 + 1,
+        class_no: String(index),
+        type: 1,
+        title: `Class ${index} · ${index === 1 ? "Overview and notation" : "Worked examples"}`,
+        meta: ["Slides", "Notes"],
+      })),
+    });
+  }
+  if (path === "/materials/files" && method === "GET") return json({ files: [] });
+  if (path === "/materials/mcqs" && method === "GET") {
+    return json({
+      questions: [
+        {
+          question: "Which data structure gives O(1) amortized append?",
+          options: [
+            { text: "Linked list", correct: false },
+            { text: "Dynamic array", correct: true },
+            { text: "Binary search tree", correct: false },
+            { text: "Hash table", correct: false },
+          ],
+        },
+      ],
+    });
+  }
+  if (path === "/materials/search" && method === "GET") {
+    return json({ results: [], indexed: 0 });
+  }
+  if (path === "/materials/bookmarks" && method === "GET") return json({ bookmarks: [] });
+  if (path === "/materials/bookmarks" && method === "POST") {
+    return json({ id: Date.now() }, 201);
+  }
+  if (path.startsWith("/materials/bookmarks/") && method === "DELETE") return json(null, 204);
+  if (path === "/materials/syllabus" && method === "GET") {
+    return json({
+      sections: [
+        { title: "Unit 1 · Foundations", body: "Core terminology, representations and basic analysis." },
+        { title: "Unit 2 · Core concepts", body: "Structures, operations and worked examples." },
+        { title: "Unit 3 · Applications", body: "Applied problems and exam-style questions." },
+      ],
+    });
+  }
+  if (path === "/materials/annotations/recent" && method === "GET") {
+    return json({ annotations: [], total: 0 });
+  }
+  if (path === "/materials/annotations" && method === "GET") {
+    return json({ annotations: [], total: 0 });
+  }
+  if (path === "/materials/annotations" && method === "POST") {
+    return json(
+      {
+        id: Date.now(),
+        doc_id: String(body.doc_id ?? "demo"),
+        source: String(body.source ?? "slide"),
+        title: String(body.title ?? "Demo file"),
+        page: Number(body.page ?? 1),
+        kind: "note",
+        color: "#f5c451",
+        rects: [],
+        points: [],
+        body: String(body.body ?? ""),
+        created_at: iso(),
+        updated_at: iso(),
+      },
+      201,
+    );
+  }
+  if (path === "/materials/annotations/erase" && method === "POST") {
+    return json({ deleted: 0, updated: 0 });
+  }
+  if (/^\/materials\/annotations\/\d+$/.test(path)) {
+    if (method === "DELETE") return json(null, 204);
+    if (method === "PATCH") return json({ ok: true });
+  }
+  if (
+    path.startsWith("/materials/index") &&
+    method === "GET"
+  ) {
+    return json({
+      state: "idle",
+      total: 0,
+      done: 0,
+      indexed: 0,
+      skipped: 0,
+      current: "",
+      error: "",
+      indexed_total: 0,
+    });
+  }
+  if (path.startsWith("/materials/index") && method === "POST") {
+    return json({ started: false });
+  }
+  if (path === "/materials/bundle/ticket" && method === "GET") {
+    return json({ url: "#", expires_in: 0 });
+  }
+  if (path === "/study-buddy/overview" && method === "GET") {
+    return json({
+      pattern: {
+        total_marks: 40,
+        duration_minutes: 60,
+        mcq: {
+          count: 20,
+          total: 24,
+          one_mark: { count: 16, marks: 1, total: 16 },
