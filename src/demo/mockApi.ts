@@ -355,3 +355,111 @@ function rewardPayload(state: DemoState) {
           },
         ],
       },
+    ],
+    frames: demoConstants.frames,
+    themes: demoConstants.themes,
+    jago: demoConstants.jagoCosmetics,
+    titles: demoConstants.titleOptions,
+    equipped: state.claimedRewards.equipped,
+    active_title: state.claimedRewards.equipped.title,
+    disclosure: "Demo rewards are illustrative; no purchases are involved.",
+  };
+}
+
+function makeDuelRules() {
+  return {
+    question_count: 10,
+    seconds_per_question: 15,
+    complete_xp: 20,
+    win_xp: 40,
+    daily_xp_cap: 120,
+  };
+}
+
+function makeDuelPause() {
+  return {
+    state: "none",
+    requested_by: null,
+    requested_by_me: false,
+    seconds: 180,
+    requested_at: null,
+    request_expires_at: null,
+    paused_at: null,
+    paused_until: null,
+    remaining_seconds: 0,
+    total_paused_seconds: 0,
+    pauses_left: 1,
+    can_request: true,
+    can_respond: false,
+    options: [60, 120, 180],
+    max_total_seconds: 180,
+  };
+}
+
+function makeDuelState(
+  state: DemoState,
+  id: number,
+  status: "pending" | "active" | "finished" = "finished",
+  opponentName = "Diya Menon",
+) {
+  const question =
+    status === "active"
+      ? {
+          index: 0,
+          prompt: "Which data structure follows first-in, first-out ordering?",
+          options: ["Stack", "Queue", "Binary heap", "Hash table"],
+          deadline_at: iso(Date.now() + 15_000),
+          next_at: iso(Date.now() + 15_000),
+          seconds_left: 15,
+          my_answer: null,
+          opponent_answered: false,
+          both_answered: false,
+          correct_index: 1,
+        }
+      : null;
+  return {
+    enabled: state.settings.gamification_enabled,
+    id,
+    code: `DEMO${String(id).slice(-2)}`,
+    join_url: `${window.location.origin}/duels/join/DEMO${String(id).slice(-2)}`,
+    status,
+    deck_title: "Data Structures · Trees and Heaps",
+    total_questions: 10,
+    seconds_per_question: 15,
+    current_index: status === "finished" ? 10 : 0,
+    score: { mine: status === "finished" ? 8 : 0, opponent: status === "finished" ? 6 : 0 },
+    me: {
+      id: state.user.id,
+      name: state.user.name,
+      photo: null,
+      score: status === "finished" ? 8 : 0,
+      connected: true,
+    },
+    opponent: {
+      id: 102,
+      name: opponentName,
+      photo: null,
+      score: status === "finished" ? 6 : 0,
+      connected: status === "active",
+    },
+    is_host: true,
+    is_guest: false,
+    winner_id: status === "finished" ? state.user.id : null,
+    result: status === "finished" ? "win" : null,
+    end_reason: status === "finished" ? "completed" : "",
+    question,
+    pause: makeDuelPause(),
+    last: null,
+    answered_count: 0,
+    xp_earned: status === "finished" ? 60 : 0,
+    rematch_of_id: null,
+    can_rematch: status === "finished",
+    created_at: iso(Date.now() - 2 * HOUR_MS),
+    started_at: iso(Date.now() - 2 * HOUR_MS),
+    finished_at: status === "finished" ? iso(Date.now() - 1 * HOUR_MS) : null,
+    expires_at: iso(Date.now() + DAY_MS),
+    server_now: iso(),
+    rules: makeDuelRules(),
+  };
+}
+
