@@ -225,3 +225,133 @@ function buildProgress(state: DemoState) {
   };
 }
 
+function buildLeaderboard(state: DemoState, query: URLSearchParams) {
+  const scope = (query.get("scope") || "section") as string;
+  const window = (query.get("window") || "weekly") as string;
+  const names = [
+    ["Diya Menon", 135, 6, 92],
+    ["Isha Rao", 120, 5, 84],
+    ["Meera Kapoor", 112, 6, 78],
+    ["Aarav Sharma", 104, 5, 74],
+    ["Kabir Nair", 96, 4, 67],
+    ["Ananya Das", 88, 5, 64],
+    ["Vivaan Shah", 76, 4, 58],
+    ["Rohan Iyer", 68, 3, 51],
+  ] as const;
+  const entries = names.map(([name, points, active_days, reviews], index) => ({
+    rank: index + 1,
+    display: name,
+    anonymous: false,
+    points: window === "all_time" ? points * 3 : points,
+    active_days,
+    reviews,
+    earliest_achievement: iso(Date.now() - (30 - index) * DAY_MS).slice(0, 10),
+    is_me: name === "Aarav Sharma",
+    in_top: true,
+  }));
+  return {
+    enabled: state.settings.gamification_enabled,
+    scope,
+    scope_label:
+      scope === "section"
+        ? "CS-A section"
+        : scope === "course"
+          ? "B.Tech CSE · Semester 5"
+          : "Global",
+    available_scopes: [
+      { key: "section", label: "Section", detail: "CS-A" },
+      { key: "course", label: "Course", detail: "B.Tech CSE · Semester 5" },
+      { key: "global", label: "Global", detail: "Every opted-in student" },
+    ],
+    window,
+    period: {
+      start: demoConstants.periodStart,
+      end: demoConstants.weekEnd,
+      label: window === "all_time" ? "All time" : "This week",
+    },
+    entries,
+    me: entries.find((entry) => entry.is_me) ?? null,
+    total: entries.length,
+    updated_at: iso(Date.now() - 4 * 60 * 1000),
+    next_refresh_at: iso(Date.now() + 15 * 60 * 1000),
+    cached: false,
+    opted_in: state.settings.leaderboard_opt_in,
+    display_mode: state.settings.leaderboard_display,
+    alias: state.settings.leaderboard_alias,
+    rules: {
+      public_limit: 50,
+      snapshot_ttl_seconds: 300,
+      tie_breakers: ["reviews", "active_days", "earliest_achievement"],
+    },
+  };
+}
+
+function rewardPayload(state: DemoState) {
+  const reward = {
+    chest_number: 4,
+    week_start: demoConstants.periodStart,
+    week_end: demoConstants.weekEnd,
+    xp: 120,
+    goal_bonus_xp: 30,
+    freeze_tokens: 1,
+    token_overflow_xp: 25,
+    cosmetics: [
+      {
+        kind: "theme" as const,
+        key: "ocean",
+        label: "Ocean accent",
+        description: "A cool blue accent for long study sessions.",
+        source: "Weekly chest",
+      },
+    ],
+  };
+  const nextReward = {
+    chest_number: 5,
+    xp: 140,
+    freeze_tokens: 1,
+    cosmetics: [
+      {
+        kind: "frame" as const,
+        key: "starlight",
+        label: "Starlight frame",
+        description: "A glowing frame earned from a weekly chest.",
+        source: "Weekly chest",
+      },
+    ],
+  };
+  const weekly = {
+    week_start: demoConstants.periodStart,
+    week_end: demoConstants.weekEnd,
+    reviews: 48,
+    active_days: 5,
+    reviews_target: 50,
+    active_days_target: 5,
+    goal_met: false,
+    goal_bonus_xp: 30,
+    eligible: true,
+    claimed: state.claimedRewards.weeklyClaimed,
+    claimed_at: state.claimedRewards.claimedAt,
+    chest_number: 4,
+    reward,
+    next_reward: nextReward,
+  };
+  return {
+    enabled: state.settings.gamification_enabled,
+    timezone: state.settings.timezone,
+    wallet: state.claimedRewards.wallet,
+    weekly,
+    next_chest_number: 5,
+    upcoming: [
+      { chest_number: 5, cosmetics: nextReward.cosmetics },
+      {
+        chest_number: 6,
+        cosmetics: [
+          {
+            kind: "jago" as const,
+            key: "cap",
+            label: "Graduation Cap",
+            description: "For the week before exams.",
+            source: "Weekly chest",
+          },
+        ],
+      },
