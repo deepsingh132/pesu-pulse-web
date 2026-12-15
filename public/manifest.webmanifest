@@ -1,7 +1,7 @@
 {
-  "name": "PESU Pulse Demo",
-  "short_name": "Pulse Demo",
-  "description": "A source-available standalone frontend demo of PESU Pulse, running on synthetic sample data.",
+  "name": "PESU Pulse",
+  "short_name": "Pulse",
+  "description": "Attendance, your section, notices and study tools in one place.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

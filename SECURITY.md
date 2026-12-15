@@ -2,8 +2,8 @@
 
 ## Scope
 
-This repository contains a standalone frontend demo with a browser-side mock
-API and sample data. It has no backend service, real authentication,
+This repository contains a frontend demo with a browser-side mock API and
+sample data. It has no backend service, real authentication,
 real user data, credentials, or production configuration.
 
 Do not test, probe, or attack any external service or production deployment
@@ -28,7 +28,7 @@ Please include:
 Do not include real credentials, personal information, or data from any live
 service in reports or test cases.
 
-## Demo-specific notes
+## Local preview notes
 
 - All API requests are intercepted in the browser by `src/demo/mockApi.ts`.
 - All names, marks, chats, attendance records, and account details are

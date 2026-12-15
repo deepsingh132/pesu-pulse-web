@@ -1,10 +1,10 @@
-# PESU Pulse — Frontend Demo
+# PESU Pulse
 
-An unofficial, source-available frontend showcase of **PESU Pulse**: a calmer
-student dashboard for attendance, timetables, results, exam countdowns,
-section chat, flashcards, and study incentives.
+An unofficial frontend for **PESU Pulse**: a calmer student dashboard for
+attendance, timetables, results, exam countdowns, section chat, flashcards, and
+study incentives.
 
-This repository contains the **student-facing frontend** and runs fully in a
+This repository contains the **student-facing frontend** and runs locally in a
 browser using a client-side mock API and sample data. It does **not** include
 the backend, real accounts, credentials, production configuration, or
 staff/admin screens.
@@ -17,7 +17,7 @@ staff/admin screens.
 > evaluation, and frontend contributions are allowed; commercial reuse,
 > hosted clones, and public deployments are not. See [`LICENSE.md`](LICENSE.md).
 
-## Demo highlights
+## Screenshots
 
 ![Today dashboard](docs/screenshots/today-dashboard.png)
 
@@ -47,7 +47,7 @@ classmates shown in the app.
 - **Pulse Duel, leaderboards, achievements & rewards** — playful study
   incentives built on the sample profile.
 - **Notifications, profile, invite, share inbox & settings** — appearance,
-  accessibility, privacy preferences, and demo mock interactions.
+  accessibility, privacy preferences, and sample interactions.
 
 ### Not included
 
@@ -56,7 +56,7 @@ classmates shown in the app.
 - Authentication, account-security and credential-linking screens.
 - Real student data, credentials, production URLs, and production assets.
 
-## Run the demo locally
+## Run locally
 
 Requires Node.js 20+ and npm.
 
@@ -65,36 +65,36 @@ npm ci
 npm run dev
 ```
 
-Open the local Vite URL (usually <http://localhost:5173>). The demo
-auto-authenticates as the sample profile `Aarav Sharma` and intercepts every
-`/api/*` request with the in-browser mock API.
+Open the local Vite URL (usually <http://localhost:5173>). The app signs in
+automatically as the sample profile `Aarav Sharma` and intercepts every `/api/*`
+request with the in-browser mock API.
 
 ```bash
 npm run typecheck   # TypeScript project check
 npm run build       # Production build into dist/
-npm run preview     # Preview the built demo locally
+npm run preview     # Preview the production build locally
 ```
 
-There is no backend to configure. Demo state is kept in memory and resets on
-page reload. Service-worker registration is disabled in development; the built
+There is no backend to configure. State is kept in memory and resets on page
+reload. Service-worker registration is disabled in development; the built
 app includes the static app-shell service worker and PWA manifest.
 
-## How the mock API works
+## Local mock API
 
 - `src/demo/mockApi.ts` installs a `window.fetch` interceptor for same-origin
   `/api/*` requests and routes them to in-memory handlers. Mutations such as
   sending a chat message, voting in a poll, reviewing a card, or toggling a
-  setting update local demo state for the current session.
+  setting update local state for the current session.
 - `src/demo/state.ts` holds the sample fixtures (profile, subjects, exams,
   decks, members, messages, clubs, rewards, etc.).
 - `src/lib/api.ts` keeps the same small typed client used by the UI; because
   the mock intercepts at the browser `fetch` layer, no production host or proxy
   is needed.
-- Realtime WebSocket connections are disabled in demo mode; chat and duel
+- Realtime WebSocket connections are disabled in local mock mode; chat and duel
   screens use their existing polling fallbacks.
 
-To add a new demo screen, add a fixture in `src/demo/state.ts` and handle its
-endpoint in `src/demo/mockApi.ts`.
+To add a new screen, add a fixture in `src/demo/state.ts` and handle its endpoint
+in `src/demo/mockApi.ts`.
 
 ## Architecture
 
@@ -114,7 +114,7 @@ src/
   demo/            sample fixtures + browser-side mock API
   lib/             API client, offline cache, types, theme, formatting
   pages/           student-facing screens
-docs/screenshots/  demo screenshots
+docs/screenshots/  UI screenshots
 ```
 
 ## Scripts
@@ -122,14 +122,14 @@ docs/screenshots/  demo screenshots
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Vite with the browser mock API |
-| `npm run build` | Typecheck and build the static demo |
+| `npm run build` | Typecheck and build the static site |
 | `npm run preview` | Preview the production build locally |
 | `npm run typecheck` | Run TypeScript without emitting |
 
 ## Contributing
 
 Frontend contributions are welcome under the repository license. Please read
-[`CONTRIBUTING.md`](CONTRIBUTING.md) first. Use sample data only, keep the demo self-contained, and do not add
+[`CONTRIBUTING.md`](CONTRIBUTING.md) first. Use sample data only, keep the project self-contained, and avoid adding
 backend or account-security code.
 
 ## Security

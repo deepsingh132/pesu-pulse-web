@@ -10,8 +10,8 @@ demo. Contributions to the frontend are welcome under the terms in `LICENSE.md`.
 - **Sample data only.** Every name, email, SRN, mark, chat message, and
   screenshot must be clearly fictional. Never add real student data, real
   credentials, screenshots with personal information, or production dumps.
-- **Student-facing scope.** Keep the demo focused on student flows and local
-  mock mode; avoid adding staff/admin or account-security screens.
+- **Student-facing scope.** Keep changes focused on student flows and local mock
+  mode.
 - **No API stability promise.** Routes, mock endpoints, types, and fixtures are
   illustrative and may change without notice. There is no public backend API.
 - **Keep the demo self-contained.** `npm run dev` and `npm run build` must work
