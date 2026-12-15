@@ -1518,3 +1518,91 @@ const titleOptions = titles.map((title, index) => ({
   owned: index !== 2,
 }));
 
+export function createDemoState() {
+  return {
+    user: { ...demoUser },
+    settings: structuredClone(settings),
+    subjects: subjectList,
+    overall,
+    trend,
+    results,
+    exams,
+    calendar,
+    alerts,
+    timetableDays,
+    todayBrief,
+    assignments,
+    notices: structuredClone(notices),
+    polls: structuredClone(polls),
+    posts: structuredClone(posts),
+    doubts: structuredClone(doubts),
+    sharedDecks: structuredClone(sharedDecks),
+    section: structuredClone(sectionPayload),
+    clubs: structuredClone(clubList),
+    threads: structuredClone(threads),
+    messagesByThread: new Map(
+      [...dmMessages.entries()].map(([key, value]) => [key, structuredClone(value)]),
+    ),
+    nextMessageId: 2000,
+    nextNoticeId: 3,
+    nextPostId: 3,
+    nextPollId: 2,
+    nextDoubtId: 2,
+    nextDoubtAnswerId: 2,
+    decks: structuredClone(decks),
+    cards: structuredClone(cards),
+    nextDeckId: 103,
+    nextCardId: 1008,
+    updates: structuredClone(updatesPayload),
+    enemies: [] as unknown[],
+    discoveryStates: {} as Record<
+      string,
+      {
+        feature_key: string;
+        seen_at: string | null;
+        dismissed_at: string | null;
+        completed_at: string | null;
+      }
+    >,
+    blocks: [] as Array<{ id: number; name: string; srn: string; photo: null; blocked_at: string }>,
+    wallpaper: {
+      style: "theme",
+      color: "#182116",
+      color2: "#0d130d",
+      doodle: "class",
+      doodle_color: "#9bbf6a",
+    },
+    claimedRewards: {
+      weeklyClaimed: false,
+      claimedAt: null as string | null,
+      equipped: { frame: "none", theme: "lime", jago: "none", title: "rising_scholar" },
+      wallet: { streak_freezes: 2, max_streak_freezes: 3, freezes_used: 1, chests_claimed: 4 },
+    },
+    inviteCode: "DEMO-CS24",
+    shareItems: [] as Array<Record<string, unknown>>,
+    duelStates: new Map<number, Record<string, unknown>>(),
+    nextDuelId: 503,
+  };
+}
+
+export const demoConstants = {
+  DAY_MS,
+  HOUR_MS,
+  todayKey,
+  periodStart,
+  weekEnd,
+  badges,
+  challenges,
+  profileBadges,
+  titles,
+  frames,
+  themes,
+  jagoCosmetics,
+  titleOptions,
+  clubList,
+  members,
+  totalAttended,
+  totalClasses,
+  overallPercentage,
+  atRiskCount,
+};
