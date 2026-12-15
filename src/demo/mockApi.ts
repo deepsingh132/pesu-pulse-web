@@ -1093,3 +1093,82 @@ function routeDemo(
     });
   }
 
+  if (path === "/clubs" && method === "GET") {
+    return json({
+      clubs: state.clubs,
+      topics: CLUB_TOPICS,
+      joined_count: state.clubs.filter((club) => club.joined).length,
+    });
+  }
+  if (path === "/clubs" && method === "POST") {
+    const topic = CLUB_TOPICS.find((item) => item.key === body.topic);
+    const id = Math.max(...state.clubs.map((club) => club.id), 0) + 1;
+    const club = {
+      id,
+      name: String(body.name ?? "New club"),
+      topic: topic?.key ?? "tech",
+      topic_label: topic?.label ?? "Technology",
+      description: String(body.description ?? ""),
+      owner_id: state.user.id,
+      thread_id: null as number | null,
+      member_count: 1,
+      joined: true,
+      unread: 0,
+      created_at: iso(),
+      last_activity_at: iso(),
+    };
+    state.clubs.push(club);
+    return json({
+      club,
+      members: [
+        {
+          id: state.user.id,
+          name: state.user.name,
+          srn: state.user.srn,
+          photo: null,
+          role: "owner",
+          online: true,
+          last_seen_at: iso(),
+        },
+      ],
+      joined: true,
+      can_manage: true,
+    }, 201);
+  }
+  const clubPath = path.match(/^\/clubs\/(\d+)(?:\/(join|leave))?$/);
+  if (clubPath) {
+    const id = Number(clubPath[1]);
+    const action = clubPath[2];
+    const club = state.clubs.find((item) => item.id === id);
+    if (!club) return errorResponse(404, "Club not found.");
+    const detail = () => ({
+      club,
+      joined: club.joined,
+      can_manage: club.owner_id === state.user.id,
+      members: demoConstants.members.slice(0, 6).map((member) => ({
+        id: member.id,
+        name: member.name,
+        srn: member.srn,
+        photo: null,
+        role: member.id === club.owner_id ? "owner" : "member",
+        online: member.online,
+        last_seen_at: member.last_seen_at,
+      })),
+    });
+    if (method === "GET" && !action) return json(detail());
+    if (method === "POST" && action === "join") {
+      club.joined = true;
+      club.member_count += 1;
+      return json(detail());
+    }
+    if (method === "DELETE" && action === "leave") {
+      club.joined = false;
+      club.member_count = Math.max(1, club.member_count - 1);
+      return json(null, 204);
+    }
+    if (method === "DELETE" && !action) {
+      state.clubs = state.clubs.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+
