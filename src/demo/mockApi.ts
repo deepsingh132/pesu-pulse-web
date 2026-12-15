@@ -784,3 +784,92 @@ function routeDemo(
   }
   if (path === "/notifications/subscribe" && method === "DELETE") return json(null, 204);
 
+  // --- Dashboard, attendance, timetable, results ---
+  if (path === "/dashboard" && method === "GET") return json(buildDashboard(state));
+  if (path === "/today" && method === "GET") {
+    return json({ ...state.todayBrief, updates: state.updates });
+  }
+  if (path === "/attendance" && method === "GET") {
+    const subjectCode = query.get("subject");
+    const subjects = subjectCode
+      ? state.subjects.filter((subject) => subject.subject_code === subjectCode)
+      : state.subjects;
+    return json({
+      overall: state.overall,
+      subjects,
+      trend: state.trend,
+      semesters: state.settings.semesters,
+      selected_batch_class_id: state.settings.selected_batch_class_id,
+    });
+  }
+  const historyPath = path.match(/^\/attendance\/([^/]+)\/history$/);
+  if (historyPath && method === "GET") {
+    const subjectCode = decodeURIComponent(historyPath[1]);
+    const subject = state.subjects.find((item) => item.subject_code === subjectCode);
+    const records = Array.from({ length: 16 }, (_, index) => {
+      const date = new Date(Date.now() - (15 - index) * 2 * DAY_MS);
+      const present = index % 3 !== 1;
+      return {
+        date: date.toISOString().slice(0, 10),
+        start_time: "11:00",
+        end_time: "11:50",
+        status: present ? "present" : "absent",
+      };
+    });
+    return json({
+      subject_code: subjectCode,
+      records,
+      daily: records.map((record, index) => {
+        const seen = records.slice(0, index + 1);
+        const attended = seen.filter((item) => item.status === "present").length;
+        return {
+          date: record.date,
+          attended,
+          total: seen.length,
+          percentage: Math.round((attended / seen.length) * 1000) / 10,
+        };
+      }),
+      subject_name: subject?.subject_name ?? subjectCode,
+    });
+  }
+  if (path.startsWith("/attendance/marked/") && path.endsWith("/dismiss") && method === "POST") {
+    return json(null, 204);
+  }
+  if (path === "/timetable" && method === "GET") return json({ days: state.timetableDays });
+  if (path === "/results" && method === "GET") return json(state.results);
+  if (path === "/assignments" && method === "GET") {
+    return json({ assignments: state.assignments });
+  }
+  const submissionPath = path.match(/^\/assignments\/(\d+)\/submission$/);
+  if (submissionPath && method === "GET") {
+    const id = Number(submissionPath[1]);
+    const assignment = state.assignments.find((item) => item.id === id);
+    return json({
+      assignment_id: id,
+      status: assignment?.status === "Submitted" ? "submitted" : "not_submitted",
+      raw_status: assignment?.status ?? "Pending",
+      status_value: assignment?.status === "Submitted" ? 1 : 0,
+      files: [],
+      fetched_at: iso(),
+      cached: false,
+      stale: false,
+      error: null,
+    });
+  }
+  if (path === "/exams/refresh" && method === "POST") {
+    return json({
+      ok: true,
+      matched_exams: state.exams.length,
+      message: "Demo timetable refreshed with synthetic exam entries.",
+    });
+  }
+  if (path === "/pesu/sync" && method === "POST") {
+    state.settings.last_sync_at = iso();
+    return json({
+      ok: true,
+      subjects: state.subjects.length,
+      lectures: state.subjects.reduce((sum, subject) => sum + subject.total, 0),
+      new_absences: 0,
+    });
+  }
+
