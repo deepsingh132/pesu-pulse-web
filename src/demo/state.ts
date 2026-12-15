@@ -964,3 +964,124 @@ const cards = [
   },
 ];
 
+const assignments = [
+  {
+    id: 701,
+    title: "DBMS worksheet: normalization practice",
+    type: "Assignment",
+    subject: "CS202 · Database Systems",
+    start: iso(todayMs - 2 * DAY_MS),
+    due: iso(todayMs + 1 * DAY_MS),
+    status: "Pending",
+    evaluation_status: "Not evaluated",
+    marks: null,
+    max_marks: "10",
+    first_seen_at: iso(todayMs - 2 * DAY_MS),
+    submission: null,
+  },
+  {
+    id: 702,
+    title: "Operating Systems lab record",
+    type: "Lab record",
+    subject: "CS203 · Operating Systems",
+    start: iso(todayMs - 4 * DAY_MS),
+    due: iso(todayMs + 3 * DAY_MS),
+    status: "Submitted",
+    evaluation_status: "Evaluated",
+    marks: "9",
+    max_marks: "10",
+    first_seen_at: iso(todayMs - 4 * DAY_MS),
+    submission: null,
+  },
+  {
+    id: 703,
+    title: "DSA tutorial sheet 6",
+    type: "Tutorial",
+    subject: "CS201 · Data Structures and Algorithms",
+    start: iso(todayMs - 1 * DAY_MS),
+    due: iso(todayMs + 5 * DAY_MS),
+    status: "Pending",
+    evaluation_status: "Not evaluated",
+    marks: null,
+    max_marks: "5",
+    first_seen_at: iso(todayMs - 1 * DAY_MS),
+    submission: null,
+  },
+];
+
+const examStart = todayMs + ((3 * 24 + 4) * 60 + 15) * 60 * 1000;
+const examEnd = examStart + HOUR_MS;
+const examStart2 = todayMs + 10 * DAY_MS;
+const examEnd2 = examStart2 + HOUR_MS;
+
+const exams = [
+  {
+    subject_code: "CS201",
+    subject_name: "Data Structures and Algorithms",
+    assessment: "ISA-2",
+    terminal: "T3",
+    room: "LH-204",
+    starts_at: iso(examStart),
+    ends_at: iso(examEnd),
+    is_today: false,
+    source: "timetable",
+    source_title: "Demo ISA timetable",
+    source_date: dateKey(examStart),
+  },
+  {
+    subject_code: "CS202",
+    subject_name: "Database Systems",
+    assessment: "ISA-2",
+    terminal: "T3",
+    room: "LH-101",
+    starts_at: iso(examStart2),
+    ends_at: iso(examEnd2),
+    is_today: false,
+    source: "timetable",
+    source_title: "Demo ISA timetable",
+    source_date: dateKey(examStart2),
+  },
+];
+
+const calendar = [
+  {
+    name: "ISA-2 examinations",
+    type: "Exam",
+    description: "Second internal assessment window",
+    start: dateKey(examStart),
+    end: dateKey(examStart2),
+    is_holiday: false,
+  },
+  {
+    name: "Reading break",
+    type: "Holiday",
+    description: "No scheduled classes",
+    start: dateKey(todayMs + 17 * DAY_MS),
+    end: dateKey(todayMs + 18 * DAY_MS),
+    is_holiday: true,
+  },
+  {
+    name: "Semester project review",
+    type: "Academic",
+    description: "Final project demo and report submission",
+    start: dateKey(todayMs + 32 * DAY_MS),
+    end: dateKey(todayMs + 32 * DAY_MS),
+    is_holiday: false,
+  },
+];
+
+const alerts = [
+  {
+    kind: "attendance",
+    subject_code: "CS202",
+    message: "Database Systems is below your 75% target. Attend the next 3 classes to recover.",
+    created_at: iso(todayMs - 5 * HOUR_MS),
+  },
+  {
+    kind: "attendance",
+    subject_code: "EC204",
+    message: "Digital Logic Design dropped to 62.5%. Plan your next classes carefully.",
+    created_at: iso(todayMs - 1 * DAY_MS),
+  },
+];
+
