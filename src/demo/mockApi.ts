@@ -701,3 +701,86 @@ function routeDemo(
       if (thread) {
         thread.last_message = saved.kind === "gif" ? "GIF" : saved.body.slice(0, 90);
         thread.last_message_at = saved.created_at;
+        thread.last_id = id;
+      }
+      return json(saved, 201);
+    }
+  }
+  const readPath = path.match(/^\/chat\/threads\/(\d+)\/(read|typing|accept|decline)$/);
+  if (readPath && method === "POST") {
+    const threadId = Number(readPath[1]);
+    const action = readPath[2];
+    const thread = state.threads.find((item) => item.id === threadId);
+    if (thread) {
+      if (action === "read") thread.unread = 0;
+      if (action === "accept") {
+        thread.request_status = "active";
+        thread.can_accept = false;
+        thread.can_send = true;
+      }
+      if (action === "decline") {
+        thread.request_status = "declined";
+      }
+    }
+    return json(null, 204);
+  }
+  const deleteMessagePath = path.match(/^\/chat\/threads\/(\d+)\/messages\/(\d+)$/);
+  if (deleteMessagePath && method === "DELETE") {
+    const threadId = Number(deleteMessagePath[1]);
+    const messageId = Number(deleteMessagePath[2]);
+    const message = (state.messagesByThread.get(threadId) ?? []).find(
+      (item) => item.id === messageId,
+    );
+    if (message) {
+      message.deleted = true;
+      message.body = "";
+      message.reply_to = null;
+    }
+    return json(null, 204);
+  }
+  const reportPath = path.match(/^\/chat\/messages\/(\d+)\/report$/);
+  if (reportPath && method === "POST") return json({ already_reported: false });
+
+  if (path === "/updates/count" && method === "GET") {
+    return json({ count: state.updates.unread ?? state.updates.count });
+  }
+  if (path === "/updates/center" && method === "GET") return json(state.updates);
+  if (path === "/updates/seen" && method === "POST") {
+    state.updates.unread = 0;
+    state.updates.count = 0;
+    state.updates.seen_at = iso();
+    return json(null, 204);
+  }
+  const updateDelete = path.match(/^\/updates\/items\/(.+)$/);
+  if (updateDelete && method === "DELETE") {
+    const id = decodeURIComponent(updateDelete[1]);
+    state.updates.items = state.updates.items.filter((item) => item.id !== id);
+    state.updates.unread = Math.max(0, (state.updates.unread ?? 1) - 1);
+    state.updates.count = state.updates.items.length;
+    return json(null, 204);
+  }
+  if (path === "/notifications/status" && method === "GET") {
+    return json({
+      web_push: false,
+      fcm: false,
+      devices: 0,
+      web_devices: 0,
+      android_devices: 0,
+      last_subscribed_at: null,
+      items: [],
+    });
+  }
+  if (path === "/notifications/config" && method === "GET") {
+    return json({ web_push: false, public_key: "" });
+  }
+  if (
+    (path === "/notifications/subscribe" || path === "/notifications/test") &&
+    method === "POST"
+  ) {
+    if (path === "/notifications/test") {
+      return json({ sent: 0, reason: "Notifications are disabled in the demo." });
+    }
+    return json(null, 204);
+  }
+  if (path === "/notifications/subscribe" && method === "DELETE") return json(null, 204);
+
