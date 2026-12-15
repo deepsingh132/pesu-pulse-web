@@ -1647,3 +1647,133 @@ function routeDemo(
       duel.pause = { ...makeDuelPause(), state: "paused", requested_by_me: true };
       return json(duel);
     }
+    if (method === "POST" && action === "pause/respond") {
+      duel.pause = makeDuelPause();
+      return json(duel);
+    }
+    if (method === "POST" && (action === "decline" || action === "cancel")) {
+      return json(null, 204);
+    }
+  }
+
+  if (path === "/leaderboards" && method === "GET") {
+    return json(buildLeaderboard(state, query));
+  }
+  if (path === "/rewards" && method === "GET") return json(rewardPayload(state));
+  if (path === "/rewards/weekly/claim" && method === "POST") {
+    const already = state.claimedRewards.weeklyClaimed;
+    if (!already) {
+      state.claimedRewards.weeklyClaimed = true;
+      state.claimedRewards.claimedAt = iso();
+      state.claimedRewards.wallet.chests_claimed += 1;
+    }
+    const payload = rewardPayload(state);
+    return json({
+      ...payload,
+      already_claimed: already,
+      chest_number: 4,
+      reward: payload.weekly.reward,
+    });
+  }
+  if (path === "/rewards/equip" && method === "POST") {
+    const kind = String(body.kind ?? "");
+    const key = String(body.key ?? "");
+    const equipped = state.claimedRewards.equipped as Record<string, string>;
+    if (kind in equipped) equipped[kind] = key;
+    if (kind === "theme") {
+      state.settings.theme_accent = key;
+      state.user.theme_accent = key;
+    }
+    if (kind === "frame") {
+      state.settings.profile_frame = key;
+      state.user.profile_frame = key;
+    }
+    if (kind === "jago") {
+      state.settings.jago_cosmetic = key;
+      state.user.jago_cosmetic = key;
+    }
+    if (kind === "title") {
+      state.settings.profile_title = key;
+      state.user.profile_title = key;
+    }
+    return json(rewardPayload(state));
+  }
+  if (path === "/achievements" && method === "GET") {
+    return json({
+      enabled: state.settings.gamification_enabled,
+      timezone: state.settings.timezone,
+      profile_frame: state.settings.profile_frame,
+      active_title: state.settings.profile_title,
+      privileged: false,
+      is_owner: false,
+      summary: {
+        level: 4,
+        total_xp: 1240,
+        badges_earned: demoConstants.badges.filter((badge) => badge.earned).length,
+        badges_total: demoConstants.badges.length,
+        current_streak: 5,
+        best_streak: 11,
+        claimable_challenges: demoConstants.challenges.filter((challenge) => challenge.claimable).length,
+        total_reviews: 62,
+        imported_decks: 2,
+        media_decks: 0,
+        mock_attempts: 1,
+        finished_decks: 0,
+        tagged_decks: 1,
+      },
+      badges: demoConstants.badges,
+      challenges: demoConstants.challenges,
+      titles: demoConstants.titles,
+      exclusive_titles: [],
+    });
+  }
+  const claimChallengePath = path.match(/^\/achievements\/challenges\/(\d+)\/claim$/);
+  if (claimChallengePath && method === "POST") {
+    const id = Number(claimChallengePath[1]);
+    const challenge = demoConstants.challenges.find((item) => item.id === id);
+    if (challenge) {
+      challenge.claimed = true;
+      challenge.claimable = false;
+      challenge.claimed_at = iso();
+    }
+    return json({ awarded_xp: challenge?.xp ?? 0 });
+  }
+  if (path === "/gamification/progress" && method === "GET") return json(buildProgress(state));
+  if (path === "/gamification/streak" && method === "GET") return json(buildStreakPayload(state));
+  if (path === "/gamification/streak/freeze" && method === "POST") {
+    if (state.claimedRewards.wallet.streak_freezes > 0) {
+      state.claimedRewards.wallet.streak_freezes -= 1;
+      state.claimedRewards.wallet.freezes_used += 1;
+    }
+    return json(buildStreakPayload(state));
+  }
+  if (path === "/gamification/streak/repair" && method === "POST") {
+    return json(buildStreakPayload(state));
+  }
+  const profilePath = path.match(/^\/profile\/(\d+)$/);
+  if (profilePath && method === "GET") return json(buildProfile(state, Number(profilePath[1])));
+  if (path === "/invites/me" && method === "GET") return json(buildInvite(state));
+  if (path === "/invites/me/regenerate" && method === "POST") {
+    state.inviteCode = `DEMO-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    return json(buildInvite(state));
+  }
+  if (path === "/share/items" && method === "GET") return json({ items: state.shareItems });
+  if (path === "/share/link" && method === "POST") {
+    const item = {
+      id: Date.now(),
+      kind: "link",
+      title: String(body.title ?? "Shared link"),
+      url: String(body.url ?? ""),
+      text: String(body.text ?? ""),
+      filename: "",
+      mime: "",
+      size: 0,
+      created_at: iso(),
+    };
+    state.shareItems.unshift(item);
+    return json(item, 201);
+  }
+  if (path === "/share/file" && method === "POST") {
+    const item = {
+      id: Date.now(),
+      kind: "file",
