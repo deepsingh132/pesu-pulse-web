@@ -873,3 +873,133 @@ function routeDemo(
     });
   }
 
+  // --- Section, clubs ---
+  if (path === "/section" && method === "GET") {
+    return json({
+      ...state.section,
+      members: state.section.members.map((member) => ({
+        ...member,
+        blocked_by_me: state.blocks.some((item) => item.id === member.id),
+        blocked: false,
+      })),
+    });
+  }
+  if (path === "/section/notices") {
+    if (method === "GET") return json({ notices: state.notices });
+    if (method === "POST") {
+      const notice = {
+        id: ++state.nextNoticeId,
+        body: String(body.body ?? ""),
+        created_at: iso(),
+        author_id: state.user.id,
+        author_name: state.user.name,
+        is_mine: true,
+        is_official: false,
+        pinned: Boolean(body.pinned),
+        can_delete: true,
+      };
+      state.notices.unshift(notice);
+      return json(notice, 201);
+    }
+  }
+  const noticeDelete = path.match(/^\/section\/notices\/(\d+)$/);
+  if (noticeDelete && method === "DELETE") {
+    const id = Number(noticeDelete[1]);
+    state.notices = state.notices.filter((notice) => notice.id !== id);
+    return json(null, 204);
+  }
+  if (path === "/section/polls") {
+    if (method === "GET") return json({ polls: state.polls });
+    if (method === "POST") {
+      const options = (Array.isArray(body.options) ? body.options : [])
+        .map(String)
+        .filter(Boolean);
+      const poll = {
+        id: ++state.nextPollId,
+        question: String(body.question ?? ""),
+        created_at: iso(),
+        closes_at: iso(Date.now() + DAY_MS),
+        closed: false,
+        author_id: state.user.id,
+        author_name: state.user.name,
+        is_mine: true,
+        can_manage: true,
+        total_votes: 0,
+        my_vote: null,
+        options: options.map((text, index) => ({
+          id: index + 1,
+          text,
+          votes: 0,
+        })),
+      };
+      state.polls.unshift(poll);
+      return json(poll, 201);
+    }
+  }
+  const pollPath = path.match(/^\/section\/polls\/(\d+)(?:\/(vote|close))?$/);
+  if (pollPath) {
+    const id = Number(pollPath[1]);
+    const action = pollPath[2];
+    const poll = state.polls.find((item) => item.id === id);
+    if (!poll) return errorResponse(404, "Poll not found.");
+    if (method === "POST" && action === "vote") {
+      const option = poll.options.find((item) => item.id === Number(body.option_id));
+      if (option) {
+        option.votes += 1;
+        poll.total_votes += 1;
+        poll.my_vote = option.id;
+      }
+      return json(poll);
+    }
+    if (method === "POST" && action === "close") {
+      poll.closed = true;
+      return json(poll);
+    }
+    if (method === "DELETE" && !action) {
+      state.polls = state.polls.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+  if (path === "/section/posts") {
+    if (method === "GET") {
+      const kind = query.get("kind");
+      return json({
+        posts: kind ? state.posts.filter((post) => post.kind === kind) : state.posts,
+      });
+    }
+    if (method === "POST") {
+      const post = {
+        id: ++state.nextPostId,
+        kind: (body.kind === "lost_found" ? "lost_found" : "study_group") as "lost_found" | "study_group",
+        title: String(body.title ?? ""),
+        body: String(body.body ?? ""),
+        contact: String(body.contact ?? ""),
+        status: "open" as const,
+        created_at: iso(),
+        author_id: state.user.id,
+        author_name: state.user.name,
+        is_mine: true,
+        can_edit: true,
+      };
+      state.posts.unshift(post);
+      return json(post, 201);
+    }
+  }
+  const postPath = path.match(/^\/section\/posts\/(\d+)$/);
+  if (postPath) {
+    const id = Number(postPath[1]);
+    const post = state.posts.find((item) => item.id === id);
+    if (!post) return errorResponse(404, "Post not found.");
+    if (method === "PATCH") {
+      Object.assign(post, body);
+      return json(post);
+    }
+    if (method === "DELETE") {
+      state.posts = state.posts.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+  if (path === "/section/doubts") {
+    if (method === "GET") return json({ doubts: state.doubts });
+    if (method === "POST") {
+      const doubt = {
