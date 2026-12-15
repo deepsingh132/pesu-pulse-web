@@ -1085,3 +1085,128 @@ const alerts = [
   },
 ];
 
+const results = {
+  isa: [
+    {
+      assessment: "ISA-1",
+      subjects: subjectList.map((subject, index) => ({
+        subject_code: subject.subject_code,
+        subject_name: subject.subject_name,
+        marks: String(16 - (index % 3)),
+        max_marks: 20,
+        cutoff_marks: 8,
+        batch_class_id: 5071,
+      })),
+    },
+    {
+      assessment: "ISA-2",
+      subjects: subjectList.map((subject, index) => ({
+        subject_code: subject.subject_code,
+        subject_name: subject.subject_name,
+        marks: index === 3 ? null : String(17 - (index % 2)),
+        max_marks: 20,
+        cutoff_marks: 8,
+        batch_class_id: 5071,
+      })),
+    },
+  ],
+  esa: [
+    {
+      subject_code: "CS101",
+      subject_name: "Programming Fundamentals",
+      grade: "A",
+      semester: "Semester 1",
+    },
+    {
+      subject_code: "MA102",
+      subject_name: "Discrete Mathematics",
+      grade: "A+",
+      semester: "Semester 1",
+    },
+    {
+      subject_code: "CS205",
+      subject_name: "Computer Networks",
+      grade: "A",
+      semester: "Semester 4",
+    },
+  ],
+  grades: [
+    {
+      batch_class_id: 5071,
+      semester: 1,
+      sgpa: "8.82",
+      cgpa: "8.82",
+      subjects: [
+        { subject_code: "CS101", subject_name: "Programming Fundamentals", grade: "A", credits: 4, earned_credit: 4 },
+        { subject_code: "MA102", subject_name: "Discrete Mathematics", grade: "A+", credits: 4, earned_credit: 4 },
+        { subject_code: "HS101", subject_name: "Communication Skills", grade: "A", credits: 2, earned_credit: 2 },
+      ],
+    },
+    {
+      batch_class_id: 5071,
+      semester: 4,
+      sgpa: "8.55",
+      cgpa: "8.64",
+      subjects: [
+        { subject_code: "CS205", subject_name: "Computer Networks", grade: "A", credits: 4, earned_credit: 4 },
+        { subject_code: "CS206", subject_name: "Software Engineering", grade: "A", credits: 4, earned_credit: 4 },
+        { subject_code: "CS207", subject_name: "Theory of Computation", grade: "B+", credits: 3, earned_credit: 3 },
+      ],
+    },
+  ],
+};
+
+const timetableDays = [
+  {
+    day: 1,
+    classes: [
+      { subject_code: "CS201", subject_name: "Data Structures and Algorithms", room: "LH-204", start_time: "09:00", end_time: "09:50", slot_order: 1 },
+      { subject_code: "CS203", subject_name: "Operating Systems", room: "LH-204", start_time: "10:00", end_time: "10:50", slot_order: 2 },
+      { subject_code: "CS202", subject_name: "Database Systems", room: "LH-204", start_time: "11:00", end_time: "11:50", slot_order: 3 },
+    ],
+  },
+  {
+    day: 2,
+    classes: [
+      { subject_code: "EC204", subject_name: "Digital Logic Design", room: "EC-Lab-2", start_time: "09:00", end_time: "10:30", slot_order: 1 },
+      { subject_code: "HS205", subject_name: "Technical Communication", room: "LH-101", start_time: "11:00", end_time: "11:50", slot_order: 2 },
+      { subject_code: "CS201", subject_name: "Data Structures and Algorithms", room: "LH-204", start_time: "14:00", end_time: "14:50", slot_order: 3 },
+    ],
+  },
+  {
+    day: 3,
+    classes: [
+      { subject_code: "CS202", subject_name: "Database Systems", room: "LH-204", start_time: "09:00", end_time: "09:50", slot_order: 1 },
+      { subject_code: "CS203", subject_name: "Operating Systems", room: "OS-Lab", start_time: "10:00", end_time: "11:30", slot_order: 2 },
+    ],
+  },
+  {
+    day: 4,
+    classes: [
+      { subject_code: "CS201", subject_name: "Data Structures and Algorithms", room: "LH-204", start_time: "09:00", end_time: "09:50", slot_order: 1 },
+      { subject_code: "EC204", subject_name: "Digital Logic Design", room: "LH-204", start_time: "10:00", end_time: "10:50", slot_order: 2 },
+      { subject_code: "HS205", subject_name: "Technical Communication", room: "LH-101", start_time: "11:00", end_time: "11:50", slot_order: 3 },
+    ],
+  },
+  {
+    day: 5,
+    classes: [
+      { subject_code: "CS202", subject_name: "Database Systems", room: "DB-Lab", start_time: "09:00", end_time: "10:30", slot_order: 1 },
+      { subject_code: "CS203", subject_name: "Operating Systems", room: "LH-204", start_time: "11:00", end_time: "11:50", slot_order: 2 },
+    ],
+  },
+  {
+    day: 6,
+    classes: [
+      { subject_code: "CS201", subject_name: "Data Structures and Algorithms", room: "LH-204", start_time: "09:00", end_time: "10:30", slot_order: 1 },
+    ],
+  },
+];
+
+const todayDay = new Date(todayMs).getDay();
+const classesToday =
+  timetableDays.find((day) => day.day === todayDay)?.classes ??
+  timetableDays[0].classes;
+
+const nextClassDate = new Date(todayMs + 45 * 60 * 1000);
+
