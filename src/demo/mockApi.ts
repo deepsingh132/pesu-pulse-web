@@ -1888,3 +1888,46 @@ function buildInvite(state: DemoState) {
   };
 }
 
+export function installDemoApi(): void {
+  if (typeof window === "undefined") return;
+  if (import.meta.env.VITE_DEMO_MODE === "false") return;
+  const globalWindow = window as Window & { __pesuDemoApiInstalled?: boolean };
+  if (globalWindow.__pesuDemoApiInstalled) return;
+  globalWindow.__pesuDemoApiInstalled = true;
+  const state = createDemoState();
+  const originalFetch = window.fetch.bind(window);
+
+  window.fetch = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
+    const rawUrl =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    let url: URL;
+    try {
+      url = new URL(rawUrl, window.location.origin);
+    } catch {
+      return originalFetch(input, init);
+    }
+    if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
+      return originalFetch(input, init);
+    }
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+    const path = url.pathname.slice(4) || "/";
+    const parsed = parseBody(init?.body);
+    try {
+      return routeDemo(state, method, path, url.searchParams, parsed);
+    } catch (err) {
+      return errorResponse(
+        500,
+        err instanceof Error ? err.message : "Demo API encountered an error.",
+      );
+    }
+  };
+}
