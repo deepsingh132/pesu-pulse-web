@@ -1438,3 +1438,83 @@ const badges = [
   },
 ];
 
+const challenges = [
+  {
+    id: 1,
+    key: "daily_ten",
+    title: "Ten-card warm-up",
+    description: "Review 10 cards today.",
+    period: "daily",
+    progress: 6,
+    target: 10,
+    xp: 30,
+    completed: false,
+    claimed: false,
+    claimable: false,
+    expired: false,
+    period_start: iso(todayMs),
+    period_end: iso(todayMs + DAY_MS),
+    expires_at: iso(todayMs + DAY_MS),
+    claim_by: iso(todayMs + 2 * DAY_MS),
+    completed_at: null,
+    claimed_at: null as string | null,
+  },
+  {
+    id: 2,
+    key: "weekly_fifty",
+    title: "Fifty reviews this week",
+    description: "Keep the spaced-review loop going.",
+    period: "weekly",
+    progress: 48,
+    target: 50,
+    xp: 120,
+    completed: true,
+    claimed: false,
+    claimable: true,
+    expired: false,
+    period_start: iso(todayMs - 4 * DAY_MS),
+    period_end: iso(todayMs + 3 * DAY_MS),
+    expires_at: iso(todayMs + 3 * DAY_MS),
+    claim_by: iso(todayMs + 4 * DAY_MS),
+    completed_at: iso(todayMs - 3 * HOUR_MS),
+    claimed_at: null as string | null,
+  },
+];
+
+const profileBadges = badges
+  .filter((badge) => badge.earned)
+  .map(({ key, title, description, tier, xp, title_reward, awarded_at }) => ({
+    key,
+    title,
+    description,
+    tier,
+    xp,
+    title_reward,
+    awarded_at,
+  }));
+
+const titles = ["Rising Scholar", "Consistent Learner", "Night Owl"];
+const frames = [
+  { key: "none", label: "No frame", description: "The clean default avatar.", source: "Default", owned: true },
+  { key: "bronze", label: "Bronze Wings", description: "Warm bronze feathers for your first steps.", source: "Starter", owned: true },
+  { key: "laurel", label: "Laurel", description: "A green laurel for a well-rounded shelf.", source: "Achievements", owned: true },
+  { key: "starlight", label: "Starlight", description: "A glowing frame earned from a weekly chest.", source: "Weekly chest", owned: false },
+];
+const themes = [
+  { key: "lime", label: "Pulse Lime", description: "The classic PESU Pulse accent.", source: "Default", owned: true },
+  { key: "ocean", label: "Ocean", description: "A cool blue accent for long study sessions.", source: "Rewards", owned: true },
+  { key: "sunset", label: "Sunset", description: "A warm amber accent for evening revision.", source: "Weekly chest", owned: false },
+];
+const jagoCosmetics = [
+  { key: "none", label: "Classic Jago", description: "No extra accessories.", source: "Default", owned: true },
+  { key: "scarf", label: "Study Scarf", description: "A cosy scarf for late-night revision.", source: "Rewards", owned: true },
+  { key: "cap", label: "Graduation Cap", description: "For the week before exams.", source: "Weekly chest", owned: false },
+];
+const titleOptions = titles.map((title, index) => ({
+  key: title.toLowerCase().replace(/\s+/g, "_"),
+  label: title,
+  description: index === 0 ? "A title for starting the study loop." : "Collected through achievements.",
+  source: "Achievements",
+  owned: index !== 2,
+}));
+
