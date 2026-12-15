@@ -571,3 +571,133 @@ function routeDemo(
     return json(null, 204);
   }
 
+  if (path === "/chat/threads" && method === "GET") return json({ threads: state.threads });
+  if (path === "/chat/threads" && method === "POST") {
+    const userId = Number(body.user_id);
+    const existing = state.threads.find((thread) => thread.peer_id === userId);
+    if (existing) return json({ id: existing.id, request_status: existing.request_status });
+    const member = demoConstants.members.find((item) => item.id === userId);
+    const id = Math.max(...state.threads.map((thread) => thread.id), 200) + 1;
+    state.threads.push({
+      id,
+      kind: "dm",
+      title: member?.name ?? "Demo Student",
+      subtitle: member?.srn ?? "DEMO24CS999",
+      photo: null,
+      unread: 0,
+      last_message: "",
+      last_message_at: iso(),
+      last_id: 0,
+      online: false,
+      last_seen_at: iso(Date.now() - 3 * HOUR_MS),
+      peer_id: userId,
+      club_id: null,
+      request_status: "pending",
+      requested_by_me: true,
+      can_accept: false,
+      can_send: true,
+      blocked_by_me: false,
+      blocked: false,
+    });
+    state.messagesByThread.set(id, []);
+    return json({ id, request_status: "pending" });
+  }
+  if (path === "/chat/wallpaper" && method === "GET") return json(state.wallpaper);
+  if (path === "/chat/wallpaper" && method === "PATCH") {
+    state.wallpaper = { ...state.wallpaper, ...body };
+    return json(state.wallpaper);
+  }
+  if (path === "/chat/course" && method === "GET") {
+    return json({
+      eligible: true,
+      course: "B.Tech CSE · Semester 5",
+      reason: null,
+      people: demoConstants.members
+        .filter((member) => !member.is_self)
+        .map((member) => ({
+          id: member.id,
+          name: member.name,
+          display_name: member.display_name,
+          srn: member.srn,
+          section: "A",
+          photo: null,
+          online: member.online,
+          last_seen_at: member.last_seen_at,
+          thread_id: state.threads.find((thread) => thread.peer_id === member.id)?.id ?? null,
+          can_message: true,
+          blocked: state.blocks.some((item) => item.id === member.id),
+          privacy: "course",
+        })),
+    });
+  }
+  if (path === "/chat/blocks" && method === "GET") return json({ users: state.blocks });
+  if (/^\/chat\/blocks\/\d+$/.test(path)) {
+    const id = Number(path.split("/").pop());
+    if (method === "POST") {
+      const member = demoConstants.members.find((item) => item.id === id);
+      if (member && !state.blocks.some((item) => item.id === id)) {
+        state.blocks.push({
+          id,
+          name: member.name,
+          srn: member.srn ?? "DEMO",
+          photo: null,
+          blocked_at: iso(),
+        });
+      }
+      return json(null, 204);
+    }
+    if (method === "DELETE") {
+      state.blocks = state.blocks.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+  if (path === "/chat/ping" && method === "POST") return json(null, 204);
+  if (path === "/chat/gifs/status" && method === "GET") return json({ configured: false });
+  if (path === "/chat/gifs/search" && method === "GET") {
+    return json({ results: [], provider: "demo" });
+  }
+  const messagePath = path.match(/^\/chat\/threads\/(\d+)\/messages$/);
+  if (messagePath) {
+    const threadId = Number(messagePath[1]);
+    if (method === "GET") {
+      return json(buildMessagesResponse(state, threadId, Number(query.get("after_id") || "0")));
+    }
+    if (method === "POST") {
+      const messageList = state.messagesByThread.get(threadId) ?? [];
+      const id = ++state.nextMessageId;
+      let reply: Record<string, unknown> | null = null;
+      if (body.reply_to_id) {
+        const target = messageList.find((item) => item.id === Number(body.reply_to_id));
+        if (target) {
+          reply = {
+            id: target.id,
+            body: target.body,
+            kind: target.kind,
+            deleted: Boolean(target.deleted),
+            author_id: target.author_id,
+            author_name: target.author_name,
+            is_mine: Boolean(target.is_mine),
+          };
+        }
+      }
+      const saved = {
+        id,
+        body: String(body.body ?? ""),
+        kind: body.kind === "gif" ? "gif" : "text",
+        deleted: false,
+        author_id: state.user.id,
+        author_name: state.user.name,
+        author_photo: null,
+        created_at: iso(),
+        is_mine: true,
+        reply_to: reply,
+        receipt: "sent",
+        read_count: 0,
+        delivered_count: 0,
+      };
+      messageList.push(saved);
+      state.messagesByThread.set(threadId, messageList);
+      const thread = state.threads.find((item) => item.id === threadId);
+      if (thread) {
+        thread.last_message = saved.kind === "gif" ? "GIF" : saved.body.slice(0, 90);
+        thread.last_message_at = saved.created_at;
