@@ -1777,3 +1777,114 @@ function routeDemo(
     const item = {
       id: Date.now(),
       kind: "file",
+      title: "Shared file",
+      url: "",
+      text: "",
+      filename: "demo-file.pdf",
+      mime: "application/pdf",
+      size: 1024,
+      created_at: iso(),
+    };
+    state.shareItems.unshift(item);
+    return json(item, 201);
+  }
+  const shareDelete = path.match(/^\/share\/items\/(\d+)$/);
+  if (shareDelete && method === "DELETE") {
+    const id = Number(shareDelete[1]);
+    state.shareItems = state.shareItems.filter((item) => item.id !== id);
+    return json(null, 204);
+  }
+  if (path === "/settings" && method === "GET") return json(buildSettings(state));
+  if (path === "/settings" && method === "PATCH") {
+    if (body.features && typeof body.features === "object") {
+      state.settings.features = {
+        ...state.settings.features,
+        ...(body.features as Record<string, boolean>),
+      };
+    }
+    if (body.notification_prefs && typeof body.notification_prefs === "object") {
+      state.settings.notification_prefs = {
+        ...state.settings.notification_prefs,
+        ...(body.notification_prefs as Record<string, unknown>),
+      };
+    }
+    for (const [key, value] of Object.entries(body)) {
+      if (key === "features" || key === "notification_prefs") continue;
+      if (key in state.settings) {
+        (state.settings as Record<string, unknown>)[key] = value;
+      }
+    }
+    state.user.gamification_enabled = state.settings.gamification_enabled;
+    state.user.theme_accent = state.settings.theme_accent;
+    state.user.profile_frame = state.settings.profile_frame;
+    return json(buildSettings(state));
+  }
+  if (path === "/settings/test-email" && method === "POST") {
+    return json({ ok: true, message: "Email briefs are disabled in the standalone demo." });
+  }
+  if (path === "/search" && method === "GET") {
+    const q = (query.get("q") ?? "").trim().toLowerCase();
+    const subjectItems = state.subjects
+      .filter(
+        (subject) =>
+          subject.subject_code.toLowerCase().includes(q) ||
+          subject.subject_name.toLowerCase().includes(q),
+      )
+      .map((subject) => ({
+        title: subject.subject_name,
+        subtitle: `${subject.subject_code} · ${subject.percentage.toFixed(1)}%`,
+        href: `/attendance?subject=${subject.subject_code}`,
+        kind: "subject",
+      }));
+    const deckItems = state.decks
+      .filter((deck) => deck.title.toLowerCase().includes(q))
+      .map((deck) => ({
+        title: deck.title,
+        subtitle: `${deck.subject_code} · ${deck.card_count} cards`,
+        href: `/study/${deck.id}`,
+        kind: "deck",
+      }));
+    const groups = [];
+    if (subjectItems.length) groups.push({ key: "subjects", label: "Subjects", items: subjectItems });
+    if (deckItems.length) groups.push({ key: "decks", label: "Decks", items: deckItems });
+    return json({ query: q, groups });
+  }
+  if (path === "/ws/ticket" && method === "POST") {
+    return json({ ticket: "demo", expires_in: 60, chat_url: "", duels_url: "" });
+  }
+
+  return errorResponse(404, `Demo API has no handler for ${method} ${path}.`);
+}
+
+function buildMe(state: DemoState) {
+  return {
+    ...state.user,
+    gamification_enabled: state.settings.gamification_enabled,
+    theme_accent: state.settings.theme_accent,
+    profile_frame: state.settings.profile_frame,
+    jago_cosmetic: state.settings.jago_cosmetic,
+    profile_title: state.settings.profile_title,
+  };
+}
+
+function buildInvite(state: DemoState) {
+  const code = state.inviteCode;
+  return {
+    invite: {
+      id: 1,
+      code,
+      label: "Personal invite",
+      kind: "personal",
+      created_by: state.user.id,
+      created_at: iso(Date.now() - 10 * DAY_MS),
+      expires_at: iso(Date.now() + 30 * DAY_MS),
+      max_uses: 5,
+      used_count: 2,
+      last_used_at: iso(Date.now() - 2 * DAY_MS),
+      revoked_at: null,
+      status: "active",
+    },
+    share_url: `${window.location.origin}/login?invite=${code}`,
+  };
+}
+
