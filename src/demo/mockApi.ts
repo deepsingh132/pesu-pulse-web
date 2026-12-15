@@ -463,3 +463,111 @@ function makeDuelState(
   };
 }
 
+function buildProfile(state: DemoState, id: number) {
+  const self = id === state.user.id;
+  const member = demoConstants.members.find((item) => item.id === id);
+  return {
+    id,
+    name: self ? state.user.name : (member?.name ?? "Demo Student"),
+    display_name: self ? state.user.display_name : (member?.display_name ?? "Demo Student"),
+    photo: null,
+    frame: self ? state.settings.profile_frame : "none",
+    bio: self ? state.settings.profile_bio : "Demo classmate profile.",
+    class_name: state.user.class_name,
+    branch: state.user.branch,
+    program: state.user.program,
+    section: state.user.section,
+    joined_at: iso(Date.now() - 90 * DAY_MS),
+    is_self: self,
+    is_owner: false,
+    frame_glow: false,
+    visibility: self ? state.settings.profile_visibility : "section",
+    stats: self
+      ? {
+          level: 4,
+          total_xp: 1240,
+          badges_earned: demoConstants.profileBadges.length,
+          current_streak: 5,
+          best_streak: 11,
+          total_reviews: 62,
+          imported_decks: 2,
+          media_decks: 0,
+          mock_attempts: 1,
+        }
+      : null,
+    badges: self ? demoConstants.profileBadges : null,
+    titles: self ? demoConstants.titles : null,
+    active_title: self ? state.settings.profile_title : null,
+    exclusive_titles: [],
+  };
+}
+
+function buildSettings(state: DemoState) {
+  return state.settings;
+}
+
+function buildMessagesResponse(state: DemoState, threadId: number, afterId: number) {
+  const messages = (state.messagesByThread.get(threadId) ?? [])
+    .filter((message) => Number(message.id) > afterId)
+    .sort((a, b) => Number(a.id) - Number(b.id));
+  const receipts = messages
+    .filter((message) => message.is_mine)
+    .map((message) => ({
+      message_id: message.id,
+      state: message.receipt === "read" ? "read" : "delivered",
+      read_count: message.read_count ?? 0,
+      delivered_count: message.delivered_count ?? 0,
+    }));
+  const deletions = (state.messagesByThread.get(threadId) ?? [])
+    .filter((message) => message.deleted)
+    .map((message) => ({ id: message.id, deleted_at: iso() }));
+  return {
+    thread: { id: threadId, kind: state.threads.find((thread) => thread.id === threadId)?.kind ?? "dm" },
+    typing: [],
+    messages,
+    receipts,
+    deletions,
+  };
+}
+
+function routeDemo(
+  state: DemoState,
+  method: string,
+  path: string,
+  query: URLSearchParams,
+  rawBody: unknown,
+): Response {
+  const body = textBody(rawBody);
+
+  // --- Auth & global chrome ---
+  if (path === "/auth/me" && method === "GET") return json(buildMe(state));
+  if (path === "/auth/login" && method === "POST") return json(buildMe(state));
+  if (path === "/auth/register" && method === "POST") return json(buildMe(state));
+  if ((path === "/auth/logout" || path === "/auth/logout-all") && method === "POST") return json(null, 204);
+
+  if (path === "/discovery" && method === "GET") {
+    return json({ items: Object.values(state.discoveryStates) });
+  }
+  if (path === "/discovery/context" && method === "GET") {
+    const summary = buildSummary(state);
+    return json({
+      flashcard_due: summary.due,
+      at_risk_subjects: state.overall.at_risk_subjects,
+      shared_items: state.shareItems.length,
+      indexed_pdfs: 0,
+      ai_configured: false,
+    });
+  }
+  if (path.startsWith("/discovery/") && method === "POST") {
+    const key = decodeURIComponent(path.slice("/discovery/".length));
+    const action = String(body.action ?? "seen");
+    const stamp = iso();
+    state.discoveryStates[key] = {
+      feature_key: key,
+      seen_at: stamp,
+      dismissed_at: action === "dismissed" ? stamp : null,
+      completed_at: action === "completed" ? stamp : null,
+    };
+    return json(null, 204);
+  }
+
