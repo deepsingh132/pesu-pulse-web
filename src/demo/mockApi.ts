@@ -1302,3 +1302,88 @@ function routeDemo(
     card.due_at = iso(Date.now() + Math.max(1, intervalDays) * DAY_MS);
     return json({
       card,
+      next: { due_at: card.due_at, interval_days: intervalDays },
+    });
+  }
+  if (path === "/flashcards/analytics" && method === "GET") {
+    const today = Date.now();
+    return json({
+      totals: {
+        cards: state.cards.length,
+        active: state.cards.filter((card) => card.status === "active").length,
+        due: buildSummary(state).due,
+        new: 2,
+        learning: 2,
+        review: state.cards.length - 4,
+        suspended: 0,
+      },
+      forecast: Array.from({ length: 14 }, (_, index) => ({
+        date: new Date(today + index * DAY_MS).toISOString().slice(0, 10),
+        due: index === 0 ? 3 : index < 5 ? 2 : 1,
+      })),
+      reviews_14d: Array.from({ length: 14 }, (_, index) => ({
+        date: new Date(today - (13 - index) * DAY_MS).toISOString().slice(0, 10),
+        count: index % 4 === 0 ? 0 : 6 + ((index * 3) % 7),
+      })),
+      retention_30d: { reviews: 62, again: 9, rate: 85.5 },
+      leeches: [
+        {
+          id: 1005,
+          deck_id: 102,
+          deck_title: "Database Normalization",
+          front: state.cards.find((card) => card.id === 1005)?.front ?? "Normalization",
+          lapses: 3,
+          ease: 2.2,
+        },
+      ],
+    });
+  }
+  const sharedDeckPath = path.match(/^\/flashcards\/shared\/([^/]+)$/);
+  if (sharedDeckPath && method === "GET") {
+    const sourceCards = state.cards.slice(0, 4);
+    return json({
+      deck: {
+        title: "Data Structures · Trees and Heaps",
+        subject_code: "CS201",
+        subject_title: "Data Structures and Algorithms",
+        card_count: sourceCards.length,
+        shared_at: iso(Date.now() - 2 * HOUR_MS),
+      },
+      cards: sourceCards.map((card) => ({
+        front: card.front,
+        back: card.back,
+        front_html: card.front_html ?? "",
+        back_html: card.back_html ?? "",
+        tags: card.tags,
+      })),
+      scope: "link",
+    });
+  }
+  const sharedCopyPath = path.match(/^\/flashcards\/shared\/([^/]+)\/copy$/);
+  if (sharedCopyPath && method === "POST") {
+    const deck = {
+      ...state.decks[0],
+      id: state.nextDeckId++,
+      title: "Data Structures · Trees and Heaps (shared)",
+      card_count: 4,
+      due_count: 0,
+      draft_count: 0,
+      created_at: iso(),
+      updated_at: iso(),
+      share_scope: "private",
+      can_share: true,
+    };
+    state.decks.push(deck);
+    const copiedCards = state.cards.slice(0, 4).map((card) => ({
+      ...card,
+      id: state.nextCardId++,
+      deck_id: deck.id,
+      deck_title: deck.title,
+    }));
+    state.cards.push(...copiedCards);
+    return json({ id: deck.id, cards: copiedCards.length, already_imported: false }, 201);
+  }
+  if ((path === "/flashcards/import" || path === "/flashcards/inspect") && method === "POST") {
+    return errorResponse(400, "Deck import is not available in this standalone demo.");
+  }
+
