@@ -1003,3 +1003,93 @@ function routeDemo(
     if (method === "GET") return json({ doubts: state.doubts });
     if (method === "POST") {
       const doubt = {
+        id: ++state.nextDoubtId,
+        body: String(body.body ?? ""),
+        anonymous: Boolean(body.anonymous),
+        author_name: body.anonymous ? "Anonymous" : state.user.name,
+        is_mine: true,
+        can_delete: true,
+        created_at: iso(),
+        upvotes: 0,
+        upvoted: false,
+        answers: [],
+      };
+      state.doubts.unshift(doubt);
+      return json(doubt, 201);
+    }
+  }
+  const doubtPath = path.match(/^\/section\/doubts\/(\d+)(?:\/(vote|answers))?$/);
+  if (doubtPath) {
+    const id = Number(doubtPath[1]);
+    const action = doubtPath[2];
+    const doubt = state.doubts.find((item) => item.id === id);
+    if (!doubt) return errorResponse(404, "Doubt not found.");
+    if (method === "POST" && action === "vote") {
+      doubt.upvoted = !doubt.upvoted;
+      doubt.upvotes += doubt.upvoted ? 1 : -1;
+      return json(doubt);
+    }
+    if (method === "POST" && action === "answers") {
+      const answer = {
+        id: ++state.nextDoubtAnswerId,
+        body: String(body.body ?? ""),
+        anonymous: Boolean(body.anonymous),
+        author_name: body.anonymous ? "Anonymous" : state.user.name,
+        verified: false,
+        can_verify: false,
+        can_delete: true,
+        created_at: iso(),
+      };
+      doubt.answers.push(answer);
+      return json(answer, 201);
+    }
+    if (method === "DELETE" && !action) {
+      state.doubts = state.doubts.filter((item) => item.id !== id);
+      return json(null, 204);
+    }
+  }
+  const verifyAnswerPath = path.match(/^\/section\/doubts\/answers\/(\d+)\/verify$/);
+  if (verifyAnswerPath && method === "POST") return json({ verified: true });
+  if (path === "/section/decks" && method === "GET") return json({ decks: state.sharedDecks });
+  const copyDeckPath = path.match(/^\/section\/decks\/(\d+)\/copy$/);
+  if (copyDeckPath && method === "POST") {
+    const shared = state.sharedDecks.find((deck) => deck.id === Number(copyDeckPath[1]));
+    const deck = {
+      ...state.decks[0],
+      id: state.nextDeckId++,
+      title: shared ? `${shared.title} (copy)` : "Shared deck",
+      card_count: 0,
+      due_count: 0,
+      draft_count: 0,
+      created_at: iso(),
+      updated_at: iso(),
+      share_scope: "private",
+    };
+    state.decks.push(deck);
+    return json({ deck_id: deck.id, id: deck.id, copied: 0 });
+  }
+  if (path === "/section/pulse" && method === "GET") {
+    return json({
+      week_start: demoConstants.periodStart,
+      counts: {
+        notices: state.notices.length,
+        polls: state.polls.length,
+        lost_found: state.posts.filter((post) => post.kind === "lost_found").length,
+        study_groups: state.posts.filter((post) => post.kind === "study_group").length,
+        doubts: state.doubts.length,
+        shared_decks: state.sharedDecks.length,
+      },
+      deadlines: [
+        {
+          title: "DBMS worksheet: normalization practice",
+          subject: "Database Systems",
+          due: iso(Date.now() + DAY_MS),
+          count: 1,
+        },
+      ],
+      leaders: state.section.leaderboard.entries.slice(0, 5),
+      active_discussions: state.doubts.length + state.posts.length,
+      shared_decks: state.sharedDecks.length,
+    });
+  }
+
