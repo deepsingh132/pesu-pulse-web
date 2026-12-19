@@ -1,6 +1,6 @@
-// Minimal app-shell service worker. Static assets are cached for flaky
-// connections; the demo API is served in-page and never touches the network.
-const CACHE = "pesu-pulse-demo-v1";
+// Minimal app-shell service worker. Never touches /api so auth and polling
+// stay network-only; static assets are cached for flaky campus Wi-Fi.
+const CACHE = "pesu-pulse-v8";
 const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -24,9 +24,12 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Web Push notifications are shown by the `push` handler below, so they arrive
+// even when every PESU Pulse window is closed. The click handler focuses an
+// existing window and routes it to the notification's deep link.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "/chat", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
@@ -46,6 +49,18 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+function urlBase64ToArrayBuffer(value) {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const buffer = new ArrayBuffer(raw.length);
+  const output = new Uint8Array(buffer);
+  for (let index = 0; index < raw.length; index += 1) {
+    output[index] = raw.charCodeAt(index);
+  }
+  return buffer;
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -59,9 +74,97 @@ self.addEventListener("push", (event) => {
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     tag: payload.tag || "pesu-chat",
-    data: { url: payload.url || "/" },
+    // Alert again when an older notification with the same tag is replaced,
+    // stay visible for high-value alerts, and vibrate on supporting devices.
+    renotify: true,
+    requireInteraction: Boolean(payload.sticky),
+    vibrate: [90, 50, 90],
+    silent: false,
+    timestamp: Date.now(),
+    data: { url: payload.url || "/chat" },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    (async () => {
+      if (payload.suppress_when_open) {
+        const target = new URL(payload.url || "/chat", self.location.origin);
+        const windows = await self.clients.matchAll({
+          type: "window",
+          includeUncontrolled: true,
+        });
+        const focused = windows.some((client) => {
+          if (!client.focused) return false;
+          try {
+            const current = new URL(client.url);
+            const sameTarget =
+              target.pathname === "/chat" || target.pathname === "/clubs"
+                ? current.pathname === target.pathname
+                : current.pathname === target.pathname &&
+                  current.search === target.search;
+            return current.origin === target.origin && sameTarget;
+          } catch {
+            return false;
+          }
+        });
+        // The student is already looking at this conversation.
+        if (focused) return;
+      }
+      try {
+        await self.registration.showNotification(title, options);
+      } catch {
+        // Some platforms reject optional presentation fields. The plain
+        // notification still guarantees the user sees the message.
+        await self.registration.showNotification(title, {
+          body: payload.body || "New message",
+          icon: "/icon-192.png",
+          tag: payload.tag || "pesu-chat",
+          data: { url: payload.url || "/chat" },
+        });
+      }
+    })(),
+  );
+});
+
+// Chrome rotates/expires push subscriptions occasionally. Repair the endpoint
+// automatically instead of silently losing notifications.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        let key = event.oldSubscription?.options?.applicationServerKey;
+        if (!key) {
+          const config = await fetch("/api/notifications/config", {
+            credentials: "include",
+          }).then((response) => response.json());
+          if (!config?.public_key) return;
+          key = urlBase64ToArrayBuffer(config.public_key);
+        }
+        const subscription = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+        const payload = subscription.toJSON();
+        if (!payload.endpoint || !payload.keys) return;
+        await fetch("/api/notifications/subscribe", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            endpoint: payload.endpoint,
+            keys: payload.keys,
+          }),
+        });
+        const oldEndpoint = event.oldSubscription?.endpoint;
+        if (oldEndpoint && oldEndpoint !== payload.endpoint) {
+          await fetch(
+            `/api/notifications/subscribe?endpoint=${encodeURIComponent(oldEndpoint)}`,
+            { method: "DELETE", credentials: "include" },
+          ).catch(() => undefined);
+        }
+      } catch {
+        /* the next app open will re-register */
+      }
+    })(),
+  );
 });
 
 const SHARE_DB = "pesu-pulse-share";

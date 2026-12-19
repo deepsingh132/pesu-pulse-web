@@ -1,8 +1,10 @@
 import {
   CalendarClock,
   Check,
+  Download,
   Layers,
-  Megaphone,
+  Loader2,
+  MapPin,
   MessageCircle,
   Plus,
   ShieldCheck,
@@ -11,21 +13,12 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  Input,
-  Skeleton,
-  cx,
-} from "./ui";
+import { Button, Card, EmptyState, Input, Skeleton, cx } from "./ui";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
-import { pct, relativeTime, shortDate } from "../lib/format";
+import { initials, pct, relativeTime, shortDate } from "../lib/format";
 import type {
   SectionDoubt,
   SectionPoll,
@@ -34,6 +27,46 @@ import type {
   SharedDeck,
 } from "../lib/types";
 import { useApi } from "../lib/useApi";
+
+type Tone = "lime" | "amber" | "sky";
+
+const TONE_TILE: Record<Tone, string> = {
+  lime: "border-lime/20 bg-lime/10 text-lime",
+  amber: "border-amber/20 bg-amber/10 text-amber",
+  sky: "border-sky/20 bg-sky/10 text-sky",
+};
+
+const TEXTAREA =
+  "w-full resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-[12px] leading-5 text-ink outline-none transition placeholder:text-dim focus:border-lime/60 focus:ring-2 focus:ring-lime/10";
+
+function BoardIntro({
+  icon,
+  title,
+  subtitle,
+  tone,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  tone: Tone;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        className={cx(
+          "flex size-9 shrink-0 items-center justify-center rounded-[10px] border",
+          TONE_TILE[tone],
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-[14px] font-semibold leading-5 text-ink">{title}</h2>
+        <p className="mt-0.5 text-[11px] leading-4 text-dim">{subtitle}</p>
+      </div>
+    </div>
+  );
+}
 
 function Composer({
   placeholder,
@@ -51,28 +84,68 @@ function Composer({
   action?: string;
 }) {
   return (
-    <div className="flex items-end gap-2">
+    <div className="rounded-xl border border-line bg-elevated transition focus-within:border-lime/60 focus-within:ring-2 focus-within:ring-lime/10">
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={2}
         maxLength={1200}
-        className="min-h-10 flex-1 resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
+        className="block min-h-[44px] w-full resize-none bg-transparent px-3 pt-2.5 text-[12px] leading-5 text-ink placeholder:text-dim outline-none focus-visible:outline-none"
       />
-      <Button
-        size="sm"
-        onClick={onSubmit}
-        loading={busy}
-        disabled={!value.trim()}
-      >
-        {action}
-      </Button>
+      <div className="flex justify-end px-2 pb-2">
+        <Button
+          size="sm"
+          onClick={onSubmit}
+          loading={busy}
+          disabled={!value.trim()}
+          className="min-h-0 h-8 px-3 text-[11px] font-semibold"
+        >
+          {action}
+        </Button>
+      </div>
     </div>
   );
 }
 
-export function SectionPolls() {
+function AnonymousCheck({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="inline-flex cursor-pointer select-none items-center gap-1.5 text-[11px] leading-4 text-muted">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={cx(
+          "flex size-3.5 shrink-0 items-center justify-center rounded-full border transition peer-focus-visible:ring-2 peer-focus-visible:ring-lime/60",
+          checked
+            ? "border-lime bg-lime text-on-primary"
+            : "border-line bg-transparent text-transparent",
+        )}
+      >
+        <Check className="size-2.5" strokeWidth={3} />
+      </span>
+      {label}
+    </label>
+  );
+}
+
+export function SectionPolls({
+  sectionShort = "your section",
+}: {
+  sectionShort?: string;
+} = {}) {
   const toast = useToast();
   const { data, loading, refetch } = useApi<{ polls: SectionPoll[] }>(
     "/section/polls",
@@ -137,35 +210,62 @@ export function SectionPolls() {
 
   const polls = data?.polls ?? [];
   return (
-    <div className="space-y-4">
-      <Card className="p-4">
-        <p className="mb-2 text-sm font-semibold text-ink">Ask your section</p>
-        <Input
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Which elective are you taking?"
-          maxLength={240}
-        />
-        <div className="mt-2 space-y-2">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,372px)_minmax(0,1fr)]">
+      <Card className="p-3.5 sm:p-4">
+        <h2 className="text-[14px] font-semibold leading-5 text-ink">
+          Create a poll
+        </h2>
+        <p className="mt-0.5 text-[11px] leading-4 text-dim">
+          Ask {sectionShort} about electives, slots or lab batches.
+        </p>
+        <div className="mt-3 space-y-2">
+          <div>
+            <label htmlFor="poll-question" className="sr-only">
+              Poll question
+            </label>
+            <Input
+              id="poll-question"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="Which elective are you taking?"
+              maxLength={240}
+              className="h-9 text-[12px]"
+            />
+          </div>
           {options.map((option, index) => (
-            <div key={index} className="flex gap-2">
-              <Input
-                value={option}
-                onChange={(event) =>
-                  setOptions((prev) =>
-                    prev.map((value, i) => (i === index ? event.target.value : value)),
-                  )
-                }
-                placeholder={`Option ${index + 1}`}
-                maxLength={120}
-              />
+            <div key={index} className="flex items-center gap-1">
+              <div className="relative min-w-0 flex-1">
+                <label htmlFor={`poll-option-${index}`} className="sr-only">
+                  Option {index + 1}
+                </label>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-dim"
+                >
+                  {index + 1}
+                </span>
+                <Input
+                  id={`poll-option-${index}`}
+                  value={option}
+                  onChange={(event) =>
+                    setOptions((prev) =>
+                      prev.map((value, i) =>
+                        i === index ? event.target.value : value,
+                      ),
+                    )
+                  }
+                  placeholder={`Option ${index + 1}`}
+                  maxLength={120}
+                  className="h-9 pl-7 text-[12px]"
+                />
+              </div>
               {options.length > 2 ? (
                 <button
                   type="button"
                   onClick={() =>
                     setOptions((prev) => prev.filter((_, i) => i !== index))
                   }
-                  className="rounded-lg px-2 text-dim hover:text-danger"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-dim transition hover:text-danger"
                   aria-label="Remove option"
                 >
                   <Trash2 className="size-4" />
@@ -174,108 +274,157 @@ export function SectionPolls() {
             </div>
           ))}
         </div>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-3 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setOptions((prev) => [...prev, ""])}
             disabled={options.length >= 8}
-            className="inline-flex items-center gap-1 text-[11px] text-sky disabled:opacity-40"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-sky transition hover:underline disabled:opacity-40 disabled:hover:no-underline"
           >
             <Plus className="size-3" /> Add option
           </button>
-          <Button size="sm" onClick={() => void create()} loading={busy}>
+          <Button
+            size="sm"
+            onClick={() => void create()}
+            loading={busy}
+            className="min-h-0 h-9 px-3.5 text-[11px] font-semibold"
+          >
             Create poll
           </Button>
         </div>
       </Card>
 
-      {loading && !data ? (
-        <Skeleton className="h-40 w-full" />
-      ) : polls.length === 0 ? (
-        <Card>
-          <EmptyState
-            title="No polls yet"
-            body="Ask about electives, study slots, lab batches or anything the whole class needs to decide."
-          />
-        </Card>
-      ) : (
-        polls.map((poll) => (
-          <Card key={poll.id} className="p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">{poll.question}</p>
-                <p className="mt-0.5 text-[10px] text-dim">
-                  {poll.author_name} · {relativeTime(poll.created_at)} ·{" "}
-                  {poll.total_votes} vote{poll.total_votes === 1 ? "" : "s"}
-                  {poll.closed ? " · closed" : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                {!poll.closed && poll.can_manage ? (
-                  <Button size="sm" variant="ghost" onClick={() => void close(poll)}>
-                    Close
-                  </Button>
-                ) : null}
-                {poll.can_manage ? (
-                  <button
-                    type="button"
-                    onClick={() => void remove(poll)}
-                    className="rounded p-1 text-dim hover:text-danger"
-                    aria-label="Delete poll"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            <div className="mt-3 space-y-1.5">
-              {poll.options.map((option) => {
-                const share = poll.total_votes
-                  ? (option.votes / poll.total_votes) * 100
-                  : 0;
-                const selected = poll.my_vote === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    disabled={poll.closed}
-                    onClick={() => void vote(poll, option.id)}
+      <div className="min-w-0 space-y-3">
+        {loading && !data ? (
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        ) : polls.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No polls yet"
+              body="Ask about electives, study slots, lab batches or anything the whole class needs to decide."
+            />
+          </Card>
+        ) : (
+          polls.map((poll) => (
+            <Card key={poll.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold leading-5 text-ink">
+                    {poll.question}
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-dim">
+                    {poll.author_name} · {relativeTime(poll.created_at)} ·{" "}
+                    {poll.total_votes} vote{poll.total_votes === 1 ? "" : "s"}
+                    {poll.closed ? " · closed" : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <span
                     className={cx(
-                      "relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-xs transition",
-                      selected
-                        ? "border-lime/40 text-lime"
-                        : "border-line text-muted hover:border-line/80 hover:text-ink",
-                      poll.closed && "cursor-default",
+                      "rounded-full border px-2 py-0.5 text-[10px] font-medium leading-4",
+                      poll.closed
+                        ? "border-line bg-elevated text-muted"
+                        : "border-lime/20 bg-lime/10 text-lime",
                     )}
                   >
-                    <span
+                    {poll.closed ? "Closed" : "Open"}
+                  </span>
+                  {!poll.closed && poll.can_manage ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void close(poll)}
+                      className="min-h-0 h-7 px-2 text-[10px]"
+                    >
+                      Close
+                    </Button>
+                  ) : null}
+                  {poll.can_manage ? (
+                    <button
+                      type="button"
+                      onClick={() => void remove(poll)}
+                      className="rounded p-1 text-dim transition hover:text-danger"
+                      aria-label="Delete poll"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {poll.options.map((option) => {
+                  const share = poll.total_votes
+                    ? (option.votes / poll.total_votes) * 100
+                    : 0;
+                  const selected = poll.my_vote === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      disabled={poll.closed}
+                      onClick={() => void vote(poll, option.id)}
                       className={cx(
-                        "absolute inset-y-0 left-0",
-                        selected ? "bg-lime/15" : "bg-elevated/80",
+                        "group block w-full text-left",
+                        poll.closed ? "cursor-default" : "cursor-pointer",
                       )}
-                      style={{ width: `${share}%` }}
-                    />
-                    <span className="relative flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {selected ? <Check className="size-3.5 shrink-0" /> : null}
-                        <span className="truncate">{option.text}</span>
+                    >
+                      <span className="flex items-center justify-between gap-3">
+                        <span
+                          className={cx(
+                            "flex min-w-0 items-center gap-1.5 text-[12px] leading-4 transition",
+                            selected
+                              ? "font-semibold text-lime"
+                              : "font-medium text-muted group-hover:text-ink",
+                          )}
+                        >
+                          {selected ? (
+                            <Check className="size-3.5 shrink-0" />
+                          ) : null}
+                          <span className="truncate">{option.text}</span>
+                        </span>
+                        <span
+                          className={cx(
+                            "shrink-0 font-mono text-[10px] leading-4",
+                            selected
+                              ? "font-semibold text-lime"
+                              : "font-medium text-muted",
+                          )}
+                        >
+                          {option.votes}
+                        </span>
                       </span>
-                      <span className="shrink-0 font-mono text-[10px]">
-                        {option.votes}
+                      <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-line/60">
+                        <span
+                          className={cx(
+                            "block h-full rounded-full transition-[width] duration-300",
+                            selected ? "bg-lime" : "bg-muted/50",
+                          )}
+                          style={{ width: `${share}%` }}
+                        />
                       </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-        ))
-      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+          ))
+        )}
+        <p className="px-1 pt-1 text-[10px] leading-4 text-dim">
+          Polls are visible to {sectionShort}. Anyone can vote once; creators can
+          close or delete their poll.
+        </p>
+      </div>
     </div>
   );
 }
 
-export function SectionPosts({ kind }: { kind: "lost_found" | "study_group" }) {
+export function SectionPosts({
+  kind,
+  sectionShort = "your section",
+}: {
+  kind: "lost_found" | "study_group";
+  sectionShort?: string;
+}) {
   const toast = useToast();
   const { data, loading, refetch } = useApi<{ posts: SectionPost[] }>(
     `/section/posts?kind=${kind}`,
@@ -292,12 +441,20 @@ export function SectionPosts({ kind }: { kind: "lost_found" | "study_group" }) {
           subtitle: "Return what you found, find what you lost",
           placeholder: "Found a blue water bottle in A 506",
           body: "Where/when, colour, identifying detail…",
+          note: `Posts are visible to ${sectionShort}. Mark your post resolved when it is sorted.`,
+          tone: "amber" as Tone,
+          icon: <MapPin className="size-4" />,
+          contactIcon: <MapPin className="size-3" />,
         }
       : {
           title: "Study groups",
           subtitle: "Find a group for a subject, lab or exam",
           placeholder: "DBMS study group before ISA 2",
           body: "Subject, topic, meeting time and where you meet…",
+          note: `Posts are visible to ${sectionShort}. Mark your post resolved when it is sorted.`,
+          tone: "lime" as Tone,
+          icon: <Users className="size-4" />,
+          contactIcon: <Users className="size-3" />,
         };
 
   async function create() {
@@ -344,97 +501,165 @@ export function SectionPosts({ kind }: { kind: "lost_found" | "study_group" }) {
 
   const posts = data?.posts ?? [];
   return (
-    <div className="space-y-4">
-      <Card className="p-4">
-        <CardHeader
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,372px)_minmax(0,1fr)]">
+      <Card className="p-3.5 sm:p-4">
+        <BoardIntro
+          icon={copy.icon}
           title={copy.title}
           subtitle={copy.subtitle}
-          icon={kind === "lost_found" ? <MapPinIcon /> : <Users className="size-4" />}
+          tone={copy.tone}
         />
         <div className="mt-3 space-y-2">
-          <Input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={copy.placeholder}
-            maxLength={160}
-          />
-          <textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={copy.body}
-            rows={2}
-            maxLength={1200}
-            className="w-full resize-none rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
-          />
-          <div className="flex gap-2">
+          <div>
+            <label htmlFor={`post-title-${kind}`} className="sr-only">
+              {copy.title} title
+            </label>
             <Input
+              id={`post-title-${kind}`}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={copy.placeholder}
+              maxLength={160}
+              className="h-9 text-[12px]"
+            />
+          </div>
+          <div>
+            <label htmlFor={`post-body-${kind}`} className="sr-only">
+              Details
+            </label>
+            <textarea
+              id={`post-body-${kind}`}
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder={copy.body}
+              rows={2}
+              maxLength={1200}
+              className={TEXTAREA}
+            />
+          </div>
+          <div>
+            <label htmlFor={`post-contact-${kind}`} className="sr-only">
+              Contact
+            </label>
+            <Input
+              id={`post-contact-${kind}`}
               value={contact}
               onChange={(event) => setContact(event.target.value)}
               placeholder="Contact: room, WhatsApp, or leave blank"
               maxLength={200}
+              className="h-9 text-[12px]"
             />
-            <Button size="sm" onClick={() => void create()} loading={busy} disabled={!title.trim()}>
+          </div>
+          <div className="flex justify-end pt-0.5">
+            <Button
+              size="sm"
+              onClick={() => void create()}
+              loading={busy}
+              disabled={!title.trim()}
+              className="min-h-0 h-9 px-4 text-[11px] font-semibold"
+            >
               Post
             </Button>
           </div>
         </div>
       </Card>
 
-      {loading && !data ? (
-        <Skeleton className="h-28 w-full" />
-      ) : posts.length === 0 ? (
-        <Card>
-          <EmptyState title={`No ${copy.title.toLowerCase()} posts`} body="Start the first one." />
-        </Card>
-      ) : (
-        posts.map((post) => (
-          <Card key={post.id} className={cx("p-4", post.status === "resolved" && "opacity-65")}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">{post.title}</p>
-                <p className="text-[10px] text-dim">
-                  {post.author_name} · {relativeTime(post.created_at)}
-                  {post.status === "resolved" ? " · resolved" : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                {post.can_edit ? (
-                  <>
-                    <Button size="sm" variant="ghost" onClick={() => void resolve(post)}>
-                      {post.status === "open" ? "Resolve" : "Reopen"}
-                    </Button>
+      <div className="min-w-0 space-y-3">
+        {loading && !data ? (
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        ) : posts.length === 0 ? (
+          <Card>
+            <EmptyState
+              title={`No ${copy.title.toLowerCase()} posts`}
+              body="Start the first one."
+            />
+          </Card>
+        ) : (
+          posts.map((post) => (
+            <Card key={post.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold leading-5 text-ink">
+                    {post.title}
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-dim">
+                    {post.author_name} · {relativeTime(post.created_at)}
+                    {post.status === "resolved" ? " · resolved" : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {post.can_edit ? (
+                    <button
+                      type="button"
+                      onClick={() => void resolve(post)}
+                      title={
+                        post.status === "open"
+                          ? "Mark as resolved"
+                          : "Reopen post"
+                      }
+                      aria-label={
+                        post.status === "open"
+                          ? "Open — mark post as resolved"
+                          : "Resolved — reopen post"
+                      }
+                      className={cx(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-medium leading-4 transition",
+                        post.status === "open"
+                          ? "border-lime/20 bg-lime/10 text-lime hover:bg-lime/20"
+                          : "border-line bg-elevated text-muted hover:text-ink",
+                      )}
+                    >
+                      {post.status === "open" ? "Open" : "Resolved"}
+                    </button>
+                  ) : (
+                    <span
+                      className={cx(
+                        "rounded-full border px-2 py-0.5 text-[10px] font-medium leading-4",
+                        post.status === "open"
+                          ? "border-lime/20 bg-lime/10 text-lime"
+                          : "border-line bg-elevated text-muted",
+                      )}
+                    >
+                      {post.status === "open" ? "Open" : "Resolved"}
+                    </span>
+                  )}
+                  {post.can_edit ? (
                     <button
                       type="button"
                       onClick={() => void remove(post)}
-                      className="rounded p-1 text-dim hover:text-danger"
+                      className="rounded p-1 text-dim transition hover:text-danger"
                       aria-label="Delete post"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
-                  </>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-            </div>
-            {post.body ? (
-              <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted">
-                {post.body}
-              </p>
-            ) : null}
-            {post.contact ? (
-              <p className="mt-2 text-[11px] text-sky">Contact: {post.contact}</p>
-            ) : null}
-          </Card>
-        ))
-      )}
+              {post.body ? (
+                <p className="mt-2 whitespace-pre-wrap break-words text-[12px] leading-relaxed text-muted">
+                  {post.body}
+                </p>
+              ) : null}
+              {post.contact ? (
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-sky">
+                  <span className="mt-0.5 shrink-0">{copy.contactIcon}</span>
+                  <span className="min-w-0 break-words">Contact: {post.contact}</span>
+                </p>
+              ) : null}
+            </Card>
+          ))
+        )}
+        <p className="px-1 pt-1 text-[10px] leading-4 text-dim">{copy.note}</p>
+      </div>
     </div>
   );
 }
 
-function MapPinIcon() {
-  return <CalendarClock className="size-4" />;
-}
-
-export function SectionDoubts() {
+export function SectionDoubts({
+  sectionShort = "your section",
+}: {
+  sectionShort?: string;
+} = {}) {
   const toast = useToast();
   const { data, loading, refetch } = useApi<{ doubts: SectionDoubt[] }>(
     "/section/doubts",
@@ -512,152 +737,179 @@ export function SectionDoubts() {
 
   const doubts = data?.doubts ?? [];
   return (
-    <div className="space-y-4">
-      <Card className="p-4">
-        <p className="text-sm font-semibold text-ink">Ask anonymously</p>
-        <p className="mt-0.5 text-[11px] text-dim">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,372px)_minmax(0,1fr)]">
+      <Card className="p-3.5 sm:p-4">
+        <h2 className="text-[14px] font-semibold leading-5 text-ink">
+          Ask the section
+        </h2>
+        <p className="mt-0.5 text-[11px] leading-4 text-dim">
           Your name is hidden on anonymous doubts, but moderation still applies.
         </p>
         <div className="mt-3">
-          <Composer
-            placeholder="What is the difference between 3NF and BCNF?"
-            value={body}
-            onChange={setBody}
-            onSubmit={() => void create()}
-            busy={busy}
-            action="Ask"
-          />
-          <label className="mt-2 inline-flex items-center gap-2 text-[11px] text-muted">
-            <input
-              type="checkbox"
-              checked={anonymous}
-              onChange={(event) => setAnonymous(event.target.checked)}
-              className="accent-[var(--color-lime)]"
+          <div className="rounded-xl border border-line bg-elevated px-3 pb-2.5 pt-2.5 transition focus-within:border-lime/60 focus-within:ring-2 focus-within:ring-lime/10">
+            <label htmlFor="doubt-body" className="sr-only">
+              Your doubt
+            </label>
+            <textarea
+              id="doubt-body"
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder="What is the difference between 3NF and BCNF?"
+              rows={2}
+              maxLength={1200}
+              className="block min-h-[44px] w-full resize-none bg-transparent text-[12px] leading-5 text-ink placeholder:text-dim outline-none focus-visible:outline-none"
             />
-            Post anonymously
-          </label>
+            <div className="mt-1.5">
+              <AnonymousCheck
+                checked={anonymous}
+                onChange={setAnonymous}
+                label="Post anonymously"
+              />
+            </div>
+          </div>
+          <div className="mt-2.5 flex justify-end">
+            <Button
+              size="sm"
+              onClick={() => void create()}
+              loading={busy}
+              disabled={!body.trim()}
+              className="min-h-0 h-9 px-4 text-[11px] font-semibold"
+            >
+              Ask
+            </Button>
+          </div>
         </div>
       </Card>
 
-      {loading && !data ? (
-        <Skeleton className="h-40 w-full" />
-      ) : doubts.length === 0 ? (
-        <Card>
-          <EmptyState title="No doubts yet" body="Ask the first question — anonymously if you prefer." />
-        </Card>
-      ) : (
-        doubts.map((doubt) => (
-          <Card key={doubt.id} className="p-4">
-            <div className="flex items-start gap-3">
-              <button
-                type="button"
-                onClick={() => void vote(doubt)}
-                className={cx(
-                  "flex w-11 shrink-0 flex-col items-center rounded-lg border px-1 py-1.5 text-[10px] transition",
-                  doubt.upvoted
-                    ? "border-lime/40 bg-lime/10 text-lime"
-                    : "border-line text-dim hover:text-ink",
-                )}
-              >
-                <ThumbsUp className="size-3.5" />
-                {doubt.upvotes}
-              </button>
-              <div className="min-w-0 flex-1">
-                <p className="whitespace-pre-wrap break-words text-sm text-ink">
-                  {doubt.body}
-                </p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-dim">
-                  <span>{doubt.author_name}</span>
-                  <span>·</span>
-                  <span>{relativeTime(doubt.created_at)}</span>
-                  {doubt.can_delete ? (
+      <div className="min-w-0 space-y-3">
+        {loading && !data ? (
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        ) : doubts.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No doubts yet"
+              body="Ask the first question — anonymously if you prefer."
+            />
+          </Card>
+        ) : (
+          doubts.map((doubt) => (
+            <Card key={doubt.id} className="p-3.5 sm:p-4">
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => void vote(doubt)}
+                  aria-pressed={doubt.upvoted}
+                  className={cx(
+                    "flex w-10 shrink-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold leading-4 transition",
+                    doubt.upvoted
+                      ? "border-lime/30 bg-lime/10 text-lime"
+                      : "border-line bg-elevated/40 text-muted hover:text-ink",
+                  )}
+                >
+                  <ThumbsUp className="size-3.5" />
+                  {doubt.upvotes}
+                  <span className="sr-only">
+                    {doubt.upvotes === 1 ? "upvote" : "upvotes"} —{" "}
+                    {doubt.upvoted ? "remove upvote" : "upvote"}
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="whitespace-pre-wrap break-words text-[13px] font-medium leading-5 text-ink">
+                    {doubt.body}
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-4 text-dim">
+                    <span>{doubt.author_name}</span>
+                    <span>·</span>
+                    <span>{relativeTime(doubt.created_at)}</span>
+                    {doubt.can_delete ? (
+                      <button
+                        type="button"
+                        onClick={() => void removeDoubt(doubt)}
+                        className="text-danger/90 transition hover:text-danger hover:underline"
+                      >
+                        Delete
+                      </button>
+                    ) : null}
+                  </p>
+
+                  {doubt.answers.length ? (
+                    <div className="mt-2.5 space-y-2">
+                      {doubt.answers.map((item) => (
+                        <div
+                          key={item.id}
+                          className={cx(
+                            "rounded-xl border px-3 py-2",
+                            item.verified
+                              ? "border-lime/25 bg-lime/[0.06]"
+                              : "border-line/70 bg-elevated/30",
+                          )}
+                        >
+                          <p className="whitespace-pre-wrap break-words text-[12px] leading-relaxed text-muted">
+                            {item.body}
+                          </p>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-4 text-dim">
+                            <span>{item.author_name}</span>
+                            <span>·</span>
+                            <span>{relativeTime(item.created_at)}</span>
+                            {item.verified ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-lime">
+                                <ShieldCheck className="size-3" /> verified
+                              </span>
+                            ) : null}
+                            {item.can_verify ? (
+                              <button
+                                type="button"
+                                onClick={() => void verify(item.id)}
+                                className="font-medium text-lime hover:underline"
+                              >
+                                {item.verified ? "Unverify" : "Verify"}
+                              </button>
+                            ) : null}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {answerFor === doubt.id ? (
+                    <div className="mt-2.5 space-y-2">
+                      <Composer
+                        placeholder="Write a helpful answer…"
+                        value={answer}
+                        onChange={setAnswer}
+                        onSubmit={() => void sendAnswer(doubt)}
+                        busy={busy}
+                        action="Answer"
+                      />
+                      <AnonymousCheck
+                        checked={answerAnonymous}
+                        onChange={setAnswerAnonymous}
+                        label="Answer anonymously"
+                      />
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => void removeDoubt(doubt)}
-                      className="text-dim hover:text-danger"
+                      onClick={() => {
+                        setAnswerFor(doubt.id);
+                        setAnswer("");
+                      }}
+                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-sky transition hover:underline"
                     >
-                      Delete
+                      <MessageCircle className="size-3" />
+                      Answer
                     </button>
-                  ) : null}
-                </p>
-
-                {doubt.answers.length ? (
-                  <div className="mt-3 space-y-2">
-                    {doubt.answers.map((item) => (
-                      <div
-                        key={item.id}
-                        className={cx(
-                          "rounded-lg border px-3 py-2",
-                          item.verified
-                            ? "border-lime/30 bg-lime/[0.05]"
-                            : "border-line/60 bg-elevated/30",
-                        )}
-                      >
-                        <p className="whitespace-pre-wrap break-words text-xs text-muted">
-                          {item.body}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-dim">
-                          <span>{item.author_name}</span>
-                          <span>·</span>
-                          <span>{relativeTime(item.created_at)}</span>
-                          {item.verified ? (
-                            <Badge tone="lime">
-                              <ShieldCheck className="size-3" /> verified
-                            </Badge>
-                          ) : null}
-                          {item.can_verify ? (
-                            <button
-                              type="button"
-                              onClick={() => void verify(item.id)}
-                              className="text-lime hover:underline"
-                            >
-                              {item.verified ? "Unverify" : "Verify"}
-                            </button>
-                          ) : null}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {answerFor === doubt.id ? (
-                  <div className="mt-3 space-y-2">
-                    <Composer
-                      placeholder="Write a helpful answer…"
-                      value={answer}
-                      onChange={setAnswer}
-                      onSubmit={() => void sendAnswer(doubt)}
-                      busy={busy}
-                      action="Answer"
-                    />
-                    <label className="flex items-center gap-2 text-[10px] text-dim">
-                      <input
-                        type="checkbox"
-                        checked={answerAnonymous}
-                        onChange={(event) => setAnswerAnonymous(event.target.checked)}
-                        className="accent-[var(--color-lime)]"
-                      />
-                      Answer anonymously
-                    </label>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAnswerFor(doubt.id);
-                      setAnswer("");
-                    }}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
-                  >
-                    <MessageCircle className="size-3" />
-                    Answer
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </Card>
-        ))
-      )}
+            </Card>
+          ))
+        )}
+        <p className="px-1 pt-1 text-[10px] leading-4 text-dim">
+          Doubts are visible to {sectionShort}. Verified answers are marked by
+          askers or moderators.
+        </p>
+      </div>
     </div>
   );
 }
@@ -694,86 +946,163 @@ export function SectionSharedDecks() {
 
   const decks = data?.decks ?? [];
   return (
-    <Card>
-      <CardHeader
-        title="Shared decks"
-        subtitle="Decks shared with your section or course — import a copy to study"
-        icon={<Layers className="size-4" />}
-      />
-      {loading && !data ? (
-        <Skeleton className="m-4 h-20" />
-      ) : decks.length === 0 ? (
-        <EmptyState
-          title="No shared decks yet"
-          body="Share a deck from Study to make it available to your section. Only share decks you have permission to distribute."
-        />
-      ) : (
-        <div className="divide-y divide-line/60">
-          {decks.map((deck) => (
-            <div key={deck.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 truncate text-sm text-ink">
-                  {deck.title}
-                  {deck.share_scope === "course" ? (
-                    <Badge tone="sky">Course</Badge>
-                  ) : null}
-                </p>
-                <p className="text-[11px] text-dim">
-                  {deck.author_name} · {deck.card_count} cards
-                  {deck.subject_title ? ` · ${deck.subject_title}` : ""}
-                  {deck.is_mine ? " · yours" : ""}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void copy(deck)}
-                loading={busy === deck.id}
-              >
-                Import
-              </Button>
+    <div className="space-y-3">
+      <Card>
+        <div className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              className={cx(
+                "flex size-9 shrink-0 items-center justify-center rounded-[10px] border",
+                TONE_TILE.sky,
+              )}
+            >
+              <Layers className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-semibold leading-5 text-ink">
+                Shared decks
+              </h2>
+              <p className="mt-0.5 text-[11px] leading-4 text-dim">
+                Decks shared with your section or course — import a copy to study
+              </p>
             </div>
-          ))}
+          </div>
+          <span className="shrink-0 rounded-full border border-line bg-elevated px-2.5 py-1 text-[10px] font-medium leading-4 text-muted">
+            {decks.length} shared
+          </span>
         </div>
-      )}
-    </Card>
+        {loading && !data ? (
+          <Skeleton className="m-4 h-20" />
+        ) : decks.length === 0 ? (
+          <EmptyState
+            title="No shared decks yet"
+            body="Share a deck from Study to make it available to your section. Only share decks you have permission to distribute."
+          />
+        ) : (
+          <div className="divide-y divide-line/60">
+            {decks.map((deck) => (
+              <div
+                key={deck.id}
+                className={cx(
+                  "flex items-center gap-3 px-4 py-3 sm:px-5",
+                  deck.is_mine && "bg-lime/[0.04]",
+                )}
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-line/70 bg-elevated/60 text-sky">
+                  <Layers className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium leading-4 text-ink">
+                    <span className="min-w-0 break-words">{deck.title}</span>
+                    {deck.share_scope === "course" ? (
+                      <span className="rounded-full border border-sky/25 bg-sky/10 px-2 py-0.5 text-[9px] font-medium leading-3 text-sky">
+                        Course
+                      </span>
+                    ) : deck.share_scope === "section" ? (
+                      <span className="rounded-full border border-line bg-elevated px-2 py-0.5 text-[9px] font-medium leading-3 text-muted">
+                        Section
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-dim">
+                    {deck.author_name} · {deck.card_count} cards
+                    {deck.subject_title ? ` · ${deck.subject_title}` : ""}
+                    {deck.is_mine ? " · yours" : ""}
+                  </p>
+                </div>
+                {deck.is_mine ? (
+                  <span className="shrink-0 rounded-full border border-lime/20 bg-lime/10 px-2.5 py-1 text-[10px] font-semibold leading-4 text-lime">
+                    Yours
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void copy(deck)}
+                    disabled={busy === deck.id}
+                    aria-busy={busy === deck.id || undefined}
+                    className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-lime px-3 text-[11px] font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {busy === deck.id ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Download className="size-3.5" />
+                    )}
+                    Import
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+      <p className="px-1 text-[10px] leading-4 text-dim">
+        Importing copies a deck into your Study library. Only share decks you have
+        permission to distribute.
+      </p>
+    </div>
   );
 }
 
-export function ClassPulse() {
-  const { data, loading } = useApi<SectionPulse>("/section/pulse", {
+export function ClassPulse({
+  pulse,
+  sectionShort,
+  loading: loadingOverride,
+}: {
+  pulse?: SectionPulse | null;
+  sectionShort?: string;
+  loading?: boolean;
+} = {}) {
+  const own = useApi<SectionPulse>(pulse === undefined ? "/section/pulse" : null, {
     pollMs: 120_000,
   });
-  if (loading && !data) return <Skeleton className="h-40 w-full" />;
+  const data = pulse === undefined ? own.data : pulse;
+  const loading = pulse === undefined ? own.loading : (loadingOverride ?? false);
+  if (loading && !data) return <Skeleton className="h-[150px] w-full rounded-2xl" />;
   if (!data) return null;
   return (
     <Card className="overflow-hidden">
-      <div className="bg-gradient-to-br from-sky/[0.12] via-transparent to-lime/[0.06] p-5">
-        <p className="text-[10px] uppercase tracking-[0.18em] text-sky">
+      <div className="flex items-center justify-between gap-3 border-b border-sky/10 bg-sky/[0.10] px-4 py-2 sm:px-5">
+        <p className="text-[10px] font-semibold uppercase leading-4 tracking-[0.16em] text-sky">
           Class pulse · this week
         </p>
-        <div className="mt-2 flex flex-wrap items-end gap-x-5 gap-y-1">
-          <p className="font-mono text-3xl font-semibold text-ink">
-            {data.active_discussions}
+        {sectionShort ? (
+          <p className="shrink-0 text-[10px] leading-4 text-muted">
+            <span className="sm:hidden">{sectionShort}</span>
+            <span className="hidden sm:inline">
+              {sectionShort} · live from your section
+            </span>
           </p>
-          <p className="pb-1 text-xs text-muted">active discussions</p>
-          <p className="pb-1 text-[11px] text-dim">
+        ) : null}
+      </div>
+      <div className="grid divide-y divide-line/70 lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+        <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <p className="font-mono text-[28px] font-semibold leading-none text-sky">
+              {data.active_discussions}
+            </p>
+            <p className="text-[12px] leading-4 text-ink">active discussions</p>
+          </div>
+          <p className="mt-1.5 text-[10px] leading-4 text-dim">
             {data.counts.polls} polls · {data.counts.doubts} doubts ·{" "}
             {data.counts.notices} notices
           </p>
+          <p className="mt-2 hidden items-center gap-1.5 text-[10px] leading-4 text-muted lg:flex">
+            <Layers className="size-3 shrink-0 text-sky" />
+            {data.shared_decks} shared deck
+            {data.shared_decks === 1 ? "" : "s"} this week
+          </p>
         </div>
-      </div>
-      <div className="grid gap-4 p-4 lg:grid-cols-2">
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
-            <CalendarClock className="size-3.5" /> Top deadlines
+        <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+          <p className="flex items-center gap-1.5 text-[9px] font-semibold uppercase leading-4 tracking-[0.14em] text-dim">
+            <CalendarClock className="size-3.5 shrink-0 text-amber" /> Top
+            deadlines
           </p>
           {data.deadlines.length ? (
-            <div className="space-y-1.5">
+            <div className="mt-2.5 space-y-2.5">
               {data.deadlines.map((item) => (
                 <div
                   key={`${item.title}-${item.due}`}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-3 text-[11px] leading-4"
                 >
                   <span className="min-w-0 truncate text-ink">
                     {item.title}
@@ -781,45 +1110,56 @@ export function ClassPulse() {
                       <span className="text-dim"> · {item.count} students</span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-[10px] text-amber">
+                  <span className="shrink-0 font-medium text-amber">
                     {shortDate(item.due)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted">No deadlines in the next 7 days.</p>
+            <p className="mt-2.5 text-[11px] text-muted">
+              No deadlines in the next 7 days.
+            </p>
           )}
         </div>
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
-            <Trophy className="size-3.5" /> Attendance leaders
+        <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+          <p className="flex items-center gap-1.5 text-[9px] font-semibold uppercase leading-4 tracking-[0.14em] text-dim">
+            <Trophy className="size-3.5 shrink-0 text-lime" /> Attendance
+            leaders
           </p>
           {data.leaders.length ? (
-            <div className="space-y-1.5">
+            <div className="mt-2.5 space-y-2.5">
               {data.leaders.map((leader) => (
                 <div
                   key={leader.id}
-                  className="flex items-center gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs"
+                  className="flex items-center gap-2 text-[11px] leading-4"
                 >
-                  <span className="w-4 text-center font-mono text-dim">
+                  <span className="w-3.5 shrink-0 text-center font-mono text-[10px] text-dim">
                     {leader.rank}
+                  </span>
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky/10 text-[8px] font-semibold text-sky">
+                    {initials(leader.name)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-ink">
                     {leader.name}
                   </span>
-                  <span className="font-mono text-lime">{pct(leader.percentage)}</span>
+                  <span className="shrink-0 font-mono text-[11px] font-semibold text-lime">
+                    {pct(leader.percentage)}
+                  </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted">Nobody is sharing attendance yet.</p>
+            <p className="mt-2.5 text-[11px] text-muted">
+              Nobody is sharing attendance yet.
+            </p>
           )}
-          <p className="mt-3 flex items-center gap-1.5 text-[10px] text-dim">
-            <Megaphone className="size-3" /> {data.shared_decks} shared deck
-            {data.shared_decks === 1 ? "" : "s"} this week
-          </p>
         </div>
+        <p className="flex items-center gap-1.5 px-4 py-3 text-[10px] leading-4 text-muted lg:hidden">
+          <Layers className="size-3.5 shrink-0 text-sky" />
+          {data.shared_decks} shared deck
+          {data.shared_decks === 1 ? "" : "s"} this week
+        </p>
       </div>
     </Card>
   );

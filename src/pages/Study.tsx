@@ -7,38 +7,44 @@ import {
   Check,
   Clock3,
   ChevronDown,
+  Copy,
   ChevronRight,
   Download,
+  ExternalLink,
   FileText,
   Gift,
   GraduationCap,
-  Highlighter,
+  Info,
   Layers,
+  Link2,
+  Loader2,
+  LockKeyhole,
   Medal,
+  MoreHorizontal,
+  Play,
   Sparkles,
   Pencil,
   Plus,
+  Send,
   Share2,
   Swords,
   Trash2,
   Trophy,
   Upload,
-  Wand2,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
-  Badge,
   Button,
   Card,
-  CardHeader,
   EmptyState,
   ErrorState,
-  Field,
   Input,
   Modal,
+  ModalButton,
+  ProgressBar,
   Skeleton,
   cx,
 } from "../components/ui";
@@ -48,11 +54,10 @@ import {
 } from "../components/PdfAnnotations";
 import { JagoCoach } from "../components/JagoCoach";
 import { PortalAvailabilityNote } from "../components/PortalAvailabilityNote";
-import { SyllabusCard } from "../components/SyllabusCard";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
-import { pct } from "../lib/format";
+import { pct, shortDate } from "../lib/format";
 import type {
   ChatThread,
   DeckInspection,
@@ -62,6 +67,7 @@ import type {
   FlashcardRating,
   FlashcardSummary,
   MaterialSubject,
+  MaterialSyllabusSection,
   MaterialUnit,
   PdfAnnotationsPayload,
   ResultsPayload,
@@ -205,17 +211,26 @@ function ResourceDownloads() {
       const res = await api.post<{ url: string; expires_in: number }>(
         `/materials/bundle/ticket?${params.toString()}`,
       );
-      const link = document.createElement("a");
-      link.href = res.url;
-      link.rel = "noopener";
-      link.download = "";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.push(
-        "Preparing the ZIP — your browser will show the download progress.",
-        "success",
-      );
+      const bridge = (
+        window as unknown as { PulseAndroid?: { download?: (url: string) => void } }
+      ).PulseAndroid;
+      if (bridge?.download) {
+        // Native shell hands the ZIP to Android's DownloadManager, which keeps
+        // the transfer alive in the background and shows progress.
+        bridge.download(res.url);
+      } else {
+        const link = document.createElement("a");
+        link.href = res.url;
+        link.rel = "noopener";
+        link.download = "";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        toast.push(
+          "Preparing the ZIP — your browser will show the download progress.",
+          "success",
+        );
+      }
     } catch (err) {
       toast.push(
         err instanceof ApiError ? err.message : "Could not start the download.",
@@ -227,251 +242,675 @@ function ResourceDownloads() {
   }
 
   return (
-    <Card id="downloads">
-      <CardHeader
-        title="Download resources"
-        subtitle="Every slide, note, QB, Q&A and MCQ set for a subject, zipped by ISA and unit, with the unit-wise syllabus."
-        icon={<Download className="size-4" />}
-        action={<Badge tone="lime">Includes SYLLABUS.md</Badge>}
-      />
-      <div className="px-5 pt-4">
-        <PortalAvailabilityNote />
+    <section id="downloads" className="flex scroll-mt-24 flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-ink">
+            Download resources
+          </h2>
+          <span className={PILL_LIME}>Includes SYLLABUS.md</span>
+        </div>
+        <p className="text-xs sm:text-[11px] font-normal leading-4 text-dim">
+          Every slide, note, QB, Q&amp;A and MCQ set for a subject, zipped by
+          ISA and unit. Choose ISA 1, ISA 2 or ESA for the full subject.
+        </p>
       </div>
-      {loading && !data ? (
-        <div className="space-y-2 p-4">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+      <div className="flex flex-col gap-3 rounded-[14px] border border-line bg-surface p-3">
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-[10px] border border-amber/[0.24] bg-amber/10 px-3 py-2.5 sm:items-center"
+        >
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-amber sm:mt-0"
+            aria-hidden="true"
+          />
+          <p className="text-xs sm:text-[11px] font-normal leading-4 text-muted">
+            PESU Pulse mirrors PESU Academy. Bundles only include material
+            currently available on the portal — if a unit&apos;s slides, notes
+            or question bank are missing there, they&apos;ll be missing here
+            too. Treat downloads and decks as a rolling snapshot.
+          </p>
         </div>
-      ) : subjects.length === 0 ? (
-        <EmptyState
-          title="No subjects yet"
-          body={data?.reason ?? "Pick your semester in Settings to load course materials."}
-          action={
-            <Link to="/settings">
-              <Button variant="secondary">Open settings</Button>
-            </Link>
-          }
-        />
-      ) : (
-        <div className="divide-y divide-line/60">
-          {subjects.map((subject) => {
-            const subjectUnits = units[subject.subject_id] ?? [];
-            const isOpen = openSubject === subject.subject_id;
-            const ready = Boolean(units[subject.subject_id]);
-            const busyUnits = unitsBusy === subject.subject_id;
-            return (
-              <div key={subject.subject_id}>
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => void toggleSubject(subject)}
-                  className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-elevated/60"
+        {loading && !data ? (
+          <div className="space-y-2 px-2 pb-1">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : subjects.length === 0 ? (
+          <EmptyState
+            title="No subjects yet"
+            body={
+              data?.reason ??
+              "Pick your semester in Settings to load course materials."
+            }
+            action={
+              <Link to="/settings" className={BTN_SECONDARY}>
+                Open settings
+              </Link>
+            }
+          />
+        ) : (
+          <div className="flex flex-col">
+            {subjects.map((subject, index) => {
+              const subjectUnits = units[subject.subject_id] ?? [];
+              const isOpen = openSubject === subject.subject_id;
+              const ready = Boolean(units[subject.subject_id]);
+              const busyUnits = unitsBusy === subject.subject_id;
+              return (
+                <div
+                  key={subject.subject_id}
+                  className={cx(index > 0 && "border-t border-line")}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                      <span className="truncate">{subject.title || subject.code}</span>
-                      {subject.code ? <Badge tone="muted">{subject.code}</Badge> : null}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-dim">
-                      {ready
-                        ? `${subjectUnits.length} unit${subjectUnits.length === 1 ? "" : "s"} · ISA 1, ISA 2 and ESA bundles`
-                        : "Choose ISA 1, ISA 2 or ESA for the full subject"}
-                    </span>
-                  </span>
-                  {busyUnits ? (
-                    <span className="text-[10px] text-dim">Loading…</span>
-                  ) : isOpen ? (
-                    <ChevronDown className="size-4 shrink-0 text-dim" aria-hidden />
-                  ) : (
-                    <ChevronRight className="size-4 shrink-0 text-dim" aria-hidden />
-                  )}
-                </button>
-                {isOpen ? (
-                  <div className="space-y-2 px-4 pb-4 sm:px-5">
-                    {busyUnits && !ready ? (
-                      <Skeleton className="h-14 w-full" />
-                    ) : (
-                      <>
-                      {DOWNLOAD_SCOPES.map((scope) => {
-                        const included = subjectUnits.slice(
-                          scope.start,
-                          scope.end ?? subjectUnits.length,
-                        );
-                        const key = `${subject.subject_id}:${scope.key}:`;
-                        const isDownloading = downloading === key;
-                        return (
-                          <div
-                            key={scope.key}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line/60 bg-elevated/40 px-3 py-2.5"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-ink">
-                                {scope.label}{" "}
-                                <span className="font-normal text-dim">· {scope.range}</span>
-                              </p>
-                              <p
-                                className="mt-0.5 truncate text-[10px] text-dim"
-                                title={included.map((unit) => unit.title).join(" · ")}
-                              >
-                                {included.length > 0
-                                  ? included
-                                      .map(
-                                        (unit, index) =>
-                                          `Unit ${scope.start + index + 1}: ${unit.title}`,
-                                      )
-                                      .join(" · ")
-                                  : "No units in this part yet"}
-                              </p>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              loading={isDownloading}
-                              disabled={
-                                !ready || included.length === 0 || isDownloading
-                              }
-                              onClick={() => startDownload(subject, scope.key)}
-                            >
-                              <Download className="size-3.5" />
-                              ZIP
-                            </Button>
-                          </div>
-                        );
-                      })}
-                      {subjectUnits.length > 0 ? (
-                        <div className="rounded-lg border border-line/60 bg-elevated/40 p-3">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
-                            Single units
-                          </p>
-                          <div className="mt-2 space-y-2">
-                            {subjectUnits.map((unit, index) => {
-                              const key = `${subject.subject_id}:unit:${unit.coursecontent_id}`;
-                              const isDownloading = downloading === key;
-                              return (
-                                <div
-                                  key={unit.coursecontent_id}
-                                  className="flex items-center justify-between gap-3"
-                                >
-                                  <p
-                                    className="min-w-0 truncate text-[11px] text-muted"
-                                    title={unit.title}
-                                  >
-                                    <span className="font-semibold text-ink">
-                                      Unit {index + 1}
-                                    </span>
-                                    {unit.title ? ` · ${unit.title}` : ""}
-                                  </p>
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    loading={isDownloading}
-                                    disabled={isDownloading}
-                                    onClick={() =>
-                                      startDownload(
-                                        subject,
-                                        "unit",
-                                        unit.coursecontent_id,
-                                        index + 1,
-                                      )
-                                    }
-                                  >
-                                    <Download className="size-3.5" />
-                                    Unit ZIP
-                                  </Button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => void toggleSubject(subject)}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left transition hover:bg-elevated/60"
+                  >
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-[13px] font-medium leading-5 text-ink">
+                        {subject.title || subject.code}
+                      </span>
+                      {subject.code ? (
+                        <span className="text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                          {subject.code}
+                        </span>
                       ) : null}
-                      </>
+                    </span>
+                    {busyUnits ? (
+                      <span className="shrink-0 text-[10px] text-dim">
+                        Loading…
+                      </span>
+                    ) : (
+                      <ChevronRight
+                        className={cx(
+                          "size-4 shrink-0 text-dim transition-transform",
+                          isOpen && "rotate-90",
+                        )}
+                        aria-hidden="true"
+                      />
                     )}
-                    <p className="text-[10px] leading-relaxed text-dim">
-                      Zipped on demand from PESU Academy, so a large subject can take up
-                      to a minute to start. Folders follow Subject → Scope → Unit →
-                      Class, and SYLLABUS.md at the subject root lists the unit-wise
-                      topics for the deck prompt.
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </Card>
+                  </button>
+                  {isOpen ? (
+                    <div className="space-y-2 px-2 pb-4 pt-1">
+                      {busyUnits && !ready ? (
+                        <Skeleton className="h-14 w-full" />
+                      ) : (
+                        <>
+                          {DOWNLOAD_SCOPES.map((scope) => {
+                            const included = subjectUnits.slice(
+                              scope.start,
+                              scope.end ?? subjectUnits.length,
+                            );
+                            const key = `${subject.subject_id}:${scope.key}:`;
+                            const isDownloading = downloading === key;
+                            return (
+                              <div
+                                key={scope.key}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line/60 bg-elevated/40 px-3 py-2.5"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-ink">
+                                    {scope.label}{" "}
+                                    <span className="font-normal text-dim">
+                                      · {scope.range}
+                                    </span>
+                                  </p>
+                                  <p
+                                    className="mt-0.5 truncate text-[10px] text-dim"
+                                    title={included
+                                      .map((unit) => unit.title)
+                                      .join(" · ")}
+                                  >
+                                    {included.length > 0
+                                      ? included
+                                          .map(
+                                            (unit, itemIndex) =>
+                                              `Unit ${scope.start + itemIndex + 1}: ${unit.title}`,
+                                          )
+                                          .join(" · ")
+                                      : "No units in this part yet"}
+                                  </p>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  loading={isDownloading}
+                                  disabled={
+                                    !ready || included.length === 0 || isDownloading
+                                  }
+                                  onClick={() => startDownload(subject, scope.key)}
+                                >
+                                  <Download className="size-3.5" aria-hidden="true" />
+                                  ZIP
+                                </Button>
+                              </div>
+                            );
+                          })}
+                          {subjectUnits.length > 0 ? (
+                            <div className="rounded-lg border border-line/60 bg-elevated/40 p-3">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                                Single units
+                              </p>
+                              <div className="mt-2 space-y-2">
+                                {subjectUnits.map((unit, unitIndex) => {
+                                  const key = `${subject.subject_id}:unit:${unit.coursecontent_id}`;
+                                  const isDownloading = downloading === key;
+                                  return (
+                                    <div
+                                      key={unit.coursecontent_id}
+                                      className="flex items-center justify-between gap-3"
+                                    >
+                                      <p
+                                        className="min-w-0 truncate text-xs sm:text-[11px] text-muted"
+                                        title={unit.title}
+                                      >
+                                        <span className="font-semibold text-ink">
+                                          Unit {unitIndex + 1}
+                                        </span>
+                                        {unit.title ? ` · ${unit.title}` : ""}
+                                      </p>
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        loading={isDownloading}
+                                        disabled={isDownloading}
+                                        onClick={() =>
+                                          startDownload(
+                                            subject,
+                                            "unit",
+                                            unit.coursecontent_id,
+                                            unitIndex + 1,
+                                          )
+                                        }
+                                      >
+                                        <Download
+                                          className="size-3.5"
+                                          aria-hidden="true"
+                                        />
+                                        Unit ZIP
+                                      </Button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                      <p className="text-[10px] leading-relaxed text-dim">
+                        Zipped on demand from PESU Academy, so a large subject
+                        can take up to a minute to start. Folders follow Subject
+                        → Scope → Unit → Class, and SYLLABUS.md at the subject
+                        root lists the unit-wise topics for the deck prompt.
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
-const STUDY_CARD_TONES = {
-  lime: {
-    card: "border-lime/25 bg-lime/[0.04]",
-    icon: "border-lime/30 bg-lime/10 text-lime",
-  },
-  sky: {
-    card: "border-sky/25 bg-sky/[0.04]",
-    icon: "border-sky/30 bg-sky/10 text-sky",
-  },
-  amber: {
-    card: "border-amber/25 bg-amber/[0.04]",
-    icon: "border-amber/30 bg-amber/10 text-amber",
-  },
+const BTN_BASE =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] text-[13px] leading-[18px] transition disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = `${BTN_BASE} border border-transparent bg-lime px-4 font-semibold text-on-primary hover:bg-primary-hover`;
+const BTN_SECONDARY = `${BTN_BASE} border border-line bg-elevated px-3.5 font-medium text-ink hover:bg-hover`;
+const PILL_LIME =
+  "inline-flex items-center rounded-full bg-lime/[0.12] px-2 py-[3px] text-xs sm:text-[11px] font-semibold leading-4 text-success";
+const PILL_SKY =
+  "inline-flex items-center rounded-full bg-sky/10 px-1.5 py-0.5 text-xs sm:text-[11px] font-semibold leading-4 text-sky";
+
+interface StudyMenuItem {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  to?: string;
+  href?: string;
+  onSelect?: () => void;
+}
+
+function StudyMenu({
+  trigger,
+  items,
+  label,
+  align = "right",
+  iconOnly = false,
+  triggerClassName,
+}: {
+  trigger: ReactNode;
+  items: StudyMenuItem[];
+  label: string;
+  align?: "left" | "right";
+  iconOnly?: boolean;
+  triggerClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
+        onClick={() => setOpen((value) => !value)}
+        className={cx(
+          triggerClassName ?? BTN_SECONDARY,
+          open && "bg-hover text-ink",
+        )}
+      >
+        {trigger}
+      </button>
+      {open ? (
+        <div
+          id={menuId}
+          className={cx(
+            "absolute top-full z-50 mt-2 min-w-[196px] rounded-xl border border-line bg-surface p-1.5 shadow-xl",
+            align === "right" ? "right-0" : "left-0",
+          )}
+        >
+          {items.map((item) => {
+            const content = (
+              <>
+                <span className="shrink-0 text-dim" aria-hidden="true">
+                  {item.icon}
+                </span>
+                {item.label}
+              </>
+            );
+            const itemClass =
+              "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-muted transition hover:bg-elevated hover:text-ink";
+            return item.to ? (
+              <Link
+                key={item.key}
+                to={item.to}
+                className={itemClass}
+                onClick={() => setOpen(false)}
+              >
+                {content}
+              </Link>
+            ) : item.href ? (
+              <a
+                key={item.key}
+                href={item.href}
+                className={itemClass}
+                onClick={() => setOpen(false)}
+              >
+                {content}
+              </a>
+            ) : (
+              <button
+                key={item.key}
+                type="button"
+                className={itemClass}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect?.();
+                }}
+              >
+                {content}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const TOOL_TONES = {
+  lime: { icon: "bg-lime/10 text-lime", cta: "text-lime" },
+  sky: { icon: "bg-sky/10 text-sky", cta: "text-sky" },
+  amber: { icon: "bg-amber/10 text-amber", cta: "text-amber" },
 } as const;
 
-function StudyFeatureCard({
+function ToolCard({
   to,
   title,
-  badge,
   description,
   cta,
   icon,
   tone,
-  variant = "secondary",
 }: {
   to: string;
   title: string;
-  badge?: string;
   description: string;
   cta: string;
   icon: ReactNode;
-  tone: keyof typeof STUDY_CARD_TONES;
-  variant?: "primary" | "secondary";
+  tone: keyof typeof TOOL_TONES;
 }) {
-  const styles = STUDY_CARD_TONES[tone];
+  const styles = TOOL_TONES[tone];
   return (
-    <Card
-      className={cx(
-        "flex h-full flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5",
-        styles.card,
-      )}
+    <Link
+      to={to}
+      className="group flex min-h-[146px] flex-col justify-between rounded-[14px] border border-line bg-surface p-3.5 transition hover:bg-elevated/50"
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex flex-col gap-1.5">
         <span
           className={cx(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+            "flex size-8 shrink-0 items-center justify-center rounded-lg",
             styles.icon,
           )}
         >
           {icon}
         </span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="text-sm font-semibold leading-tight text-ink">{title}</p>
-            {badge ? (
-              <span className="rounded-full border border-line bg-elevated/70 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
-                {badge}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted">{description}</p>
-        </div>
+        <p className="text-[13px] font-semibold leading-5 text-ink">{title}</p>
+        <p className="text-xs sm:text-[11px] font-normal leading-4 text-muted">
+          {description}
+        </p>
       </div>
-      <Link to={to} className="block shrink-0 sm:self-center">
-        <Button size="sm" variant={variant} className="w-full sm:w-auto">
-          {cta} <ArrowRight className="size-3.5" />
-        </Button>
-      </Link>
-    </Card>
+      <span
+        className={cx(
+          "inline-flex items-center gap-1 text-xs sm:text-[11px] font-semibold leading-4",
+          styles.cta,
+        )}
+      >
+        {cta}
+        <ArrowRight
+          className="size-3 transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </span>
+    </Link>
+  );
+}
+
+function CurrentSubjectCard() {
+  const { data, loading, error: subjectsError } = useApi<{
+    subjects: MaterialSubject[];
+    reason?: string;
+  }>("/materials");
+  const subjects = data?.subjects ?? [];
+  const [subjectId, setSubjectId] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [sections, setSections] = useState<
+    Record<number, MaterialSyllabusSection[]>
+  >({});
+  const [busy, setBusy] = useState(false);
+  const [syllabusError, setSyllabusError] = useState<string | null>(null);
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (subjectId === null && subjects.length > 0) {
+      setSubjectId(subjects[0].subject_id);
+    }
+  }, [subjectId, subjects]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (
+        menuWrapRef.current &&
+        !menuWrapRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const selected =
+    subjects.find((subject) => subject.subject_id === subjectId) ?? subjects[0];
+  const currentSections = selected ? sections[selected.subject_id] : undefined;
+
+  async function loadSyllabus(id: number) {
+    if (sections[id]) return;
+    setBusy(true);
+    setSyllabusError(null);
+    try {
+      const result = await api.get<{
+        sections: MaterialSyllabusSection[];
+      }>(`/materials/syllabus?subject_id=${id}`);
+      setSections((previous) => ({ ...previous, [id]: result.sections }));
+    } catch (err) {
+      setSyllabusError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not load the syllabus from PESU Academy.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleSyllabus() {
+    if (!selected) return;
+    const next = !open;
+    setOpen(next);
+    if (next) await loadSyllabus(selected.subject_id);
+  }
+
+  function pickSubject(id: number) {
+    setSubjectId(id);
+    setSyllabusError(null);
+    setMenuOpen(false);
+    menuTriggerRef.current?.focus();
+    if (open) void loadSyllabus(id);
+  }
+
+  return (
+    <section className="rounded-[14px] border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[18px] py-3.5 sm:min-h-[66px]">
+        <span className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-lime/10 text-lime">
+          <BookOpen className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p
+            id="current-subject-label"
+            className="text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim"
+          >
+            Current subject
+          </p>
+          {loading && !data ? (
+            <Skeleton className="mt-1 h-5 w-56 max-w-full" />
+          ) : subjectsError ? (
+            <p role="alert" className="mt-1 text-xs text-danger">
+              {subjectsError}
+            </p>
+          ) : selected ? (
+            <div ref={menuWrapRef} className="relative mt-0.5">
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={menuOpen}
+                aria-controls={menuOpen ? menuId : undefined}
+                onClick={() => setMenuOpen((value) => !value)}
+                className="group flex max-w-full items-center gap-2 rounded-md text-left text-[13px] font-medium leading-5 text-ink transition hover:text-lime"
+              >
+                <span className="min-w-0 whitespace-normal text-left leading-4 sm:leading-5">
+                  {selected.title}
+                </span>
+                <ChevronDown
+                  className={cx(
+                    "size-3.5 shrink-0 text-muted transition-transform",
+                    menuOpen && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+              {menuOpen ? (
+                <div
+                  id={menuId}
+                  className="absolute left-0 top-full z-50 mt-2 max-h-80 w-[min(24rem,calc(100vw-5rem))] overflow-y-auto rounded-[14px] border border-line bg-surface p-1.5 shadow-xl"
+                >
+                  <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
+                    <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                      Switch subject
+                    </p>
+                    <p className="text-[9px] leading-3 text-dim">
+                      {subjects.length} subject{subjects.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <div className="border-t border-line/70 pt-1">
+                    {subjects.map((subject) => {
+                      const active = subject.subject_id === selected.subject_id;
+                      return (
+                        <button
+                          key={subject.subject_id}
+                          type="button"
+                          aria-current={active ? "true" : undefined}
+                          onClick={() => pickSubject(subject.subject_id)}
+                          className={cx(
+                            "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition",
+                            active
+                              ? "bg-lime/[0.06] text-ink"
+                              : "text-muted hover:bg-elevated hover:text-ink",
+                          )}
+                          title={`${subject.title}${subject.code ? ` · ${subject.code}` : ""}`}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={cx(
+                                "block truncate text-[12px] leading-4",
+                                active ? "font-semibold text-ink" : "font-medium",
+                              )}
+                            >
+                              {subject.title}
+                            </span>
+                            {subject.code ? (
+                              <span className="mt-0.5 block truncate font-mono text-[9px] leading-3 text-dim">
+                                {subject.code}
+                              </span>
+                            ) : null}
+                          </span>
+                          {active ? (
+                            <Check
+                              className="size-3.5 shrink-0 text-lime"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className="mt-1 text-[13px] leading-5 text-muted">
+              {data?.reason ||
+                "Pick a semester in Settings to load the syllabus."}
+            </p>
+          )}
+        </div>
+        {selected ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="hidden h-6 w-px shrink-0 bg-line sm:block"
+            />
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="current-syllabus"
+              onClick={() => void toggleSyllabus()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-xs font-medium leading-4 text-ink transition hover:text-lime"
+            >
+              <span className="hidden sm:inline">
+                {open ? "Hide syllabus" : "View syllabus"}
+              </span>
+              <span className="sm:hidden">Syllabus</span>
+              <ChevronRight
+                className={cx(
+                  "size-3.5 text-muted transition-transform",
+                  open && "rotate-90",
+                )}
+                aria-hidden="true"
+              />
+            </button>
+          </>
+        ) : null}
+      </div>
+      {open && selected ? (
+        <div
+          id="current-syllabus"
+          className="border-t border-line px-[18px] py-4"
+        >
+          {busy ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ) : syllabusError ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-danger/25 bg-danger/10 px-3 py-2 text-xs sm:text-[11px] text-danger"
+            >
+              {syllabusError}
+            </p>
+          ) : currentSections && currentSections.length > 0 ? (
+            <div className="space-y-4">
+              {currentSections.map((section, index) => (
+                <section
+                  key={`${section.title}-${index}`}
+                  className="border-t border-line/60 pt-3 first:border-0 first:pt-0"
+                >
+                  <h3 className="text-xs font-semibold text-ink">
+                    {section.title}
+                  </h3>
+                  {section.body ? (
+                    <p className="mt-1 whitespace-pre-line text-xs sm:text-[11px] leading-relaxed text-muted">
+                      {section.body}
+                    </p>
+                  ) : null}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs sm:text-[11px] leading-4 text-muted">
+              No syllabus is published for this subject on PESU Academy.
+            </p>
+          )}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -489,7 +928,6 @@ export function StudyPage() {
     "/flashcards/decks",
   );
   const decks = data?.decks ?? [];
-  const sharedDeckCount = decks.filter((deck) => deck.is_shared).length;
   const { data: summary } = useApi<FlashcardSummary>("/flashcards/summary", {
     pollMs: 60_000,
   });
@@ -557,6 +995,72 @@ export function StudyPage() {
     }
   }
   const focusDecks = (stats.weak_decks ?? []).slice(0, 3);
+  const nextDeckId = decks.find((deck) => deck.due_count > 0)?.id ?? null;
+  const focusItems = [
+    ...weakSubjects.map((subject) => ({
+      key: `attendance-${subject.subject_code}`,
+      to: `/attendance?subject=${encodeURIComponent(subject.subject_code)}`,
+      title: subject.subject_name,
+      meta: `attendance ${pct(subject.percentage)} · target ${subject.target_pct}%`,
+    })),
+    ...[...weakIsa].slice(0, 3).map((code) => {
+      const subject = attendance?.subjects.find(
+        (item) => item.subject_code.toUpperCase() === code.toUpperCase(),
+      );
+      return {
+        key: `isa-${code}`,
+        to: "/results",
+        title: subject?.subject_name ?? code,
+        meta: subject ? `${code} · ISA below 40%` : "ISA below 40%",
+      };
+    }),
+    ...focusDecks.map((deck) => ({
+      key: `deck-${deck.id}`,
+      to: `/study/${deck.id}`,
+      title: deck.title,
+      meta: `${deck.due} due · ease ${deck.ease}`,
+    })),
+  ];
+  const moreMenuItems: StudyMenuItem[] = [
+    {
+      key: "analytics",
+      label: "Analytics",
+      icon: <BarChart3 className="size-3.5" aria-hidden="true" />,
+      to: "/study/analytics",
+    },
+  ];
+  if (showAchievements) {
+    moreMenuItems.push({
+      key: "achievements",
+      label: "Achievements",
+      icon: <Trophy className="size-3.5" aria-hidden="true" />,
+      to: "/achievements",
+    });
+  }
+  if (showRewards) {
+    moreMenuItems.push({
+      key: "rewards",
+      label: "Rewards",
+      icon: <Gift className="size-3.5" aria-hidden="true" />,
+      to: "/rewards",
+    });
+  }
+  if (showLeaderboards) {
+    moreMenuItems.push({
+      key: "leaderboards",
+      label: "Leaderboards",
+      icon: <Medal className="size-3.5" aria-hidden="true" />,
+      to: "/leaderboards",
+    });
+  }
+  if (showDuels) {
+    moreMenuItems.push({
+      key: "duels",
+      label: "Pulse Duels",
+      icon: <Swords className="size-3.5" aria-hidden="true" />,
+      to: "/duels",
+    });
+  }
 
   async function createManualDeck() {
     if (newTitle.trim().length < 2) return;
@@ -663,12 +1167,13 @@ export function StudyPage() {
     }
   }
 
-  async function prefillFromDeck() {
-    if (!importFile) return;
+  async function prefillFromDeck(fileOverride?: File | null) {
+    const targetFile = fileOverride ?? importFile;
+    if (!targetFile) return;
     setInspectBusy(true);
     try {
       const form = new FormData();
-      form.append("file", importFile);
+      form.append("file", targetFile);
       const meta = await api.postForm<DeckInspection>(
         "/flashcards/inspect",
         form,
@@ -778,413 +1283,559 @@ export function StudyPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Study</h1>
-          <p className="mt-1 text-sm text-muted">
-            Import Anki decks or create a manual deck. Review with Again, Hard,
-            Good and Easy — private by default.
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.02em] text-ink">
+            Study
+          </h1>
+          <p className="mt-1 text-[13px] leading-5 text-muted">
+            <span className="sm:hidden">
+              Review cards, practice papers and your course — private.
+            </span>
+            <span className="hidden sm:inline">
+              Review due cards, practice papers, and stay on top of your course —
+              private by default.
+            </span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={() => setImportOpen(true)}>
-            <Upload className="size-3.5" /> Import deck
-          </Button>
-          <Link to="/study/anki-prompt">
-            <Button size="sm" variant="secondary">
-              <Sparkles className="size-3.5" /> Create with AI
-            </Button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <Link to="/study/review" className={BTN_PRIMARY}>
+            <Play className="size-3.5" aria-hidden="true" />
+            {stats.due > 0 ? `Review ${stats.due} due` : "Review cards"}
           </Link>
-          <Link to="/study/analytics">
-            <Button size="sm" variant="ghost">
-              <BarChart3 className="size-3.5" /> Analytics
-            </Button>
-          </Link>
-          {showAchievements ? (
-            <Link to="/achievements">
-              <Button size="sm" variant="ghost">
-                <Trophy className="size-3.5" /> Achievements
-              </Button>
-            </Link>
-          ) : null}
-          {showRewards ? (
-            <Link to="/rewards">
-              <Button size="sm" variant="ghost">
-                <Gift className="size-3.5" /> Rewards
-              </Button>
-            </Link>
-          ) : null}
-          {showLeaderboards ? (
-            <Link to="/leaderboards">
-              <Button size="sm" variant="ghost">
-                <Medal className="size-3.5" /> Leaderboards
-              </Button>
-            </Link>
-          ) : null}
-          {showDuels ? (
-            <Link to="/duels">
-              <Button size="sm" variant="ghost">
-                <Swords className="size-3.5" /> Duels
-              </Button>
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setNewDeckOpen(true)}
-            className="inline-flex items-center gap-1 text-xs text-sky hover:underline"
-          >
-            <Plus className="size-3.5" /> New manual deck
-          </button>
+          <StudyMenu
+            label="Add deck"
+            trigger={
+              <>
+                <Plus className="size-3.5" aria-hidden="true" />
+                Add deck
+                <ChevronDown
+                  className="size-3.5 text-muted"
+                  aria-hidden="true"
+                />
+              </>
+            }
+            items={[
+              {
+                key: "import",
+                label: "Import deck",
+                icon: <Upload className="size-3.5" aria-hidden="true" />,
+                onSelect: () => setImportOpen(true),
+              },
+              {
+                key: "new",
+                label: "New manual deck",
+                icon: <Plus className="size-3.5" aria-hidden="true" />,
+                onSelect: () => setNewDeckOpen(true),
+              },
+              {
+                key: "ai",
+                label: "Create with AI",
+                icon: <Sparkles className="size-3.5" aria-hidden="true" />,
+                to: "/study/anki-prompt",
+              },
+              {
+                key: "ai-papers",
+                label: "Mock ISA papers only",
+                icon: <FileText className="size-3.5" aria-hidden="true" />,
+                to: "/study/anki-prompt?mode=papers",
+              },
+            ]}
+          />
+          <StudyMenu
+            label="More study actions"
+            iconOnly
+            trigger={<MoreHorizontal className="size-4" aria-hidden="true" />}
+            triggerClassName="inline-flex size-10 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted transition hover:bg-hover hover:text-ink"
+            items={moreMenuItems}
+          />
         </div>
       </header>
 
-      <SyllabusCard />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <StudyFeatureCard
-          to="/study-buddy"
-          title="Study Buddy"
-          badge="ISA simulator"
-          description="40-mark ISA with 24 MCQ marks and 16 long-answer marks — take it as a timed mock or practice mode."
-          cta="Start an ISA"
-          icon={<GraduationCap className="size-5" aria-hidden="true" />}
-          tone="lime"
-          variant="primary"
-        />
-        <StudyFeatureCard
-          to="/study/esa-papers"
-          title="ESA Paper Vault"
-          description="Previous end-semester papers by subject and year, from PES-ESA."
-          cta="Browse papers"
-          icon={<FileText className="size-5" aria-hidden="true" />}
-          tone="amber"
-        />
-        <StudyFeatureCard
-          to="/duels"
-          title="Pulse Duel"
-          description="Invite a classmate to 10 quick MCQs. No ranks, no scheduling impact."
-          cta="Challenge"
-          icon={<Swords className="size-5" aria-hidden="true" />}
-          tone="lime"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Due now" value={stats.due} tone="lime" icon={<CalendarClock className="size-4" />} />
-        <Stat
-          label="Reviewed today"
-          value={stats.reviewed_today}
-          tone="amber"
-          icon={<Check className="size-4" />}
-        />
-        <Stat label="Decks" value={stats.decks} tone="sky" icon={<Layers className="size-4" />} />
-      </div>
-
-      <Card>
-        <CardHeader
-          title="PDF annotations"
-          subtitle="Highlights and notes from your course files"
-          icon={<Highlighter className="size-4" />}
-          action={
-            <Link
-              to="/study/annotations"
-              className="inline-flex items-center gap-1 text-[11px] text-lime hover:underline"
-            >
-              Review all <ArrowRight className="size-3.5" />
-            </Link>
-          }
-        />
-        {annotationsLoading && !annotationsData ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : (annotationsData?.annotations.length ?? 0) === 0 ? (
-          <div className="p-4">
-            <EmptyState
-              title="No annotations yet"
-              body="Open a PDF in Course materials and use Highlight, Note or Draw. Your marks appear here for quick revision."
-              action={
-                <Link to="/materials">
-                  <Button size="sm" variant="secondary">
-                    Open materials
-                  </Button>
-                </Link>
-              }
-            />
-          </div>
-        ) : (
-          <div className="divide-y divide-line/60">
-            {annotationsData?.annotations.slice(0, 5).map((annotation) => (
-              <Link
-                key={annotation.id}
-                to={annotationViewerHref(annotation)}
-                className="flex items-start gap-3 px-5 py-2.5 transition hover:bg-elevated/50"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-1 size-2.5 shrink-0 rounded-full border border-black/10"
-                  style={{ backgroundColor: annotation.color }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-ink">
-                    {annotation.title || "Course file"}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px] text-dim">
-                    Page {annotation.page} · {annotationKindLabel(annotation.kind)}
-                    {annotation.body ? ` · ${annotation.body}` : ""}
-                  </span>
-                </span>
-                <span className="shrink-0 text-[9px] text-dim">
-                  {annotation.updated_at
-                    ? new Date(annotation.updated_at).toLocaleDateString()
-                    : ""}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-ink">Today’s loop</p>
-            <p className="text-[11px] text-dim">
-              {stats.reviewed_today} of {goal} cards reviewed ·{" "}
-              {stats.active_days} active day{stats.active_days === 1 ? "" : "s"} this
-              week
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-[10px] text-dim" htmlFor="card-goal">
-              Daily goal
-            </label>
-            <input
-              id="card-goal"
-              type="number"
-              min={1}
-              max={200}
-              value={goal}
-              onChange={(event) => updateGoal(Number(event.target.value))}
-              className="w-16 rounded-lg border border-line bg-elevated px-2 py-1 text-xs text-ink outline-none focus:border-lime/60"
-            />
-          </div>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-elevated">
-          <div
-            className="h-full rounded-full bg-lime transition-[width]"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-dim">
-          <span className="rounded-full border border-line px-2 py-0.5">
-            {stats.reviewed_week} reviewed this week
-          </span>
-          {progress >= 1 ? (
-            <Badge tone="lime">Daily goal complete</Badge>
-          ) : (
-            <span className="text-muted">
-              {Math.max(0, goal - stats.reviewed_today)} cards to hit today’s goal
-            </span>
-          )}
-        </div>
-      </Card>
-
-      {(weakSubjects.length > 0 || weakIsa.size > 0 || focusDecks.length > 0) ? (
-        <Card>
-          <CardHeader
-            title="Focus next"
-            subtitle="Weak spots from attendance, ISA marks and review lapses"
-            icon={<BookOpen className="size-4" />}
-          />
-          <div className="grid gap-2 p-4 sm:grid-cols-2">
-            {weakSubjects.map((subject) => (
-              <Link
-                key={`attendance-${subject.subject_code}`}
-                to={`/attendance?subject=${subject.subject_code}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
-              >
-                <span className="min-w-0 truncate text-ink">
-                  {subject.subject_name}
-                </span>
-                <span className="shrink-0 text-danger">
-                  attendance {pct(subject.percentage)}
-                </span>
-              </Link>
-            ))}
-            {[...weakIsa].slice(0, 3).map((code) => (
-              <Link
-                key={`isa-${code}`}
-                to="/results"
-                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
-              >
-                <span className="min-w-0 truncate text-ink">{code}</span>
-                <span className="shrink-0 text-amber">ISA below 40%</span>
-              </Link>
-            ))}
-            {focusDecks.map((deck) => (
-              <Link
-                key={`deck-${deck.id}`}
-                to={`/study/${deck.id}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
-              >
-                <span className="min-w-0 truncate text-ink">{deck.title}</span>
-                <span className="shrink-0 text-dim">
-                  {deck.due} due · ease {deck.ease}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-
-      {stats.due > 0 ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div>
-            <p className="text-sm font-medium text-ink">
-              {stats.due} card{stats.due === 1 ? "" : "s"} ready for review
-            </p>
-            <p className="text-xs text-muted">
-              A short session now keeps the deck warm for the week.
-            </p>
-          </div>
-          <Link to="/study/review">
-            <Button size="sm">
-              Study due <ArrowRight className="size-3.5" />
-            </Button>
-          </Link>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader
-          title="Your decks"
-          subtitle={
-            decks.length === 0
-              ? "Import a deck or mock ISA papers, or create a manual deck"
-              : `${decks.length} deck${decks.length === 1 ? "" : "s"}${
-                  sharedDeckCount
-                    ? ` · ${sharedDeckCount} shared`
-                    : " · private to you"
-                }`
-          }
-          icon={<BookOpen className="size-4" />}
-        />
-        {loading && !data ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-          </div>
-        ) : error ? (
-          <ErrorState
-            title="Could not load your decks"
-            body={error}
-            onRetry={() => void refetch()}
-          />
-        ) : decks.length === 0 ? (
-          <div className="space-y-3 p-4">
-            <EmptyState
-              title="No decks yet"
-              body="Import an Anki .apkg, a CSV/TSV deck, a combined AI bundle ZIP, or a standalone isa_papers.json with mock ISA papers."
-              action={
-                <Button onClick={() => setImportOpen(true)}>
-                  <Upload className="size-3.5" /> Import a deck
-                </Button>
-              }
-            />
-            <JagoCoach
-              title="Bring your own deck"
-              action={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setImportOpen(true)}
-                >
-                  Import
-                </Button>
-              }
-            >
-              Generate cards with your favourite AI or make them in Anki, then
-              import the file here. Pulse keeps the schedule, tags and review
-              history for the cards you study.
-            </JagoCoach>
-          </div>
-        ) : (
-          <div className="divide-y divide-line/60">
-            {decks.map((deck) => (
-              <div key={deck.id} className="flex flex-wrap items-start gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                    <span className="truncate">{deck.title}</span>
-                    <Badge tone="muted">{KIND_LABEL[deck.kind] ?? deck.kind}</Badge>
-                    {deck.is_shared ? (
-                      <Badge tone="sky">
-                        {SHARE_LABEL[deck.share_scope || "section"] ||
-                          "Shared"}
-                      </Badge>
-                    ) : null}
+      <div className="flex flex-col gap-4">
+        <CurrentSubjectCard />
+        <section
+          aria-label="Study overview"
+          className="overflow-hidden rounded-[14px] border border-line bg-surface"
+        >
+          <div className="grid grid-cols-3 divide-x divide-line">
+            <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:min-h-[86px] sm:px-5 sm:py-4">
+              <span className="hidden size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime/10 text-lime sm:flex">
+                <CalendarClock className="size-[18px]" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.06em] text-dim sm:text-[11px] sm:normal-case sm:tracking-normal">
+                  Due now
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <p className="text-[21px] font-bold leading-7 tracking-[-0.01em] text-lime sm:text-2xl sm:leading-[30px]">
+                    {stats.due}
                   </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-dim">
-                    <span>{deck.card_count} cards</span>
-                    {deck.due_count ? (
-                      <span className="text-lime">{deck.due_count} due</span>
-                    ) : null}
-                    {deck.draft_count ? (
-                      <span className="text-amber">{deck.draft_count} drafts</span>
-                    ) : null}
+                  <p className="text-[10px] font-medium leading-4 text-muted sm:text-[11px]">
+                    <span className="sm:hidden">cards</span>
+                    <span className="hidden sm:inline">cards to review</span>
                   </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {deck.due_count > 0 ? (
-                    <Link to={`/study/${deck.id}/review`}>
-                      <Button size="sm">
-                        {deck.kind === "mcqs" ? "Quiz" : "Study"}
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Link to={`/study/${deck.id}`}>
-                      <Button size="sm" variant="secondary">
-                        Open
-                      </Button>
-                    </Link>
-                  )}
-                  <a
-                    href={`/api/flashcards/decks/${deck.id}/export.apkg`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-sky transition hover:bg-elevated"
-                    title="Export a text-first Anki package"
-                  >
-                    <Download className="size-3" /> Anki
-                  </a>
-                  <a
-                    href={`/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-dim transition hover:bg-elevated"
-                    title="Export CSV"
-                  >
-                    CSV
-                  </a>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${deck.title}`}
-                    onClick={() => void removeDeck(deck)}
-                    className="rounded-md p-1.5 text-dim transition hover:bg-surface hover:text-danger"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
                 </div>
               </div>
-            ))}
+            </div>
+            <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:min-h-[86px] sm:px-5 sm:py-4">
+              <span className="hidden size-9 shrink-0 items-center justify-center rounded-[10px] bg-amber/10 text-amber sm:flex">
+                <Check className="size-[18px]" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.06em] text-dim sm:text-[11px] sm:normal-case sm:tracking-normal">
+                  Reviewed today
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <p className="text-[21px] font-bold leading-7 tracking-[-0.01em] text-ink sm:text-2xl sm:leading-[30px]">
+                    {stats.reviewed_today}
+                    <span className="sm:hidden">/</span>
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium leading-4 text-muted sm:text-[11px]">
+                    <span className="hidden sm:inline">of</span>
+                    <label htmlFor="card-goal" className="sr-only">
+                      Daily goal (cards)
+                    </label>
+                    <input
+                      id="card-goal"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={200}
+                      value={goal}
+                      title="Cards to review per day"
+                      onFocus={(event) => event.currentTarget.select()}
+                      onChange={(event) =>
+                        updateGoal(Number(event.target.value))
+                      }
+                      className="w-8 rounded border border-transparent bg-transparent px-0.5 text-center text-[10px] font-medium leading-4 text-muted outline-none transition [appearance:textfield] hover:border-line focus:border-lime/60 focus:text-ink sm:text-[11px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <span className="hidden sm:inline">daily goal</span>
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[9px] leading-3 text-dim sm:text-[10px] sm:leading-[14px]">
+                  {progress >= 1 ? (
+                    <span className="text-lime sm:hidden">Goal met · </span>
+                  ) : null}
+                  {progress >= 1 ? (
+                    <span className="hidden text-lime sm:inline">
+                      Daily goal complete ·{" "}
+                    </span>
+                  ) : null}
+                  {stats.reviewed_week} this week
+                  <span className="hidden sm:inline">
+                    {" "}
+                    · {stats.active_days} active day
+                    {stats.active_days === 1 ? "" : "s"}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:min-h-[86px] sm:px-5 sm:py-4">
+              <span className="hidden size-9 shrink-0 items-center justify-center rounded-[10px] bg-sky/10 text-sky sm:flex">
+                <Layers className="size-[18px]" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase leading-4 tracking-[0.06em] text-dim sm:text-[11px] sm:normal-case sm:tracking-normal">
+                  Decks
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-1">
+                  <p className="text-[21px] font-bold leading-7 tracking-[-0.01em] text-ink sm:text-2xl sm:leading-[30px]">
+                    {stats.decks}
+                  </p>
+                  <p className="text-[10px] font-medium leading-4 text-muted sm:text-[11px]">
+                    <span className="sm:hidden">in library</span>
+                    <span className="hidden sm:inline">in your library</span>
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-        )}
-      </Card>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_384px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section
+            aria-labelledby="your-decks-heading"
+            className="flex flex-col gap-3"
+          >
+            <div className="flex min-h-6 items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2
+                  id="your-decks-heading"
+                  className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-ink"
+                >
+                  Your decks
+                </h2>
+                <span className={PILL_LIME}>{stats.due} due</span>
+              </div>
+              <p className="shrink-0 text-xs sm:text-[11px] font-medium leading-4 text-dim">
+                {decks.length} deck{decks.length === 1 ? "" : "s"}
+              </p>
+            </div>
+            {loading && !data ? (
+              <div className="space-y-2 rounded-[14px] border border-line bg-surface p-1.5">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : error ? (
+              <div className="rounded-[14px] border border-line bg-surface">
+                <ErrorState
+                  title="Could not load your decks"
+                  body={error}
+                  onRetry={() => void refetch()}
+                />
+              </div>
+            ) : decks.length === 0 ? (
+              <div className="space-y-3 rounded-[14px] border border-line bg-surface p-4">
+                <EmptyState
+                  title="No decks yet"
+                  body="Import an Anki .apkg, a CSV/TSV deck, a combined AI bundle ZIP, or a standalone isa_papers.json with mock ISA papers."
+                  action={
+                    <Button onClick={() => setImportOpen(true)}>
+                      <Upload className="size-3.5" aria-hidden="true" /> Import
+                      a deck
+                    </Button>
+                  }
+                />
+                <JagoCoach
+                  title="Bring your own deck"
+                  action={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setImportOpen(true)}
+                    >
+                      Import
+                    </Button>
+                  }
+                >
+                  Generate cards with your favourite AI or make them in Anki,
+                  then import the file here. Pulse keeps the schedule, tags and
+                  review history for the cards you study.
+                </JagoCoach>
+              </div>
+            ) : (
+              <div className="rounded-[14px] border border-line bg-surface p-1.5">
+                <ul className="flex flex-col gap-0.5">
+                  {decks.map((deck) => {
+                    const isNext = deck.id === nextDeckId;
+                    const sharedLabel = deck.is_shared
+                      ? SHARE_LABEL[deck.share_scope || "section"] || "Shared"
+                      : null;
+                    return (
+                      <li
+                        key={deck.id}
+                        className={cx(
+                          "flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border px-3 py-2.5 transition",
+                          isNext
+                            ? "border-lime/[0.28] bg-elevated"
+                            : "border-transparent hover:bg-elevated/50",
+                        )}
+                      >
+                        <span
+                          className={cx(
+                            "flex size-8 shrink-0 items-center justify-center rounded-[10px]",
+                            isNext
+                              ? "bg-lime/10 text-lime"
+                              : "bg-sky/10 text-sky",
+                          )}
+                        >
+                          <Layers
+                            className="size-[15px]"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p
+                              className="min-w-0 truncate text-[13px] font-semibold leading-5 text-ink"
+                              title={deck.title}
+                            >
+                              {deck.title}
+                            </p>
+                            {isNext ? (
+                              <span className="hidden items-center rounded-full bg-lime/[0.12] px-1.5 py-0.5 text-[10px] font-medium uppercase leading-3 text-success sm:inline-flex">
+                                Up next
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <p className="text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                              {deck.card_count} card
+                              {deck.card_count === 1 ? "" : "s"}
+                              {deck.due_count > 0
+                                ? ` · ${deck.due_count} due`
+                                : ""}
+                              {deck.draft_count > 0
+                                ? ` · ${deck.draft_count} draft${
+                                    deck.draft_count === 1 ? "" : "s"
+                                  }`
+                                : ""}
+                            </p>
+                            {sharedLabel ? (
+                              <span className={PILL_SKY}>{sharedLabel}</span>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {deck.due_count > 0 ? (
+                            <Link
+                              to={`/study/${deck.id}/review`}
+                              className={cx(
+                                "inline-flex min-h-7 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-semibold leading-4 transition",
+                                isNext
+                                  ? "bg-lime text-on-primary hover:bg-primary-hover"
+                                  : "bg-lime/[0.12] text-success hover:bg-lime/15",
+                              )}
+                            >
+                              {deck.kind === "mcqs" ? "Quiz" : "Study"}
+                              <span className="sr-only"> {deck.title}</span>
+                            </Link>
+                          ) : (
+                            <Link
+                              to={`/study/${deck.id}`}
+                              className="inline-flex min-h-7 items-center justify-center rounded-lg border border-line bg-elevated px-2.5 py-1 text-xs font-semibold leading-4 text-muted transition hover:bg-hover hover:text-ink"
+                            >
+                              Open
+                              <span className="sr-only"> {deck.title}</span>
+                            </Link>
+                          )}
+                          <StudyMenu
+                            label={`More actions for ${deck.title}`}
+                            iconOnly
+                            align="right"
+                            trigger={
+                              <MoreHorizontal
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                            }
+                            triggerClassName="inline-flex size-7 items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink"
+                            items={[
+                              {
+                                key: "anki",
+                                label: "Export Anki package",
+                                icon: (
+                                  <Download
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                ),
+                                href: `/api/flashcards/decks/${deck.id}/export.apkg`,
+                              },
+                              {
+                                key: "csv",
+                                label: "Export CSV",
+                                icon: (
+                                  <Download
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                ),
+                                href: `/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`,
+                              },
+                              {
+                                key: "delete",
+                                label: "Delete deck",
+                                icon: (
+                                  <Trash2
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                ),
+                                onSelect: () => void removeDeck(deck),
+                              },
+                            ]}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="recent-annotations-heading"
+            className="flex flex-col gap-3"
+          >
+            <div className="flex min-h-6 items-center justify-between gap-3">
+              <h2
+                id="recent-annotations-heading"
+                className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-ink"
+              >
+                Recent annotations
+              </h2>
+              <Link
+                to="/study/annotations"
+                className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium leading-4 text-lime transition hover:underline"
+              >
+                Review all
+                <ArrowRight className="size-3" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+              {annotationsLoading && !annotationsData ? (
+                <div className="space-y-2 p-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : (annotationsData?.annotations.length ?? 0) === 0 ? (
+                <EmptyState
+                  title="No annotations yet"
+                  body="Open a PDF in Course materials and use Highlight, Note or Draw. Your marks appear here for quick revision."
+                  action={
+                    <Link to="/materials" className={BTN_SECONDARY}>
+                      Open materials
+                    </Link>
+                  }
+                />
+              ) : (
+                <ul className="divide-y divide-line">
+                  {annotationsData?.annotations.slice(0, 4).map((annotation) => (
+                    <li key={annotation.id}>
+                      <Link
+                        to={annotationViewerHref(annotation)}
+                        className="flex min-h-12 items-center gap-2.5 px-4 py-2.5 transition hover:bg-elevated/50"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-2 shrink-0 rounded-full border border-black/10"
+                          style={{ backgroundColor: annotation.color }}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-medium leading-4 text-ink">
+                            {annotation.title || "Course file"}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                            Page {annotation.page} ·{" "}
+                            {annotationKindLabel(annotation.kind)}
+                            {annotation.body ? ` · ${annotation.body}` : ""}
+                          </span>
+                        </span>
+                        {annotation.updated_at ? (
+                          <span className="shrink-0 text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                            {shortDate(annotation.updated_at)}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <section
+            aria-labelledby="study-tools-heading"
+            className="flex flex-col gap-3"
+          >
+            <h2
+              id="study-tools-heading"
+              className="flex min-h-6 items-center text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-ink"
+            >
+              Study tools
+            </h2>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <ToolCard
+                to="/study-buddy"
+                title="Study Buddy"
+                description="Timed 40-mark ISA mocks with instant scoring."
+                cta="Start an ISA"
+                icon={<GraduationCap className="size-4" aria-hidden="true" />}
+                tone="lime"
+              />
+              <ToolCard
+                to="/ai-tutor"
+                title="AI Tutor"
+                description="Ask questions with cited PDF pages."
+                cta="Ask AI"
+                icon={<Sparkles className="size-4" aria-hidden="true" />}
+                tone="sky"
+              />
+              <ToolCard
+                to="/study/esa-papers"
+                title="ESA Paper Vault"
+                description="Previous end-sem papers by course and year."
+                cta="Browse papers"
+                icon={<FileText className="size-4" aria-hidden="true" />}
+                tone="amber"
+              />
+              <ToolCard
+                to="/duels"
+                title="Pulse Duel"
+                description="10 quick MCQs with a classmate. No ranks."
+                cta="Challenge"
+                icon={<Swords className="size-4" aria-hidden="true" />}
+                tone="lime"
+              />
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="focus-next-heading"
+            className="flex flex-col gap-3"
+          >
+            <h2
+              id="focus-next-heading"
+              className="flex min-h-6 items-center text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-ink"
+            >
+              Focus next
+            </h2>
+            <div className="flex flex-col gap-2 rounded-[14px] border border-line bg-surface p-3.5">
+              <p className="text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                Weak spots from attendance, ISA marks and review lapses
+              </p>
+              {focusItems.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                  {focusItems.map((item) => (
+                    <li key={item.key}>
+                      <Link
+                        to={item.to}
+                        className="flex min-h-[50px] flex-col justify-center gap-px rounded-lg bg-elevated px-2.5 py-[7px] transition hover:ring-1 hover:ring-line"
+                      >
+                        <span
+                          className="truncate text-xs font-medium leading-4 text-ink"
+                          title={item.title}
+                        >
+                          {item.title}
+                        </span>
+                        <span className="truncate text-xs sm:text-[11px] font-normal leading-4 text-dim">
+                          {item.meta}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-lg bg-elevated px-2.5 py-3 text-xs sm:text-[11px] leading-4 text-dim">
+                  No weak spots flagged right now. Attendance, ISA marks and
+                  review lapses will show up here.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
 
       <ResourceDownloads />
 
-      <p className="text-[11px] leading-relaxed text-dim">
-        Decks stay private in your account. Imported Anki text, tags, review
-        history and referenced images/audio are stored privately. Export any
-        deck back to AnkiDroid as an .apkg or CSV.
+      <p className="mx-auto max-w-[1040px] text-center text-[10px] font-normal leading-[14px] text-dim">
+        <span className="sm:hidden">
+          Decks stay private in your account. Re-export any deck to Anki/CSV
+          anytime.
+        </span>
+        <span className="hidden sm:inline">
+          Decks stay private in your account. Imported Anki text, tags, review
+          history and referenced images/audio are stored privately. Export any
+          deck back to Anki/CSV or as an .apkg or CSV.
+        </span>
       </p>
 
       <Modal
@@ -1193,137 +1844,181 @@ export function StudyPage() {
           if (!importBusy) setImportOpen(false);
         }}
         title="Import a deck or mock ISA papers"
-        subtitle="Anki .apkg, CSV/TSV, combined AI bundle ZIP (cards + isa_papers.json), standalone isa_papers.json, or a shared deck."
-      >
-        <div className="space-y-3">
-          {sharedImportLoading || sharedDecks.length ? (
-            <>
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-ink">
-                      From your section or course
-                    </p>
-                    <p className="text-[10px] leading-relaxed text-dim">
-                      Import a private copy of a deck shared by your classmates.
-                    </p>
-                  </div>
-                  <Link
-                    to="/section"
-                    onClick={() => setImportOpen(false)}
-                    className="text-[10px] text-sky hover:underline"
-                  >
-                    View all
-                  </Link>
-                </div>
-                {sharedImportLoading ? (
-                  <Skeleton className="h-16 w-full" />
-                ) : (
-                  <div className="max-h-56 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line bg-elevated/30">
-                    {sharedDecks.map((deck) => (
-                      <div
-                        key={deck.id}
-                        className="flex flex-wrap items-center gap-2.5 px-3 py-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink">
-                            <span className="min-w-0 truncate">{deck.title}</span>
-                            <Badge
-                              tone={deck.share_scope === "course" ? "sky" : "muted"}
-                            >
-                              {deck.share_scope === "course" ? "Course" : "Section"}
-                            </Badge>
-                            {deck.is_mine ? <Badge tone="lime">Yours</Badge> : null}
-                          </p>
-                          <p className="mt-0.5 truncate text-[10px] text-dim">
-                            {deck.author_name} · {deck.card_count} cards
-                            {deck.subject_title ? ` · ${deck.subject_title}` : ""}
-                          </p>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          loading={sharedImportBusy === deck.id}
-                          disabled={sharedImportBusy !== null}
-                          onClick={() => void importSharedDeck(deck)}
-                        >
-                          {deck.is_mine ? "Copy" : "Import"}
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="border-t border-line/70 pt-3">
-                <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
-                  Or import a file
-                </p>
-              </div>
-            </>
-          ) : null}
-          <Field label="Deck file">
-            <input
-              ref={importInput}
-              type="file"
-              accept=".apkg,.zip,.csv,.tsv,.txt,.json,application/zip,application/json,text/csv,text/tab-separated-values"
-              onChange={(event) => {
-                setImportFile(event.target.files?.[0] ?? null);
-                setInspection(null);
-              }}
-              className="block w-full cursor-pointer rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-sky/15 file:px-2.5 file:py-1.5 file:text-[11px] file:font-medium file:text-sky"
-            />
-          </Field>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              loading={inspectBusy}
-              disabled={!importFile || importBusy}
-              onClick={() => void prefillFromDeck()}
+        subtitle="Anki .apkg, CSV/TSV, combined AI bundle ZIP, standalone isa_papers.json or a shared deck."
+        icon={Upload}
+        tone="sky"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setImportOpen(false)}
+              disabled={importBusy}
             >
-              <Wand2 className="size-3.5" /> Prefill from deck
-            </Button>
-            <span className="text-[10px] leading-relaxed text-dim">
-              Reads the filename, package title and tags. Nothing is saved
-              until you press Import.
-            </span>
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              onClick={() => void importDeck()}
+              loading={importBusy}
+              disabled={!importFile}
+            >
+              <Check className="size-3.5" aria-hidden="true" /> Import
+            </ModalButton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
+          {sharedImportLoading || sharedDecks.length ? (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  From your section or course
+                </p>
+                <Link
+                  to="/section"
+                  onClick={() => setImportOpen(false)}
+                  className="text-[10px] leading-3 text-sky hover:underline"
+                >
+                  View all
+                </Link>
+              </div>
+              {sharedImportLoading ? (
+                <Skeleton className="h-[52px] w-full" />
+              ) : (
+                <div className="flex max-h-[136px] flex-col gap-1.5 overflow-y-auto pr-0.5">
+                  {sharedDecks.map((deck) => (
+                    <div
+                      key={deck.id}
+                      className="flex items-center gap-2.5 rounded-[10px] border border-line bg-elevated/40 px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium leading-4 text-ink">
+                          <span className="min-w-0 truncate">{deck.title}</span>
+                          <span
+                            className={cx(
+                              "shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium leading-3",
+                              deck.share_scope === "course"
+                                ? "border-sky/30 bg-sky/10 text-sky"
+                                : "border-line bg-elevated text-dim",
+                            )}
+                          >
+                            {deck.share_scope === "course" ? "Course" : "Section"}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim">
+                          {deck.author_name} · {deck.card_count} cards
+                          {deck.subject_title ? ` · ${deck.subject_title}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={sharedImportBusy !== null}
+                        onClick={() => void importSharedDeck(deck)}
+                        className="inline-flex h-7 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface px-2.5 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover disabled:opacity-50"
+                      >
+                        {sharedImportBusy === deck.id
+                          ? "…"
+                          : deck.is_mine
+                            ? "Copy"
+                            : "Import"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-2 text-[10px] font-medium uppercase leading-3 tracking-[0.06em] text-dim">
+            <span className="h-px flex-1 bg-line" />
+            {sharedImportLoading || sharedDecks.length
+              ? "Or import a file"
+              : "Import a file"}
+            <span className="h-px flex-1 bg-line" />
           </div>
+
+          <input
+            ref={importInput}
+            id="study-import-file"
+            type="file"
+            accept=".apkg,.zip,.csv,.tsv,.txt,.json,application/zip,application/json,text/csv,text/tab-separated-values"
+            onChange={(event) => {
+              const nextFile = event.target.files?.[0] ?? null;
+              setImportFile(nextFile);
+              setInspection(null);
+              if (nextFile) void prefillFromDeck(nextFile);
+            }}
+            aria-label="Import deck file"
+            className="sr-only"
+          />
+          <button
+            type="button"
+            onClick={() => importInput.current?.click()}
+            disabled={inspectBusy || importBusy}
+            className="flex w-full items-center gap-2.5 rounded-[10px] border border-line bg-elevated/40 px-3 py-2.5 text-left transition hover:border-sky/40 disabled:opacity-60"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface text-sky">
+              {inspectBusy ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="size-4" aria-hidden="true" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12px] font-medium leading-4 text-ink">
+                {importFile ? importFile.name : "Choose a deck file"}
+              </span>
+              <span className="mt-0.5 block truncate text-[10px] leading-[14px] text-dim">
+                {importFile
+                  ? inspectBusy
+                    ? "Reading file…"
+                    : inspection
+                      ? `${DECK_FORMAT_LABEL[inspection.format]} · tap to replace`
+                      : "Tap to replace"
+                  : "Anki .apkg, CSV/TSV, ZIP or isa_papers.json"}
+              </span>
+            </span>
+            <span className="inline-flex h-7 shrink-0 items-center rounded-[8px] border border-line bg-surface px-2.5 text-[11px] font-semibold leading-4 text-ink">
+              Choose file
+            </span>
+          </button>
+
           {inspection ? (
             <div
               role="status"
-              className="rounded-xl border border-sky/25 bg-sky/[0.04] p-3"
+              className="rounded-[10px] border border-sky/25 bg-sky/[0.04] px-3 py-2.5"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="sky">{DECK_FORMAT_LABEL[inspection.format]}</Badge>
+              <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                <span className="rounded-full border border-sky/35 bg-sky/[0.08] px-2 py-0.5 text-[10px] font-semibold leading-[14px] text-sky">
+                  {DECK_FORMAT_LABEL[inspection.format]}
+                </span>
                 {inspection.card_count ? (
-                  <span className="text-[11px] font-medium text-ink">
+                  <span className="font-semibold text-ink">
                     {inspection.card_count} card
                     {inspection.card_count === 1 ? "" : "s"}
                   </span>
                 ) : null}
                 {inspection.paper_count ? (
-                  <span className="text-[11px] font-medium text-lime">
+                  <span className="font-semibold text-lime">
                     {inspection.paper_count} mock ISA paper
                     {inspection.paper_count === 1 ? "" : "s"}
                   </span>
                 ) : null}
                 {inspection.media_count ? (
-                  <span className="text-[10px] text-dim">
+                  <span className="text-dim">
                     {inspection.media_count} media file
                     {inspection.media_count === 1 ? "" : "s"}
                   </span>
-                ) : inspection.card_count ? (
-                  <span className="text-[10px] text-dim">Text only</span>
                 ) : null}
                 {inspection.subject_code ? (
-                  <Badge tone="muted">
+                  <span className="rounded-full border border-line bg-elevated px-1.5 py-0.5 text-[9px] text-dim">
                     {inspection.subject_code}
                     {inspection.isa ? ` · ISA ${inspection.isa}` : ""}
-                  </Badge>
+                  </span>
                 ) : null}
               </div>
               {inspection.decks.length ? (
-                <p className="mt-2 text-[10px] leading-relaxed text-dim">
+                <p className="mt-1.5 text-[10px] leading-[14px] text-dim">
                   {inspection.decks.length === 1
                     ? `Deck: ${inspection.decks[0].title}`
                     : `${inspection.decks.length} decks: ${inspection.decks
@@ -1333,11 +2028,11 @@ export function StudyPage() {
                 </p>
               ) : null}
               {inspection.papers.length ? (
-                <div className="mt-2 space-y-1">
+                <div className="mt-1.5 space-y-0.5">
                   {inspection.papers.map((paper) => (
                     <p
                       key={`${paper.set}-${paper.title}-${paper.isa}`}
-                      className="text-[10px] leading-relaxed text-dim"
+                      className="text-[10px] leading-[14px] text-dim"
                     >
                       <span className="font-medium text-ink">
                         {paper.title}
@@ -1349,7 +2044,7 @@ export function StudyPage() {
                 </div>
               ) : null}
               {inspection.format === "anki" ? (
-                <p className="mt-2 text-[10px] leading-relaxed text-amber">
+                <p className="mt-1.5 text-[10px] leading-[14px] text-amber">
                   Anki packages keep their internal deck names. The Deck title
                   field is ignored for .apkg files.
                 </p>
@@ -1357,73 +2052,75 @@ export function StudyPage() {
               {inspection.warnings.map((warning) => (
                 <p
                   key={warning}
-                  className="mt-2 text-[10px] leading-relaxed text-amber"
+                  className="mt-1.5 text-[10px] leading-[14px] text-amber"
                 >
                   {warning}
                 </p>
               ))}
+              <p className="mt-1.5 text-[10px] leading-[14px] text-dim">
+                Reads package title, tags and mock ISA papers. Nothing is saved
+                until you press Import.
+              </p>
             </div>
           ) : null}
-          <p className="text-[10px] leading-relaxed text-dim">
-            Anki packages keep their own deck name. CSV/TSV files should have{" "}
-            <span className="font-mono">Front, Back, Tags, Media</span> columns.
-            A combined AI bundle ZIP can contain{" "}
-            <span className="font-mono">cards.csv</span>, a{" "}
-            <span className="font-mono">media/</span> folder and{" "}
-            <span className="font-mono">isa_papers.json</span> with mock ISA
-            papers. You can also import a standalone{" "}
-            <span className="font-mono">isa_papers.json</span>; imported papers
-            appear in Study Buddy. Re-importing updates papers instead of
-            duplicating them.
-          </p>
-          <Link
-            to="/study/anki-prompt"
-            className="inline-flex items-center gap-1 text-[11px] text-sky hover:underline"
-          >
-            <Sparkles className="size-3" /> Don’t have a deck? Create a deck +
-            mock ISA papers with ChatGPT
-          </Link>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label="Deck title (CSV/TSV/ZIP)">
-              <Input
+
+          <div className="flex flex-col gap-1.5">
+            <label className="block">
+              <span className="text-[10px] font-medium leading-[14px] text-muted">
+                Deck title
+              </span>
+              <input
                 value={importTitle}
                 onChange={(event) => setImportTitle(event.target.value)}
                 placeholder="DBMS quick revision"
                 maxLength={200}
+                className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
               />
-            </Field>
-            <Field label="Subject code (optional)">
-              <Input
+            </label>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[10px] font-medium leading-[14px] text-muted">
+                Subject code (optional)
+              </span>
+              <input
                 value={importSubjectCode}
                 onChange={(event) => setImportSubjectCode(event.target.value)}
                 placeholder="UQ26CA653A"
                 maxLength={32}
+                className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
               />
-            </Field>
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium leading-[14px] text-muted">
+                Subject name (optional)
+              </span>
+              <input
+                value={importSubjectTitle}
+                onChange={(event) => setImportSubjectTitle(event.target.value)}
+                placeholder="Databases and Applications"
+                maxLength={200}
+                className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
+              />
+            </label>
           </div>
-          <Field label="Subject name (optional)">
-            <Input
-              value={importSubjectTitle}
-              onChange={(event) => setImportSubjectTitle(event.target.value)}
-              placeholder="Database Systems"
-              maxLength={200}
-            />
-          </Field>
-          <div className="flex justify-end gap-2 pt-1">
-            <Button
-              variant="ghost"
+          <div className="flex flex-col gap-1.5 text-[10px] leading-4 sm:flex-row sm:items-center sm:gap-4">
+            <Link
+              to="/study/anki-prompt"
               onClick={() => setImportOpen(false)}
-              disabled={importBusy}
+              className="inline-flex items-center gap-1 text-sky hover:underline"
             >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => void importDeck()}
-              loading={importBusy}
-              disabled={!importFile}
+              <Sparkles className="size-3" aria-hidden="true" /> Create a deck +
+              mock ISA papers
+            </Link>
+            <Link
+              to="/study/anki-prompt?mode=papers"
+              onClick={() => setImportOpen(false)}
+              className="inline-flex items-center gap-1 text-sky hover:underline"
             >
-              Import
-            </Button>
+              <FileText className="size-3" aria-hidden="true" /> Create mock ISA
+              papers only
+            </Link>
           </div>
         </div>
       </Modal>
@@ -1433,73 +2130,79 @@ export function StudyPage() {
         onClose={() => setNewDeckOpen(false)}
         title="New deck"
         subtitle="Create a user-authored deck you can share with your section."
-      >
-        <div className="space-y-3">
-          <Field label="Deck title">
-            <Input
-              value={newTitle}
-              onChange={(event) => setNewTitle(event.target.value)}
-              placeholder="DBMS quick revision"
-              maxLength={200}
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Subject code">
-              <Input
-                value={newSubjectCode}
-                onChange={(event) => setNewSubjectCode(event.target.value)}
-                placeholder="UQ26CA653A"
-                maxLength={32}
-              />
-            </Field>
-            <Field label="Subject name">
-              <Input
-                value={newSubjectTitle}
-                onChange={(event) => setNewSubjectTitle(event.target.value)}
-                placeholder="Databases"
-                maxLength={200}
-              />
-            </Field>
-          </div>
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={() => setNewDeckOpen(false)} disabled={newDeckBusy}>
+        icon={Layers}
+        tone="lime"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setNewDeckOpen(false)}
+              disabled={newDeckBusy}
+            >
               Cancel
-            </Button>
-            <Button
+            </ModalButton>
+            <ModalButton
+              variant="primary"
               onClick={() => void createManualDeck()}
               loading={newDeckBusy}
               disabled={newTitle.trim().length < 2}
             >
-              Create deck
-            </Button>
+              <Plus className="size-3.5" aria-hidden="true" /> Create deck
+            </ModalButton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
+          <label className="block">
+            <span className="text-[10px] font-medium leading-[14px] text-muted">
+              Deck title
+            </span>
+            <input
+              value={newTitle}
+              onChange={(event) => setNewTitle(event.target.value)}
+              placeholder="DBMS quick revision"
+              maxLength={200}
+              className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="text-[10px] font-medium leading-[14px] text-muted">
+                Subject code
+              </span>
+              <input
+                value={newSubjectCode}
+                onChange={(event) => setNewSubjectCode(event.target.value)}
+                placeholder="UQ26CA653A"
+                maxLength={32}
+                className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium leading-[14px] text-muted">
+                Subject name
+              </span>
+              <input
+                value={newSubjectTitle}
+                onChange={(event) => setNewSubjectTitle(event.target.value)}
+                placeholder="Databases"
+                maxLength={200}
+                className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
+              />
+            </label>
+          </div>
+          <div className="flex items-start gap-2 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+            <LockKeyhole
+              className="mt-px size-3.5 shrink-0 text-dim"
+              aria-hidden="true"
+            />
+            <p className="text-[10px] leading-[1.45] text-dim">
+              Decks start private. You can share with your section or course
+              later from the deck page.
+            </p>
           </div>
         </div>
       </Modal>
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  tone,
-  icon,
-}: {
-  label: string;
-  value: number;
-  tone: "lime" | "amber" | "sky";
-  icon: ReactNode;
-}) {
-  const color = { lime: "text-lime", amber: "text-amber", sky: "text-sky" }[tone];
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
-      <span className={`flex size-8 items-center justify-center rounded-lg bg-elevated ${color}`}>
-        {icon}
-      </span>
-      <div>
-        <p className={`text-lg font-semibold leading-tight ${color}`}>{value}</p>
-        <p className="text-[11px] text-dim">{label}</p>
-      </div>
     </div>
   );
 }
@@ -1530,6 +2233,7 @@ export function DeckPage() {
   const [newBack, setNewBack] = useState("");
   const [newTags, setNewTags] = useState("");
   const [editTags, setEditTags] = useState("");
+  const [cardQuery, setCardQuery] = useState("");
   const [addBusy, setAddBusy] = useState(false);
 
   if (loading && !data) {
@@ -1562,6 +2266,14 @@ export function DeckPage() {
   const ordered = [...cards].sort((a, b) =>
     a.status === b.status ? a.id - b.id : a.status === "draft" ? -1 : 1,
   );
+  const query = cardQuery.trim().toLowerCase();
+  const visibleCards = query
+    ? ordered.filter((card) =>
+        [card.front, card.back, card.tags, card.source_ref]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(query)),
+      )
+    : ordered;
 
   function startEdit(card: Flashcard) {
     setEditing(card.id);
@@ -1787,48 +2499,61 @@ export function DeckPage() {
     }
   }
 
+  const totalCards = ordered.length;
+  const duePct = totalCards ? (deck.due_count / totalCards) * 100 : 0;
+
   return (
     <div className="space-y-5">
       <div>
         <Link
           to="/study"
-          className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
+          className="inline-flex items-center gap-1 text-[11px] leading-4 text-dim transition hover:text-ink"
         >
-          <ArrowLeft className="size-3.5" /> All decks
+          <ArrowLeft className="size-3.5" aria-hidden="true" /> Study
         </Link>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-              <span>{deck.title}</span>
-              <Badge tone="muted">{KIND_LABEL[deck.kind] ?? deck.kind}</Badge>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-2 text-[24px] font-semibold leading-8 tracking-[-0.01em] text-ink sm:text-[30px] sm:leading-9">
+              <span className="min-w-0">{deck.title}</span>
+              <span className="rounded-full border border-line bg-elevated px-2 py-0.5 text-[10px] font-medium leading-[14px] text-muted">
+                {KIND_LABEL[deck.kind] ?? deck.kind}
+              </span>
               {deck.is_shared ? (
-                <Badge tone="sky">
+                <span className="rounded-full bg-sky/10 px-2 py-0.5 text-[10px] font-medium leading-[14px] text-sky">
                   {SHARE_LABEL[deck.share_scope || "section"] || "Shared"}
-                </Badge>
+                </span>
               ) : null}
             </h1>
-            <p className="mt-1 text-sm text-muted">
-              {deck.card_count} cards · {deck.due_count} due · {deck.draft_count} drafts
+            <p className="mt-1 text-[12px] leading-4 text-muted">
+              {deck.card_count} cards · {deck.due_count} due · {deck.draft_count}{" "}
+              drafts
             </p>
             {deckTags.length ? (
               <div className="mt-2 flex flex-wrap gap-1">
                 {deckTags.slice(0, 14).map((tag) => (
-                  <Badge key={tag} tone="muted">
+                  <span
+                    key={tag}
+                    className="rounded-full border border-line bg-elevated/50 px-2 py-0.5 font-mono text-[9px] leading-3 text-muted"
+                  >
                     {tag}
-                  </Badge>
+                  </span>
                 ))}
                 {deckTags.length > 14 ? (
-                  <Badge tone="muted">+{deckTags.length - 14}</Badge>
+                  <span className="rounded-full border border-line bg-elevated/50 px-2 py-0.5 text-[9px] leading-3 text-dim">
+                    +{deckTags.length - 14}
+                  </span>
                 ) : null}
               </div>
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {deck.due_count > 0 ? (
-              <Link to={`/study/${deck.id}/review`}>
-                <Button size="sm">
-                  {deck.kind === "mcqs" ? "Quiz due" : "Study due"}
-                </Button>
+              <Link
+                to={`/study/${deck.id}/review`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-lime px-3 text-[11px] font-semibold leading-4 text-on-primary transition hover:bg-primary-hover"
+              >
+                <Play className="size-3.5" aria-hidden="true" />
+                {deck.kind === "mcqs" ? "Quiz" : "Study"} {deck.due_count} due
               </Link>
             ) : null}
             {deck.draft_count > 0 ? (
@@ -1836,44 +2561,22 @@ export function DeckPage() {
                 Accept legacy drafts
               </Button>
             ) : null}
+            <Link
+              to={`/ai-tutor?deck_id=${deck.id}&title=${encodeURIComponent(deck.title)}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-elevated px-3 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover"
+            >
+              <Sparkles className="size-3.5 text-sky" aria-hidden="true" /> Ask AI
+            </Link>
             {deck.can_share ? (
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => void openShare()}
+                className="h-9 min-h-0 px-3 text-[11px]"
               >
-                <Share2 className="size-3.5" /> Share deck
+                <Share2 className="size-3.5" aria-hidden="true" /> Share
               </Button>
             ) : null}
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void shareFile()}
-              loading={shareFileBusy}
-            >
-              <Share2 className="size-3.5" /> Share .apkg
-            </Button>
-            <a
-              href={`/api/flashcards/decks/${deck.id}/export.apkg`}
-              className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-sky transition hover:bg-elevated"
-              title="Export a text-first Anki package"
-            >
-              <Download className="size-3.5" /> Anki
-            </a>
-            <a
-              href={`/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`}
-              className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-dim transition hover:bg-elevated"
-            >
-              CSV
-            </a>
-            <button
-              type="button"
-              onClick={() => void removeDeck()}
-              className="rounded-md p-1.5 text-dim transition hover:bg-surface hover:text-danger"
-              aria-label="Delete deck"
-            >
-              <Trash2 className="size-4" />
-            </button>
           </div>
         </div>
       </div>
@@ -1881,157 +2584,432 @@ export function DeckPage() {
       <PortalAvailabilityNote />
 
       {deck.is_shared ? (
-        <p className="rounded-xl border border-sky/25 bg-sky/[0.04] px-3 py-2 text-[11px] leading-relaxed text-sky">
-          {deck.share_scope === "course"
-            ? "Shared to your whole course. Students in your branch/program can import their own copy from Classmates → Shared decks."
-            : deck.share_scope === "link"
-              ? "Anyone with the unlisted link can view this deck after signing in. It is not listed publicly."
-              : "Shared to your section. Section-mates can import their own copy from Classmates → Shared decks."}
-        </p>
-      ) : null}
-
-      {deck.can_share ? (
-        <Card className="p-4">
-          <p className="text-sm font-semibold text-ink">Add a card</p>
-          <p className="text-[11px] text-dim">
-            Add a card by hand. Imported Anki cards can also be edited here;
-            re-importing updates their text without resetting review history.
-            Sharing is opt-in — only share decks you have permission to distribute.
-          </p>
-          <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
-            <Input
-              value={newFront}
-              onChange={(event) => setNewFront(event.target.value)}
-              placeholder="Front / question"
-              maxLength={4000}
-            />
-            <Input
-              value={newBack}
-              onChange={(event) => setNewBack(event.target.value)}
-              placeholder="Back / answer"
-              maxLength={8000}
-            />
-            <Input
-              value={newTags}
-              onChange={(event) => setNewTags(event.target.value)}
-              placeholder="Tags (optional)"
-              maxLength={400}
-            />
-            <Button
-              onClick={() => void addCard()}
-              loading={addBusy}
-              disabled={!newFront.trim() || !newBack.trim()}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-sky/25 bg-sky/[0.05] px-3 py-2 text-[11px] leading-4 text-sky">
+          <span className="inline-flex min-w-0 items-start gap-2">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border border-sky/50 text-[9px]"
             >
-              Add
-            </Button>
-          </div>
-        </Card>
+              i
+            </span>
+            <span>
+              {deck.share_scope === "course"
+                ? "Shared to your course. Students in your branch/program can import their own copy from Classmates → Shared decks."
+                : deck.share_scope === "link"
+                  ? "Anyone with the unlisted link can view this deck after signing in. It is not listed publicly."
+                  : "Shared to your section. Section-mates can import their own copy from Classmates → Shared decks."}
+            </span>
+          </span>
+          {deck.can_share ? (
+            <button
+              type="button"
+              onClick={() => void openShare()}
+              className="shrink-0 font-semibold text-sky hover:underline"
+            >
+              Manage sharing →
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
-      {ordered.length === 0 ? (
-        <Card>
-          <EmptyState
-            title="No cards in this deck"
-            body="Import a deck from Anki/CSV, or add a manual card."
-          />
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {ordered.map((card, index) => {
-            const isEditing = editing === card.id;
-            return (
-              <Card key={card.id} className="p-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-dim">Card {index + 1}</span>
-                    <Badge tone={card.status === "active" ? "lime" : "amber"}>
-                      {card.status === "draft"
-                        ? "Legacy draft"
-                        : card.status === "suspended"
-                          ? "Suspended"
-                          : "Active"}
-                    </Badge>
-                    <span className="text-[10px] text-dim">{card.source_ref}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {card.status === "draft" ? (
-                      <button
-                        type="button"
-                        onClick={() => void acceptCard(card)}
-                        className="rounded-md p-1.5 text-lime transition hover:bg-elevated"
-                        aria-label="Accept card"
-                      >
-                        <Check className="size-4" />
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => (isEditing ? setEditing(null) : startEdit(card))}
-                      className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-ink"
-                      aria-label="Edit card"
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[15px] font-semibold leading-5 text-ink">
+                  Cards
+                </h2>
+                <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium leading-[14px] text-muted">
+                  {ordered.length} active
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] leading-[14px] text-dim">
+                Sorted by due · active cards first
+              </p>
+            </div>
+            <label className="relative w-full sm:w-56">
+              <span className="sr-only">Search cards</span>
+              <input
+                value={cardQuery}
+                onChange={(event) => setCardQuery(event.target.value)}
+                placeholder="Search cards"
+                className="h-9 w-full rounded-[10px] border border-line bg-elevated px-3 text-[11px] text-ink outline-none placeholder:text-dim focus:border-lime/60"
+              />
+            </label>
+          </div>
+          {ordered.length === 0 ? (
+            <EmptyState
+              title="No cards in this deck"
+              body="Import a deck from Anki/CSV, or add a manual card."
+            />
+          ) : visibleCards.length === 0 ? (
+            <p className="border-t border-line px-4 py-6 text-center text-[11px] text-dim">
+              No cards match “{cardQuery}”.
+            </p>
+          ) : (
+            <>
+              <div className="divide-y divide-line/60 border-t border-line">
+                {visibleCards.map((card, index) => {
+                  const isEditing = editing === card.id;
+                  const cardTag = (card.tags || "")
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join(" · ");
+                  return (
+                    <article key={card.id} className="px-4 py-3 sm:px-5">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-medium leading-[14px] text-dim">
+                            Card {index + 1}
+                          </span>
+                          <span
+                            className={cx(
+                              "rounded-full px-1.5 py-0.5 text-[9px] font-medium leading-3",
+                              card.status === "active"
+                                ? "bg-lime/10 text-lime"
+                                : "bg-amber/10 text-amber",
+                            )}
+                          >
+                            {card.status === "draft"
+                              ? "Legacy draft"
+                              : card.status === "suspended"
+                                ? "Suspended"
+                                : "Active"}
+                          </span>
+                          <span className="min-w-0 truncate font-mono text-[9px] leading-3 text-dim">
+                            {cardTag || card.source_ref}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          <Link
+                            to={`/ai-tutor?deck_id=${deck.id}&card_id=${card.id}&title=${encodeURIComponent(deck.title)}`}
+                            className="rounded-md p-1.5 text-sky transition hover:bg-elevated"
+                            aria-label={`Ask AI about card ${index + 1}`}
+                            title="Ask AI about this card"
+                          >
+                            <Sparkles className="size-3.5" aria-hidden="true" />
+                          </Link>
+                          {card.status === "draft" ? (
+                            <button
+                              type="button"
+                              onClick={() => void acceptCard(card)}
+                              className="rounded-md p-1.5 text-lime transition hover:bg-elevated"
+                              aria-label="Accept card"
+                            >
+                              <Check className="size-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              isEditing ? setEditing(null) : startEdit(card)
+                            }
+                            className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-ink"
+                            aria-label="Edit card"
+                          >
+                            {isEditing ? (
+                              <X className="size-3.5" aria-hidden="true" />
+                            ) : (
+                              <Pencil className="size-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeCard(card)}
+                            className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-danger"
+                            aria-label="Delete card"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                      {isEditing ? (
+                        <div className="space-y-2">
+                          <textarea
+                            value={front}
+                            onChange={(event) => setFront(event.target.value)}
+                            rows={2}
+                            className="w-full rounded-[10px] border border-line bg-elevated px-3 py-2 text-[12px] text-ink outline-none focus:border-lime/60"
+                            aria-label="Card front"
+                          />
+                          <textarea
+                            value={back}
+                            onChange={(event) => setBack(event.target.value)}
+                            rows={4}
+                            className="w-full rounded-[10px] border border-line bg-elevated px-3 py-2 text-[12px] text-ink outline-none focus:border-lime/60"
+                            aria-label="Card back"
+                          />
+                          <Input
+                            value={editTags}
+                            onChange={(event) => setEditTags(event.target.value)}
+                            placeholder="Tags: unit::1 topic::arrays subject::dbms"
+                            maxLength={400}
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={() => void saveEdit(card)}>
+                              Save
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setEditing(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <CardFace
+                            html={card.front_html}
+                            text={card.front}
+                            className="text-[13px] font-medium leading-5 text-ink"
+                          />
+                          <CardFace
+                            html={card.back_html}
+                            text={card.back}
+                            className="mt-1 text-[11px] leading-4 text-muted"
+                          />
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] leading-[14px] text-dim sm:px-5">
+                <span>
+                  Showing {visibleCards.length} of {ordered.length} cards
+                </span>
+                <Link
+                  to={`/study/${deck.id}/review`}
+                  className="inline-flex items-center gap-1 font-semibold text-lime hover:underline"
+                >
+                  Study all due cards <ArrowRight className="size-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
+
+        <aside className="flex min-w-0 flex-col gap-4">
+          <section className="rounded-[14px] border border-line bg-surface p-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-lime/10 text-lime">
+                <Layers className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[13px] font-semibold leading-5 text-ink">
+                  Deck overview
+                </h2>
+                <p className="truncate text-[9px] leading-3 text-dim">
+                  {KIND_LABEL[deck.kind] ?? deck.kind}
+                  {deck.source_filename ? ` · ${deck.source_filename}` : " import"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  Due today
+                </p>
+                <span className="rounded-full bg-lime/10 px-2 py-0.5 text-[9px] font-medium leading-3 text-lime">
+                  {deck.due_count > 0 ? "Ready to review" : "All caught up"}
+                </span>
+              </div>
+              <p className="mt-1 flex items-baseline gap-1">
+                <span className="text-[20px] font-semibold leading-6 text-lime">
+                  {deck.due_count}
+                </span>
+                <span className="text-[10px] leading-[14px] text-muted">
+                  of {deck.card_count} cards
+                </span>
+              </p>
+              <ProgressBar
+                value={duePct}
+                color="var(--color-lime)"
+                label="Due cards"
+                className="mt-2 h-1.5"
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line/60 pt-3">
+              <div>
+                <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  Cards
+                </p>
+                <p className="mt-0.5 text-[16px] font-semibold leading-6 text-ink">
+                  {deck.card_count}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  Due
+                </p>
+                <p className="mt-0.5 text-[16px] font-semibold leading-6 text-ink">
+                  {deck.due_count}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  Drafts
+                </p>
+                <p className="mt-0.5 text-[16px] font-semibold leading-6 text-ink">
+                  {deck.draft_count}
+                </p>
+              </div>
+            </div>
+            {deckTags.length ? (
+              <div className="mt-3 border-t border-line/60 pt-3">
+                <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                  Tags
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {deckTags.slice(0, 5).map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-line px-1.5 py-0.5 font-mono text-[8px] leading-3 text-muted"
                     >
-                      {isEditing ? <X className="size-4" /> : <Pencil className="size-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void removeCard(card)}
-                      className="rounded-md p-1.5 text-dim transition hover:bg-elevated hover:text-danger"
-                      aria-label="Delete card"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </div>
+                      {tag}
+                    </span>
+                  ))}
+                  {deckTags.length > 5 ? (
+                    <span className="rounded-full border border-line px-1.5 py-0.5 text-[8px] leading-3 text-dim">
+                      +{deckTags.length - 5}
+                    </span>
+                  ) : null}
                 </div>
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <textarea
-                      value={front}
-                      onChange={(event) => setFront(event.target.value)}
-                      rows={2}
-                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                      aria-label="Card front"
-                    />
-                    <textarea
-                      value={back}
-                      onChange={(event) => setBack(event.target.value)}
-                      rows={4}
-                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                      aria-label="Card back"
-                    />
-                    <Input
-                      value={editTags}
-                      onChange={(event) => setEditTags(event.target.value)}
-                      placeholder="Tags: unit::1 topic::arrays subject::dbms"
-                      maxLength={400}
-                    />
-                    <div className="flex gap-2">
-                      <Button size="sm" onClick={() => void saveEdit(card)}>
-                        Save
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <CardFace
-                      html={card.front_html}
-                      text={card.front}
-                      className="text-sm font-medium text-ink"
-                    />
-                    <CardFace
-                      html={card.back_html}
-                      text={card.back}
-                      className="mt-1 text-xs leading-relaxed text-muted"
-                    />
-                  </>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-      )}
+              </div>
+            ) : null}
+            <p className="mt-3 text-[9px] leading-[14px] text-dim">
+              Imported cards can be edited in the list; re-importing keeps review
+              history.
+            </p>
+          </section>
+
+          {deck.can_share ? (
+            <section className="rounded-[14px] border border-line bg-surface p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[13px] font-semibold leading-5 text-ink">
+                  Add a card
+                </h2>
+                <span className="flex size-6 items-center justify-center rounded-md bg-lime/10 text-lime">
+                  <Plus className="size-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              <div className="mt-3 space-y-2">
+                <Input
+                  value={newFront}
+                  onChange={(event) => setNewFront(event.target.value)}
+                  placeholder="Front / question"
+                  maxLength={4000}
+                  aria-label="New card front"
+                />
+                <Input
+                  value={newBack}
+                  onChange={(event) => setNewBack(event.target.value)}
+                  placeholder="Back / answer"
+                  maxLength={8000}
+                  aria-label="New card back"
+                />
+                <div className="flex gap-2">
+                  <Input
+                    value={newTags}
+                    onChange={(event) => setNewTags(event.target.value)}
+                    placeholder="Tags (optional)"
+                    maxLength={400}
+                    aria-label="New card tags"
+                  />
+                  <Button
+                    onClick={() => void addCard()}
+                    loading={addBusy}
+                    disabled={!newFront.trim() || !newBack.trim()}
+                    className="shrink-0"
+                  >
+                    Add
+                  </Button>
+                </div>
+              </div>
+              <p className="mt-2 text-[9px] leading-[14px] text-dim">
+                Imported Anki cards can be edited above the list. Sharing is
+                opt-in.
+              </p>
+            </section>
+          ) : null}
+
+          <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
+            <a
+              href={`/api/flashcards/decks/${deck.id}/export.apkg`}
+              className="flex items-center gap-2.5 px-4 py-3 transition hover:bg-elevated/50"
+              title="Export a text-first Anki package"
+            >
+              <Download className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold leading-4 text-ink">
+                  Export Anki .apkg
+                </span>
+                <span className="block text-[9px] leading-3 text-dim">
+                  Text-first, re-importable
+                </span>
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-dim" aria-hidden="true" />
+            </a>
+            <a
+              href={`/api/flashcards/decks/${deck.id}/export.csv?include_drafts=true`}
+              className="flex items-center gap-2.5 border-t border-line/60 px-4 py-3 transition hover:bg-elevated/50"
+            >
+              <Download className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold leading-4 text-ink">
+                  Export CSV
+                </span>
+                <span className="block text-[9px] leading-3 text-dim">
+                  Includes drafts &amp; tags
+                </span>
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-dim" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() => void shareFile()}
+              disabled={shareFileBusy}
+              className="flex w-full items-center gap-2.5 border-t border-line/60 px-4 py-3 text-left transition hover:bg-elevated/50 disabled:opacity-50"
+            >
+              <Share2 className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold leading-4 text-ink">
+                  Share .apkg file
+                </span>
+                <span className="block text-[9px] leading-3 text-dim">
+                  {shareFileBusy ? "Preparing…" : "Send a portable deck file"}
+                </span>
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-dim" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void removeDeck()}
+              className="flex w-full items-center gap-2.5 border-t border-line/60 px-4 py-3 text-left transition hover:bg-danger/5"
+            >
+              <Trash2 className="size-4 shrink-0 text-danger" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold leading-4 text-danger">
+                  Delete deck
+                </span>
+                <span className="block text-[9px] leading-3 text-dim">
+                  Remove deck and all cards
+                </span>
+              </span>
+            </button>
+          </section>
+        </aside>
+      </div>
+
+      <p className="text-[10px] leading-4 text-dim">
+        Deck content is private unless shared. Review history stays with your
+        account.
+      </p>
+
       <Modal
         open={shareOpen}
         onClose={() => {
@@ -2039,9 +3017,30 @@ export function DeckPage() {
         }}
         title="Share deck"
         subtitle="Only signed-in PESU Pulse students can open a shared link."
+        icon={Share2}
+        tone="sky"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setShareOpen(false)}
+              disabled={shareBusy || chatBusy}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              onClick={() => void saveShare()}
+              loading={shareBusy}
+              disabled={chatBusy}
+            >
+              <Check className="size-3.5" aria-hidden="true" /> Save sharing
+            </ModalButton>
+          </>
+        }
       >
-        <div className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-2">
+        <div className="flex flex-col gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             {(
               [
                 [
@@ -2065,113 +3064,134 @@ export function DeckPage() {
                   "Unlisted link for signed-in students. Not listed publicly.",
                 ],
               ] as const
-            ).map(([value, label, description]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={shareScope === value}
-                onClick={() => setShareScope(value)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                  shareScope === value
-                    ? "border-sky/50 bg-sky/10 text-ink"
-                    : "border-line/70 text-muted hover:bg-elevated"
-                }`}
-              >
-                <span className="block text-xs font-semibold">{label}</span>
-                <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
-                  {description}
-                </span>
-              </button>
-            ))}
+            ).map(([value, label, description]) => {
+              const selected = shareScope === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setShareScope(value)}
+                  className={cx(
+                    "relative rounded-[10px] border px-3 py-2.5 text-left transition",
+                    selected
+                      ? "border-sky/45 bg-sky/[0.08]"
+                      : "border-line bg-elevated/40 hover:border-line hover:bg-elevated",
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-1.5">
+                    <span
+                      className={cx(
+                        "text-[12px] font-semibold leading-4",
+                        selected ? "text-sky" : "text-ink",
+                      )}
+                    >
+                      {label}
+                    </span>
+                    {selected ? (
+                      <Check className="size-3.5 shrink-0 text-sky" aria-hidden="true" />
+                    ) : null}
+                  </span>
+                  <span className="mt-1 block text-[10px] leading-[1.45] text-dim">
+                    {description}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {shareScope === "link" ? (
-            <div className="space-y-2">
-              <Field label="Unlisted link">
-                <div className="flex gap-2">
-                  <Input
+            <div className="flex flex-col gap-1">
+              <p className="text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                Unlisted link
+              </p>
+              <div className="flex gap-2">
+                <span className="relative block min-w-0 flex-1">
+                  <Link2
+                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-dim"
+                    aria-hidden="true"
+                  />
+                  <input
                     readOnly
                     value={shareUrl}
                     placeholder="Save sharing to generate a link"
+                    aria-label="Unlisted link"
+                    className="h-[34px] w-full rounded-[8px] border border-line bg-elevated pl-8 pr-3 font-mono text-[11px] text-ink outline-none placeholder:font-sans placeholder:text-dim"
                   />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => void copyShareUrl()}
-                    disabled={!shareUrl}
-                  >
-                    Copy
-                  </Button>
-                </div>
-              </Field>
-              <p className="text-[10px] leading-relaxed text-dim">
-                Anyone with this link can view the deck only after signing in
-                with an approved Pulse account. The link does not appear in
-                search or the shared library.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void copyShareUrl()}
+                  disabled={!shareUrl}
+                  className="inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-line bg-elevated px-2.5 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover disabled:opacity-50"
+                >
+                  <Copy className="size-3.5" aria-hidden="true" /> Copy
+                </button>
+              </div>
+              <p className="text-[10px] leading-[1.45] text-dim">
+                Anyone with this link can view the deck after signing in with
+                an approved Pulse account.
               </p>
             </div>
           ) : null}
 
           {shareScope === "course" ? (
-            <p className="rounded-lg border border-amber/25 bg-amber/[0.05] px-3 py-2 text-[10px] leading-relaxed text-amber">
+            <p className="rounded-[10px] border border-warning-border bg-warning-bg px-3 py-2.5 text-[10px] leading-[1.45] text-amber">
               Course sharing is for every division in your branch/program. Only
               share material you have permission to distribute.
             </p>
           ) : null}
 
-          <div className="border-t border-line/70 pt-3">
-            <p className="text-sm font-semibold text-ink">Send in chat</p>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-dim">
-              Sends a private chat message with an unlisted link. Recipients must
-              be signed in to view it.
+          <div className="border-t border-line/70 pt-2.5">
+            <p className="text-[12px] font-semibold leading-4 text-ink">
+              Send in chat
+            </p>
+            <p className="mt-0.5 text-[10px] leading-[1.45] text-dim">
+              Sends a private chat message with an unlisted link. Recipients
+              must be signed in to view it.
             </p>
             {chatThreads.length ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <select
-                  value={chatThreadId}
-                  onChange={(event) => setChatThreadId(Number(event.target.value))}
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-ink outline-none focus:border-sky/60"
-                  aria-label="Chat conversation"
-                >
-                  {chatThreads.map((thread) => (
-                    <option key={thread.id} value={thread.id}>
-                      {thread.title}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  size="sm"
-                  variant="secondary"
+              <div className="mt-2 flex items-center gap-2">
+                <span className="relative block min-w-0 flex-1">
+                  <select
+                    value={chatThreadId}
+                    onChange={(event) =>
+                      setChatThreadId(Number(event.target.value))
+                    }
+                    aria-label="Chat conversation"
+                    className="h-[34px] w-full appearance-none rounded-[8px] border border-line bg-elevated px-3 pr-7 text-[11px] text-ink outline-none focus:border-sky/60"
+                  >
+                    {chatThreads.map((thread) => (
+                      <option key={thread.id} value={thread.id}>
+                        {thread.title}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
+                    aria-hidden="true"
+                  />
+                </span>
+                <button
+                  type="button"
                   onClick={() => void sendShareToChat()}
-                  loading={chatBusy}
-                  disabled={!chatThreadId}
+                  disabled={!chatThreadId || chatBusy}
+                  className="inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-line bg-elevated px-2.5 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover disabled:opacity-50"
                 >
+                  {chatBusy ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="size-3.5" aria-hidden="true" />
+                  )}
                   Send link
-                </Button>
+                </button>
               </div>
             ) : (
-              <p className="mt-2 text-[10px] text-dim">
+              <p className="mt-1.5 text-[10px] leading-[14px] text-dim">
                 No available conversations yet. Open Chat first, then try again.
               </p>
             )}
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              onClick={() => setShareOpen(false)}
-              disabled={shareBusy || chatBusy}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => void saveShare()}
-              loading={shareBusy}
-              disabled={chatBusy}
-            >
-              Save sharing
-            </Button>
           </div>
         </div>
       </Modal>
@@ -2214,6 +3234,29 @@ function takeNextCard(
     return { card: entry.card, main: mainQueue, learning: learningQueue };
   }
   return null;
+}
+
+function cardSourceHref(card: Flashcard | null): string | null {
+  const source = card?.source_material;
+  if (!source?.doc_id || !source.page) return null;
+  const title = source.title || "Course file";
+  const file = new URLSearchParams();
+  file.set("source", source.source);
+  file.set("title", title);
+  if (source.subject_id) file.set("subject_id", String(source.subject_id));
+  if (source.subject_code) file.set("subject_code", source.subject_code);
+  if (source.subject_title) file.set("subject_title", source.subject_title);
+  if (source.coursecontent_id) {
+    file.set("coursecontent_id", String(source.coursecontent_id));
+  }
+  if (source.class_no) file.set("class_no", source.class_no);
+  if (source.kind) file.set("kind", source.kind);
+  const params = new URLSearchParams({
+    href: `/api/materials/file/${encodeURIComponent(source.doc_id)}?${file.toString()}`,
+    title,
+    page: String(source.page),
+  });
+  return `/materials/view?${params.toString()}`;
 }
 
 export function ReviewPage() {
@@ -2393,6 +3436,8 @@ export function ReviewPage() {
     );
   }
 
+  const sourceHref = cardSourceHref(current);
+
   if (!current) {
     const nextLearning = learningQueue[0];
     if (nextLearning) {
@@ -2475,81 +3520,190 @@ export function ReviewPage() {
     );
   }
 
+  const remaining = mainQueue.length + learningQueue.length;
+  const total = reviewed + 1 + remaining;
+  const progressValue = total > 0 ? (reviewed / total) * 100 : 0;
+  const deckTitle = current.deck_title || "Flashcard review";
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="space-y-4">
       <h1 className="sr-only">Flashcard review</h1>
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          to={deckId ? `/study/${deckId}` : "/study"}
-          className="inline-flex items-center gap-1 text-xs text-dim transition hover:text-ink"
-        >
-          <ArrowLeft className="size-3.5" /> Exit review
-        </Link>
-        <span className="text-[11px] text-dim">
-          {reviewed + 1} · {mainQueue.length + learningQueue.length} left
-          {current.deck_title ? ` · ${current.deck_title}` : ""}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            to={deckId ? `/study/${deckId}` : "/study"}
+            className="inline-flex items-center gap-1 text-[11px] leading-4 text-dim transition hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" /> Exit review
+          </Link>
+          <h1 className="mt-1.5 truncate text-[24px] font-semibold leading-8 tracking-[-0.01em] text-ink sm:text-[30px] sm:leading-9">
+            {deckTitle}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2 pt-5 text-[10px] leading-[14px]">
+          <span className="rounded-full bg-lime/10 px-2 py-0.5 font-medium text-lime">
+            {reviewed} reviewed
+          </span>
+          <span className="rounded-full bg-elevated px-2 py-0.5 font-medium text-muted">
+            {remaining} left
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <ProgressBar
+          value={Math.min(100, Math.max(2, progressValue))}
+          color="var(--color-lime)"
+          label="Review progress"
+          className="h-1.5 flex-1"
+        />
+        <span className="shrink-0 font-mono text-[10px] leading-4 text-dim">
+          {reviewed + 1} / {total}
         </span>
       </div>
+
       <p aria-live="polite" role="status" className="sr-only">
-        Card {reviewed + 1}; {mainQueue.length + learningQueue.length} remaining.{" "}
-        {revealed ? "Answer revealed. Press 1 to 4 to rate." : "Press Space or Enter to reveal the answer."}
+        Card {reviewed + 1}; {remaining} remaining.{" "}
+        {revealed
+          ? "Answer revealed. Press 1 to 4 to rate."
+          : "Press Space or Enter to reveal the answer."}
       </p>
 
-      <Card className="min-h-[300px] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-dim">
-          <span>{current.source_ref || "Flashcard"}</span>
-          {current.status === "suspended" ? (
-            <Badge tone="amber">Suspended</Badge>
-          ) : null}
-        </div>
-        {current.tags ? (
-          <p className="mt-2 text-[10px] text-dim">
-            {current.tags.split(" ").filter(Boolean).map((tag) => (
-              <span
-                key={tag}
-                className="mr-1 inline-block rounded-full border border-line px-1.5 py-0.5"
-              >
-                {tag}
+      <div className="mx-auto w-full max-w-[760px] space-y-4">
+        <section className="rounded-[14px] border border-line bg-surface px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-[10px] font-semibold leading-[14px] text-muted">
+                Card {reviewed + 1}
               </span>
-            ))}
-          </p>
-        ) : null}
-        <CardFace
-          html={current.front_html}
-          text={current.front}
-          className="mt-3 text-lg font-medium leading-relaxed text-ink sm:text-xl"
-        />
-        {revealed ? (
-          <div className="mt-5 border-t border-line/70 pt-5">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-dim">Answer</p>
-            <CardFace
-              html={current.back_html}
-              text={current.back}
-              className="mt-2 text-sm leading-relaxed text-muted"
+              {current.tags
+                ? current.tags
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 3)
+                    .map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-line px-1.5 py-0.5 font-mono text-[9px] leading-3 text-dim"
+                      >
+                        {tag}
+                      </span>
+                    ))
+                : null}
+              {current.status === "suspended" ? (
+                <span className="rounded-full bg-amber/10 px-2 py-0.5 text-[9px] font-medium leading-3 text-amber">
+                  Suspended
+                </span>
+              ) : null}
+            </div>
+            {sourceHref && current.source_material ? (
+              <a
+                href={sourceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Open ${current.source_material.title || "source"} at page ${current.source_material.page}`}
+                className="inline-flex items-center gap-1 rounded-full border border-sky/30 bg-sky/10 px-2.5 py-1 text-[10px] font-medium leading-[14px] text-sky transition hover:bg-sky/15"
+              >
+                <ExternalLink className="size-3" aria-hidden="true" />
+                Open source · p.{current.source_material.page}
+              </a>
+            ) : (
+              <span className="text-[9px] leading-3 text-dim">
+                {current.source_ref || "Flashcard"}
+              </span>
+            )}
+          </div>
+
+          <CardFace
+            html={current.front_html}
+            text={current.front}
+            className="mt-4 text-[19px] font-semibold leading-7 tracking-[-0.01em] text-ink sm:text-[23px] sm:leading-8"
+          />
+
+          <div className="mt-4 border-t border-line/70 pt-4">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-lime">
+              <Check className="size-3.5" aria-hidden="true" /> Answer
+            </p>
+            {revealed ? (
+              <CardFace
+                html={current.back_html}
+                text={current.back}
+                className="mt-2 text-[13px] leading-6 text-muted sm:text-[14px]"
+              />
+            ) : (
+              <p className="mt-2 text-[11px] leading-4 text-dim">
+                Press Space or Enter to reveal the answer.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {!revealed ? (
+          <Button
+            className="w-full"
+            aria-keyshortcuts="Space Enter"
+            onClick={() => setRevealed(true)}
+          >
+            Show answer
+          </Button>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <RatingButton
+              label="Again"
+              hint="Reset · sooner"
+              tone="danger"
+              disabled={busy}
+              shortcut="1"
+              onClick={() => void rate("again")}
+            />
+            <RatingButton
+              label="Hard"
+              hint="Shorter · 2d"
+              tone="amber"
+              disabled={busy}
+              shortcut="2"
+              onClick={() => void rate("hard")}
+            />
+            <RatingButton
+              label="Good"
+              hint="On track · 6d"
+              tone="lime"
+              disabled={busy}
+              shortcut="3"
+              onClick={() => void rate("good")}
+            />
+            <RatingButton
+              label="Easy"
+              hint="Longer · 12d"
+              tone="sky"
+              disabled={busy}
+              shortcut="4"
+              onClick={() => void rate("easy")}
             />
           </div>
-        ) : null}
-      </Card>
+        )}
 
-      {!revealed ? (
-        <Button
-          className="w-full"
-          aria-keyshortcuts="Space Enter"
-          onClick={() => setRevealed(true)}
-        >
-          Show answer
-        </Button>
-      ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <RatingButton label="Again" hint="Reset / sooner · 1" tone="danger" disabled={busy} shortcut="1" onClick={() => void rate("again")} />
-          <RatingButton label="Hard" hint="Shorter · 2" tone="amber" disabled={busy} shortcut="2" onClick={() => void rate("hard")} />
-          <RatingButton label="Good" hint="On track · 3" tone="lime" disabled={busy} shortcut="3" onClick={() => void rate("good")} />
-          <RatingButton label="Easy" hint="Longer · 4" tone="sky" disabled={busy} shortcut="4" onClick={() => void rate("easy")} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <a
+            href={`/ai-tutor?deck_id=${current.deck_id}&card_id=${current.id}&title=${encodeURIComponent(current.deck_title || "Deck")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1 rounded-[10px] border border-line bg-elevated px-2.5 text-[11px] font-medium leading-4 text-sky transition hover:border-sky/40"
+          >
+            <Sparkles className="size-3" aria-hidden="true" /> Ask AI about this
+            card
+          </a>
+          <span className="text-[10px] leading-[14px] text-dim">
+            1 Again · 2 Hard · 3 Good · 4 Easy · FSRS scheduling
+          </span>
         </div>
-      )}
-      <p className="text-center text-[10px] text-dim">
-        Space to reveal · 1 Again · 2 Hard · 3 Good · 4 Easy · FSRS scheduling
-      </p>
+
+        <p className="text-center text-[10px] leading-[14px] text-dim">
+          {revealed
+            ? "Answer revealed. Rate honestly — intervals adjust to your recall."
+            : "Space reveals answer · 1–4 to rate · FSRS scheduling"}
+        </p>
+      </div>
     </div>
   );
 }
@@ -2581,10 +3735,15 @@ function RatingButton({
       disabled={disabled}
       aria-keyshortcuts={shortcut}
       onClick={onClick}
-      className={`min-h-11 rounded-xl border px-3 py-3 text-left transition hover:opacity-90 disabled:opacity-50 ${styles}`}
+      className={`relative flex min-h-[64px] flex-col justify-center rounded-[10px] border px-3 py-2.5 text-left transition hover:opacity-90 disabled:opacity-50 ${styles}`}
     >
-      <span className="block text-sm font-semibold">{label}</span>
-      <span className="block text-[10px] opacity-70">{hint}</span>
+      <span className="block text-[12px] font-semibold leading-4">{label}</span>
+      <span className="mt-0.5 block text-[9px] leading-3 opacity-80">
+        {hint}
+      </span>
+      <kbd className="absolute right-2.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-md border border-current/20 bg-canvas/30 font-mono text-[9px] font-medium">
+        {shortcut}
+      </kbd>
     </button>
   );
 }

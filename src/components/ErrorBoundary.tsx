@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-base px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <main
           role="alert"
           className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 text-center"

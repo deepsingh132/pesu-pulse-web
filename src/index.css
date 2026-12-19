@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-base: #07080a;
+  --color-canvas: #07080a;
   --color-surface: #0e1014;
   --color-elevated: #14171d;
   --color-line: #22262f;
@@ -71,7 +71,7 @@ body,
    Secondary/tertiary text is tuned slightly darker than the reference palette
    so small metadata still clears WCAG AA on the neutral canvas. */
 html[data-theme="light"] {
-  --color-base: #f5f6f7;
+  --color-canvas: #f5f6f7;
   --color-surface: #ffffff;
   --color-elevated: #ffffff;
   --color-line: #e5e8ec;
@@ -304,7 +304,7 @@ textarea:focus-visible {
 }
 
 body {
-  background-color: var(--color-base);
+  background-color: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -579,13 +579,13 @@ body {
   }
 }
 
-/* horizontal scroll areas (timetable, attendance table) should feel native */
+/* horizontal scroll areas (timetable, admin table) should feel native */
 .overflow-x-auto {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
 }
 
-/* Top-layer dialogs: avoids mobile WebViews dropping a fixed overlay
+/* Native top-layer dialogs: avoids Android WebView dropping a fixed overlay
    layer while a form control inside the dialog is interacted with. */
 dialog.pulse-dialog::backdrop {
   background: rgba(0, 0, 0, 0.72);
@@ -1076,4 +1076,332 @@ html[data-reduce-motion="true"] .jago-thought {
   );
   box-shadow: 0 0 16px rgba(201, 245, 109, 0.28);
   letter-spacing: 0.02em;
+}
+
+
+/* Hide the scrollbar on the transparent chat textarea; the formatted mirror
+   behind it stays aligned to the same height and scroll offset. */
+.chat-input-scroll {
+  scrollbar-width: none;
+}
+.chat-input-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* The rounded wrapper draws the focus ring; the transparent square textarea
+   inside must not draw its own square outline. */
+.chat-input-scroll:focus,
+.chat-input-scroll:focus-visible {
+  outline: none;
+}
+
+/* Desktop shows a compact action rail over the message bubble on hover.
+   Touch and narrow screens show compact inline actions in the message meta
+   row instead, so they never cover message text. */
+.chat-message-rail,
+.chat-message-inline-actions {
+  display: none;
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .chat-message-rail {
+    display: flex;
+  }
+}
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  .chat-message-inline-actions {
+    display: inline-flex;
+  }
+  .chat-message-rail {
+    display: none;
+  }
+}
+.chat-inline-action {
+  min-width: 24px;
+  min-height: 24px;
+}
+@media (pointer: coarse) {
+  button.chat-inline-action[aria-label] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
+
+/* Notification centre: the filter pills scroll sideways on narrow screens
+   without a visible scrollbar. */
+.notif-filters {
+  scrollbar-width: none;
+}
+.notif-filters::-webkit-scrollbar {
+  display: none;
+}
+
+/* On fine pointers the per-row delete action stays out of the way until the
+   row is hovered or focused; touch devices keep it visible as the
+   discoverable alternative to swiping. */
+@media (hover: hover) and (pointer: fine) {
+  .notif-delete {
+    opacity: 0;
+  }
+  .notif-row:hover .notif-delete,
+  .notif-row:focus-within .notif-delete,
+  .notif-delete:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* Attendance what-if range: quiet track with a lime thumb, matching the
+   redesign in both themes. */
+.attendance-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+}
+.attendance-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-chip);
+}
+.attendance-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-lime);
+}
+.attendance-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-chip);
+}
+.attendance-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-lime);
+}
+
+/* Compact settings toggles and sliders matching the Settings redesign. */
+.knob.knob-compact {
+  width: 2.125rem;
+  height: 1.25rem;
+}
+.knob.knob-compact::after {
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+}
+.knob.knob-compact:checked::after {
+  transform: translateX(0.875rem);
+}
+.settings-range {
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--range-color) 0%,
+    var(--range-color) var(--range-fill),
+    var(--color-elevated) var(--range-fill),
+    var(--color-elevated) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+.settings-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 2px solid var(--range-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.settings-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 2px solid var(--range-color);
+}
+.settings-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* --- Pulse Duel post-match celebration & reaction bubbles ----------------- */
+@keyframes duel-podium-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.duel-podium-rise {
+  animation: duel-podium-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes duel-crown-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(6deg);
+  }
+}
+.duel-crown {
+  animation: duel-crown-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes duel-glow {
+  from {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+.duel-spotlight {
+  animation: duel-glow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes duel-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--duel-drift, 24px), 300px, 0) rotate(560deg);
+  }
+}
+.duel-confetti-piece {
+  position: absolute;
+  top: -10px;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  animation: duel-confetti-fall 2.8s ease-in forwards;
+}
+
+@keyframes duel-float-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.72) rotate(-3deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.04) rotate(1deg);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--duel-sway, 18px), -190px, 0) scale(1) rotate(-2deg);
+  }
+}
+.duel-floating-bubble {
+  animation: duel-float-up var(--duel-duration, 3600ms)
+    cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes duel-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  70% {
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.duel-pop-in {
+  animation: duel-pop-in 260ms ease-out both;
+}
+
+@keyframes duel-anim-wiggle {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+.duel-sticker-animated {
+  animation: duel-anim-wiggle 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-confetti-piece,
+  .duel-floating-bubble {
+    display: none !important;
+  }
+  .duel-podium-rise,
+  .duel-crown,
+  .duel-spotlight,
+  .duel-sticker-animated {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .duel-confetti-piece,
+html[data-reduce-motion="true"] .duel-floating-bubble {
+  display: none !important;
+}
+html[data-reduce-motion="true"] .duel-podium-rise,
+html[data-reduce-motion="true"] .duel-crown,
+html[data-reduce-motion="true"] .duel-spotlight,
+html[data-reduce-motion="true"] .duel-sticker-animated {
+  animation: none !important;
+}
+
+/* --- Modal redesign shell: centered card on desktop, bottom sheet on phones --- */
+/* Author display utilities (e.g. `flex`) on <dialog> override the browser's
+   built-in hidden state for closed dialogs. Keep closed dialogs out of layout. */
+dialog.pulse-dialog:not([open]) {
+  display: none;
+}
+dialog.pulse-dialog::backdrop {
+  background: rgba(2, 5, 10, 0.76);
+  backdrop-filter: blur(6px);
+}
+.pulse-dialog [data-modal-close] {
+  min-width: 28px;
+  min-height: 28px;
+}
+@media (max-width: 639px) {
+  dialog.pulse-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 4.875rem);
+    margin: auto 0 0;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -16px 40px 0 rgba(0, 0, 0, 0.5);
+  }
+  dialog.pulse-dialog[data-embedded="true"] {
+    width: calc(100% - 2rem);
+    margin-bottom: 5rem;
+    border-radius: 16px;
+  }
 }

@@ -303,7 +303,7 @@ export function AchievementsPage() {
           Achievements are disabled
         </p>
         <p className="mt-1 text-[11px] text-muted">
-          Badges and challenges are disabled for this demo profile.
+          Badges and challenges are not enabled for this deployment yet.
         </p>
         <Link to="/study" className="mt-3 inline-block">
           <Button size="sm" variant="secondary">

@@ -2,36 +2,22 @@
 
 ## Scope
 
-This repository contains a frontend demo with a browser-side mock API and
-sample data. It has no backend service, real authentication,
-real user data, credentials, or production configuration.
+This repository contains the public frontend source for PESU Pulse. It does not include the backend service, database, real authentication server, credentials, production secrets, or real student data.
 
-Do not test, probe, or attack any external service or production deployment
-associated with the project. This repository does not provide support for any
-production service.
+Do not test, probe, attack or scan any live production or staging service. Report issues in this repository's code (for example accidentally committed secrets, unsafe HTML rendering, a dependency concern, or a frontend data-handling bug) privately using GitHub's private vulnerability reporting / Security Advisories on this repository.
 
-## Reporting
+## Reporting a vulnerability
 
-If you find a security issue in this repository itself—such as accidentally
-committed secrets, unsafe HTML rendering, or a dependency concern—please report
-it privately using GitHub's private vulnerability reporting / Security
-Advisories on the repository rather than opening a public issue with exploit
-details.
+Use **Security → Report a vulnerability** on this repository if available, or email `mandeeparora132@gmail.com` with the subject `[SECURITY] PESU Pulse Web`.
 
-Please include:
+Include:
 
-- the affected file or route,
-- a clear description of the issue and impact,
-- minimal reproduction steps using sample data only, and
+- affected file/route and impact,
+- minimal reproduction steps using fictional/sample data only,
 - any suggested fix.
 
-Do not include real credentials, personal information, or data from any live
-service in reports or test cases.
+Never include real credentials, tokens, personal information, or data from any live service. Do not test against third-party services. We cannot authorize testing of systems outside this repository.
 
-## Local preview notes
+## Dependency and disclosure expectations
 
-- All API requests are intercepted in the browser by `src/demo/mockApi.ts`.
-- All names, marks, chats, attendance records, and account details are
-  fictional and reset when the page is reloaded.
-- Backend code, infrastructure, credentials, staff/admin tooling, and
-  account-security screens are not part of this repository.
+Please give maintainers reasonable time to investigate and release a fix before public disclosure. Good-faith reports for issues in this repository are welcome.

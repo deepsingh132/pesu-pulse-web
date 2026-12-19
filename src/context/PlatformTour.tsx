@@ -130,7 +130,7 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
     }
     // Start after the first successful PESU link so the spotlight visits real
     // attendance, timetable and result data instead of a row of skeletons.
-    // Unlinked students can still replay the tour from the sidebar or Settings.
+    // Unlinked students can still replay the tour from Explore or Settings.
     if (user.onboarding_completed === false && user.linked) {
       autoStartedRef.current = user.id;
       setIndex(0);
@@ -536,8 +536,8 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
                   </div>
                   <p className="mt-2 text-[10px] text-dim">
                     Use the left and right arrow keys to move between steps · Esc
-                    to skip. Replay any time from the sidebar, Explore, Settings
-                    or the command palette.
+                    to skip. Replay any time from Explore, Settings or the
+                    command palette.
                   </p>
                 </div>
               </div>

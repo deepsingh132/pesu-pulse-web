@@ -1,148 +1,84 @@
-# PESU Pulse
+# PESU Pulse Web
 
-An unofficial frontend for **PESU Pulse**: a calmer student dashboard for
-attendance, timetables, results, exam countdowns, section chat, flashcards, and
-study incentives.
+Source-available frontend for **PESU Pulse**: a calmer student dashboard for attendance, timetables, results, exam mode, section chat, flashcards, AI Tutor, E-Clubs and study incentives.
 
-This repository contains the **student-facing frontend** and runs locally in a
-browser using a client-side mock API and sample data. It does **not** include
-the backend, real accounts, credentials, production configuration, or
-staff/admin screens.
+This repository is the **public frontend source of truth** for the private PESU Pulse platform. It contains the web/PWA frontend code, frontend tests and UI components only. It does **not** contain the backend, database, credential vault, secret keys, production environment variables, deployment credentials, infrastructure config, real student data or private platform history.
 
-> **Unofficial project.** Not affiliated with or endorsed by PES University or
-> PESU Academy. All names, marks, chats, and attendance records in the demo are
-> fictional. See [`disclaimer.md`](disclaimer.md).
+> **Unofficial project.** Not affiliated with or endorsed by PES University or PESU Academy. See [`disclaimer.md`](disclaimer.md).
 >
-> **License:** Source-available, not OSI open-source. Reading, local
-> evaluation, and frontend contributions are allowed; commercial reuse,
-> hosted clones, and public deployments are not. See [`LICENSE.md`](LICENSE.md).
+> **License:** Source-available, not OSI open-source. Reading, local evaluation and frontend contributions are allowed; commercial reuse, hosted clones and public deployments are not. See [`LICENSE.md`](LICENSE.md).
 
-## Screenshots
+## How contributions reach production
 
-![Today dashboard](docs/screenshots/today-dashboard.png)
+1. Open issues/PRs in this public repository. Frontend contributions are welcome, and issues use the provided issue forms.
+2. CI verifies typechecking, tests + coverage thresholds, production build, dependency audit, privacy guardrails, policy checklist and secret scanning.
+3. A maintainer reviews and merges accepted changes to public `main` (Code Owner approval is required).
+4. A private-repo sync workflow imports the accepted public commit into the private `pesu-pulse` platform repository as a reviewed PR, recording the exact upstream commit.
+5. The private platform repo runs the full frontend + backend/integration suite and promotes the change through staging before production deployment. Production deployment credentials exist only in the private repo.
 
-| Attendance | Exam mode |
-| --- | --- |
-| ![Attendance](docs/screenshots/attendance.png) | ![Exam mode](docs/screenshots/exam-mode.png) |
+Do not include backend code, deployment configs, secrets, real credentials or real student data in this repository.
 
-| Study · dark |
-| --- |
-| ![Study](docs/screenshots/study-dark.png) |
-
-The screenshots use the same sample profile (`Aarav Sharma`) and fictional
-classmates shown in the app.
-
-## What is inside
-
-- **Today & attendance** — sample attendance percentages, bunk budgets,
-  trend chart, subject drill-down, and low-attendance alerts.
-- **Timetable, results & exam mode** — weekly schedule, ISA/ESA/semester grades,
-  grade planner, exam countdown with ticking seconds, and a study plan.
-- **Section & E-Clubs** — notices, polls, lost & found, study groups, doubts,
-  shared decks, and club chat.
-- **Chat** — section room, direct messages, requests, wallpaper, reply/delete,
-  and prefetched top conversations.
-- **Study** — flashcard decks and review flow, study analytics, Study Buddy
-  shell, ESA paper vault metadata, and a clipboard prompt builder.
-- **Pulse Duel, leaderboards, achievements & rewards** — playful study
-  incentives built on the sample profile.
-- **Notifications, profile, invite, share inbox & settings** — appearance,
-  accessibility, privacy preferences, and sample interactions.
-
-### Not included
-
-- Backend services, database, scheduler, OCR/AI pipelines, and deployment config.
-- Staff/admin screens and moderation/operations tooling.
-- Authentication, account-security and credential-linking screens.
-- Real student data, credentials, production URLs, and production assets.
-
-## Run locally
+## Local development
 
 Requires Node.js 20+ and npm.
 
 ```bash
 npm ci
-npm run dev
+npm run check        # typecheck + Vitest coverage + production build
+npm run dev          # Vite dev server (UI screens; authenticated API flows need the private backend)
 ```
 
-Open the local Vite URL (usually <http://localhost:5173>). The app signs in
-automatically as the sample profile `Aarav Sharma` and intercepts every `/api/*`
-request with the in-browser mock API.
+Useful commands:
 
-```bash
-npm run typecheck   # TypeScript project check
-npm run build       # Production build into dist/
-npm run preview     # Preview the production build locally
-```
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Vitest unit/component tests |
+| `npm run test:ci` | Tests with coverage thresholds enforced |
+| `npm run typecheck` | TypeScript project check |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run dev` | Vite dev server with `/api` proxy to `http://127.0.0.1:8000` |
 
-There is no backend to configure. State is kept in memory and resets on page
-reload. Service-worker registration is disabled in development; the built
-app includes the static app-shell service worker and PWA manifest.
-
-## Local mock API
-
-- `src/demo/mockApi.ts` installs a `window.fetch` interceptor for same-origin
-  `/api/*` requests and routes them to in-memory handlers. Mutations such as
-  sending a chat message, voting in a poll, reviewing a card, or toggling a
-  setting update local state for the current session.
-- `src/demo/state.ts` holds the sample fixtures (profile, subjects, exams,
-  decks, members, messages, clubs, rewards, etc.).
-- `src/lib/api.ts` keeps the same small typed client used by the UI; because
-  the mock intercepts at the browser `fetch` layer, no production host or proxy
-  is needed.
-- Realtime WebSocket connections are disabled in local mock mode; chat and duel
-  screens use their existing polling fallbacks.
-
-To add a new screen, add a fixture in `src/demo/state.ts` and handle its endpoint
-in `src/demo/mockApi.ts`.
+The frontend talks to a private `/api` backend for authenticated data. Screens that require an authenticated session cannot complete real API calls without that backend; automated tests use mocked APIs and fictional fixtures. Never put real credentials, SRNs, tokens or student data into fixtures, issues or screenshots.
 
 ## Architecture
 
 - **React 19 + Vite 6 + TypeScript**
-- **Tailwind CSS 4** with centralized light/dark semantic tokens in
-  `src/index.css`
-- **React Router 7** for the client-side routes
-- **dnd-kit** for dashboard widget layout, **lucide-react** for icons,
-  **pdfjs-dist** for the PDF viewer shell
-- **PWA shell** with manifest, icons, and a minimal service worker
+- **Tailwind CSS 4** with centralized light/dark semantic tokens in `src/index.css`
+- **React Router 7** client routes
+- **dnd-kit** for dashboard widget layout, **lucide-react** icons, **pdfjs-dist** for PDF rendering
+- **PWA shell** with manifest, icons, service worker and theme bootstrap
 
 ```text
 public/            PWA manifest, icons, service worker, theme bootstrap
 src/
-  components/      reusable UI, charts, chat widgets, tour overlays
-  context/         auth, discovery, onboarding tour, toasts
-  demo/            sample fixtures + browser-side mock API
+  components/      shared UI, charts, chat widgets, modals, tour overlays
+  context/         auth, discovery, platform tour, toasts
   lib/             API client, offline cache, types, theme, formatting
-  pages/           student-facing screens
-docs/screenshots/  UI screenshots
+  pages/           web app screens
+  test/            Vitest setup
+docs/screenshots/  illustrative UI screenshots
 ```
 
-## Scripts
+## Tests and CI
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Vite with the browser mock API |
-| `npm run build` | Typecheck and build the static site |
-| `npm run preview` | Preview the production build locally |
-| `npm run typecheck` | Run TypeScript without emitting |
+Frontend CI runs:
 
-## Contributing
+- `npm ci` from the lockfile
+- `npm run typecheck`
+- `npm run test:ci` (Vitest + coverage gates)
+- `npm run build`
+- `npm audit --omit=dev --audit-level=high`
+- `node scripts/ci/check-frontend-guardrails.mjs` (no external scripts/analytics, no unsafe storage of secrets, checked `dangerouslySetInnerHTML`, safe external links, no debug logging/eval)
+- `node scripts/ci/check-pr-policy.mjs` (required PR privacy checklist, forbidden secret/database/APK/generated files, changed-file size gate)
+- gitleaks secret scan across git history
 
-Frontend contributions are welcome under the repository license. Please read
-[`CONTRIBUTING.md`](CONTRIBUTING.md) first. Use sample data only, keep the project self-contained, and avoid adding
-backend or account-security code.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and the PR template for the required checklist and local commands.
 
 ## Security
 
-This repository has no backend or real user data. Please report repository-only
-issues privately as described in [`SECURITY.md`](SECURITY.md). Do not probe any
-external service.
-
-## Project status
-
-PESU Pulse is maintained with day-to-day resilience in mind: the client handles normal variations in portal responses and layout so routine changes do not break the experience. Because it is an unofficial project that depends on an external service, there is no guarantee it will keep working indefinitely; larger upstream changes may require a follow-up update.
+Report repository security issues privately as described in [`SECURITY.md`](SECURITY.md). Do not probe or test any external production service.
 
 ## License
 
-Custom source-available license — see [`LICENSE.md`](LICENSE.md). Not affiliated
-with PES University; see [`disclaimer.md`](disclaimer.md).
+Custom source-available license — see [`LICENSE.md`](LICENSE.md). Not affiliated with PES University; see [`disclaimer.md`](disclaimer.md).

@@ -1,18 +1,21 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock3,
   Copy,
   Link2,
   Loader2,
   Pause,
+  Play,
   RefreshCw,
   ShieldCheck,
   Swords,
   Timer,
   Trophy,
   UserPlus,
+  Users,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -29,18 +32,24 @@ import {
   Field,
   Input,
   Modal,
+  ModalButton,
   ProgressBar,
   Skeleton,
   cx,
 } from "../components/ui";
 import { useToast } from "../context/Toast";
+import { LobbyChatPanel, PostMatchCelebration } from "../components/DuelLive";
 import { ApiError, api } from "../lib/api";
+import { primeDuelAudioOnce } from "../lib/duelFx";
 import { initials, relativeTime } from "../lib/format";
 import type {
+  DuelChatMessage,
   DuelDeck,
   DuelDecksPayload,
   DuelListPayload,
+  DuelMode,
   DuelPreview,
+  DuelReactionEvent,
   DuelState,
   DuelSummary,
   SectionPayload,
@@ -102,7 +111,7 @@ function ResultBadge({ result }: { result: DuelSummary["result"] }) {
 function endReasonLabel(reason: string): string {
   switch (reason) {
     case "completed":
-      return "All ten questions completed.";
+      return "All questions completed.";
     case "forfeit":
       return "Opponent did not reconnect within 30 seconds.";
     case "abandoned":
@@ -127,6 +136,14 @@ function joinUrl(summary: DuelSummary): string {
 function copyText(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
   return Promise.reject(new Error("Clipboard unavailable"));
+}
+
+function duelSoundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem("pulse:duel-reaction-sound") !== "0";
+  } catch {
+    return true;
+  }
 }
 
 function RecordCard({
@@ -161,7 +178,11 @@ export function DuelsPage() {
   const { data: deckData } = useApi<DuelDecksPayload>("/duels/decks");
   const { data: sectionData } = useApi<SectionPayload>("/section");
   const [deckId, setDeckId] = useState("");
+  const [mode, setMode] = useState<DuelMode>("duel");
+  const [questionCount, setQuestionCount] = useState(10);
+  const [secondsPerQuestion, setSecondsPerQuestion] = useState(15);
   const [opponentId, setOpponentId] = useState("");
+  const [opponentIds, setOpponentIds] = useState<number[]>([]);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -170,11 +191,58 @@ export function DuelsPage() {
   const members = (sectionData?.members ?? []).filter(
     (member) => !member.is_self && !member.blocked && !member.blocked_by_me,
   );
+  const selectedDeck = decks.find((deck) => String(deck.id) === deckId);
+  const rawQuestionOptions =
+    data?.rules.question_count_options ?? [5, 10, 15, 20, 25, 30];
+  const rawTimerOptions =
+    data?.rules.seconds_per_question_options ?? [10, 15, 20, 30, 45, 60];
+  const maxPlayers = data?.rules.max_players ?? 8;
+  const questionOptions = rawQuestionOptions.filter(
+    (count) => count <= (selectedDeck?.active_count ?? Number.MAX_SAFE_INTEGER),
+  );
+  const maxInvites = Math.max(1, maxPlayers - 1);
 
   useEffect(() => {
     if (deckId) return;
     if (playable.length) setDeckId(String(playable[0].id));
   }, [deckId, playable]);
+
+  useEffect(() => {
+    if (!data) return;
+    const options = rawQuestionOptions.filter(
+      (count) => count <= (selectedDeck?.active_count ?? count),
+    );
+    if (options.length && !options.includes(questionCount)) {
+      const fallbackDefault = data.rules.question_count ?? 10;
+      const preferred = options.includes(fallbackDefault)
+        ? fallbackDefault
+        : options[options.length - 1];
+      setQuestionCount(preferred);
+    }
+    if (
+      rawTimerOptions.length &&
+      !rawTimerOptions.includes(secondsPerQuestion)
+    ) {
+      setSecondsPerQuestion(data.rules.seconds_per_question ?? 15);
+    }
+  }, [
+    data,
+    selectedDeck?.active_count,
+    questionCount,
+    secondsPerQuestion,
+    rawQuestionOptions,
+    rawTimerOptions,
+  ]);
+
+  function toggleOpponent(memberId: number) {
+    setOpponentIds((current) => {
+      if (current.includes(memberId)) {
+        return current.filter((id) => id !== memberId);
+      }
+      if (current.length >= maxInvites) return current;
+      return [...current, memberId];
+    });
+  }
 
   async function copy(value: string, label: string) {
     try {
@@ -195,7 +263,13 @@ export function DuelsPage() {
     try {
       const match = await api.post<DuelState>("/duels", {
         deck_id: id,
-        ...(opponentId ? { opponent_id: Number(opponentId) } : {}),
+        mode,
+        total_questions: questionCount,
+        seconds_per_question: secondsPerQuestion,
+        ...(mode === "duel" && opponentId
+          ? { opponent_id: Number(opponentId) }
+          : {}),
+        ...(mode === "multi" ? { opponent_ids: opponentIds } : {}),
       });
       navigate(`/duels/${match.id}`);
     } catch (err) {
@@ -321,8 +395,30 @@ export function DuelsPage() {
     );
   }
 
-  const rules = data.rules;
-  const active = data.active[0] ?? null;
+  const rules = {
+    ...data.rules,
+    question_count: data.rules.question_count ?? 10,
+    seconds_per_question: data.rules.seconds_per_question ?? 15,
+    question_count_options: rawQuestionOptions,
+    seconds_per_question_options: rawTimerOptions,
+    min_question_count: data.rules.min_question_count ?? 5,
+    min_players: data.rules.min_players ?? 2,
+    max_players: maxPlayers,
+    complete_xp: data.rules.complete_xp ?? 5,
+    win_xp: data.rules.win_xp ?? 5,
+    daily_xp_cap: data.rules.daily_xp_cap ?? 30,
+  };
+  const invites = data.invites ?? [];
+  const outgoing = data.outgoing ?? [];
+  const lobbies = data.lobbies ?? [];
+  const history = data.history ?? [];
+  const record = data.record ?? {
+    played: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+  };
+  const active = (data.active ?? [])[0] ?? null;
 
   return (
     <div className="space-y-5">
@@ -342,9 +438,9 @@ export function DuelsPage() {
               Invite-only flashcard duels
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">
-              Challenge one classmate to {rules.question_count} multiple-choice
-              questions, {rules.seconds_per_question} seconds each. No
-              matchmaking, ranks or leaderboards.
+              Challenge a classmate or a group to a configurable
+              multiple-choice quiz. Pick the question count and timer, gather
+              everyone in the lobby and start when all players are ready.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-[10px] text-dim">
@@ -357,12 +453,12 @@ export function DuelsPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <RecordCard label="Wins" value={data.record.wins} tone="lime" />
-        <RecordCard label="Losses" value={data.record.losses} tone="danger" />
-        <RecordCard label="Draws" value={data.record.draws} tone="sky" />
+        <RecordCard label="Wins" value={record.wins} tone="lime" />
+        <RecordCard label="Losses" value={record.losses} tone="danger" />
+        <RecordCard label="Draws" value={record.draws} tone="sky" />
         <RecordCard
           label="Duel XP today"
-          value={`${data.xp_today}/${rules.daily_xp_cap}`}
+          value={`${data.xp_today ?? 0}/${rules.daily_xp_cap}`}
           tone="amber"
         />
       </div>
@@ -374,11 +470,19 @@ export function DuelsPage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">
-              Duel in progress against{" "}
-              {active.opponent?.name ?? "your classmate"}
+              {active.mode === "multi"
+                ? `Multi-versus duel in progress · ${
+                    active.player_count ?? active.players?.length ?? 2
+                  } players`
+                : `Duel in progress against ${
+                    active.opponent?.name ?? "your classmate"
+                  }`}
             </p>
             <p className="text-[11px] text-muted">
-              {active.deck_title} · {active.my_score}–{active.opponent_score}
+              {active.deck_title} ·{" "}
+              {active.total_questions ?? rules.question_count} questions ·{" "}
+              {active.seconds_per_question ?? rules.seconds_per_question}s each
+              · your score {active.my_score}
             </p>
           </div>
           <Link to={`/duels/${active.id}`}>
@@ -389,16 +493,16 @@ export function DuelsPage() {
         </Card>
       ) : null}
 
-      {data.invites.length ? (
+      {invites.length ? (
         <Card className="border-amber/25">
           <CardHeader
             title="Challenges for you"
-            subtitle="Accept to start immediately. Invites expire after 30 minutes."
+            subtitle="Accept to enter the lobby and press Ready. Invites expire after 30 minutes."
             icon={<UserPlus className="size-4" />}
-            action={<Badge tone="amber">{data.invites.length} waiting</Badge>}
+            action={<Badge tone="amber">{invites.length} waiting</Badge>}
           />
           <div className="divide-y divide-line/60">
-            {data.invites.map((invite) => (
+            {invites.map((invite) => (
               <div
                 key={invite.id}
                 className="flex flex-wrap items-center gap-3 px-5 py-3"
@@ -412,7 +516,12 @@ export function DuelsPage() {
                     {invite.opponent?.name ?? "A classmate"} challenged you
                   </p>
                   <p className="text-[11px] text-dim">
-                    {invite.deck_title} · {relativeTime(invite.created_at)}
+                    {invite.mode === "multi"
+                      ? `Multi-versus · ${invite.max_players ?? 2} players · `
+                      : "1v1 · "}
+                    {invite.total_questions ?? rules.question_count} questions
+                    · {invite.seconds_per_question ?? rules.seconds_per_question}
+                    s each · {relativeTime(invite.created_at)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -450,7 +559,7 @@ export function DuelsPage() {
               <EmptyState
                 icon={<Swords className="size-4" />}
                 title="No playable deck yet"
-                body={`A duel needs at least ${rules.question_count} active cards with at least four different answers.`}
+                body={`A duel needs at least ${rules.min_question_count} active cards with at least four different answers.`}
                 action={
                   <Link to="/study">
                     <Button size="sm" variant="secondary">
@@ -461,6 +570,57 @@ export function DuelsPage() {
               />
             ) : (
               <>
+                <fieldset>
+                  <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
+                    Format
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={mode === "duel"}
+                      onClick={() => setMode("duel")}
+                      className={cx(
+                        "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                        mode === "duel"
+                          ? "border-lime/45 bg-lime/[0.08] text-ink"
+                          : "border-line bg-elevated/40 text-muted hover:bg-elevated hover:text-ink",
+                      )}
+                    >
+                      <Swords className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">1v1</span>
+                        <span className="block text-[10px] text-dim">
+                          One classmate
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mode === "multi"}
+                      onClick={() => setMode("multi")}
+                      className={cx(
+                        "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                        mode === "multi"
+                          ? "border-lime/45 bg-lime/[0.08] text-ink"
+                          : "border-line bg-elevated/40 text-muted hover:bg-elevated hover:text-ink",
+                      )}
+                    >
+                      <Users className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">
+                          Multi-versus
+                        </span>
+                        <span className="block text-[10px] text-dim">
+                          3–8 players
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                  <p className="mt-1 block text-xs text-dim">
+                    Multi-versus lets you invite 2–7 classmates for a 3–8
+                    player lobby.
+                  </p>
+                </fieldset>
                 <Field
                   label="Deck"
                   hint="Only card questions and answers are shared for this match. Correct answers use other card backs as distractors."
@@ -478,33 +638,153 @@ export function DuelsPage() {
                     ))}
                   </select>
                 </Field>
-                <Field
-                  label="Opponent"
-                  hint={
-                    members.length
-                      ? "A direct invite appears in their Pulse Duel page immediately."
-                      : "No section classmates found. Use a private code instead."
-                  }
-                >
-                  <select
-                    value={opponentId}
-                    onChange={(event) => setOpponentId(event.target.value)}
-                    className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Questions"
+                    hint="The deck must have at least this many active cards."
                   >
-                    <option value="">Anyone with the private link</option>
-                    {members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                    <select
+                      value={questionCount}
+                      onChange={(event) =>
+                        setQuestionCount(Number(event.target.value))
+                      }
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                    >
+                      {questionOptions.map((count) => (
+                        <option key={count} value={count}>
+                          {count} questions
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Timer per question" hint="Seconds allowed per question.">
+                    <select
+                      value={secondsPerQuestion}
+                      onChange={(event) =>
+                        setSecondsPerQuestion(Number(event.target.value))
+                      }
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                    >
+                      {rules.seconds_per_question_options.map((seconds) => (
+                        <option key={seconds} value={seconds}>
+                          {seconds} seconds
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                {mode === "duel" ? (
+                  <Field
+                    label="Opponent"
+                    hint={
+                      members.length
+                        ? "A direct invite appears in their Pulse Duel page immediately."
+                        : "No section classmates found. Leave blank to share a private lobby code instead."
+                    }
+                  >
+                    <select
+                      value={opponentId}
+                      onChange={(event) => setOpponentId(event.target.value)}
+                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
+                    >
+                      <option value="">Anyone with the private lobby link</option>
+                      {members.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                ) : (
+                  <fieldset>
+                    <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
+                      Direct invites (optional)
+                    </legend>
+                    {members.length ? (
+                      <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-line bg-elevated/40 p-2">
+                        {members.map((member) => {
+                          const checked = opponentIds.includes(member.id);
+                          const atLimit =
+                            !checked && opponentIds.length >= maxInvites;
+                          return (
+                            <button
+                              key={member.id}
+                              type="button"
+                              aria-pressed={checked}
+                              disabled={atLimit}
+                              onClick={() => toggleOpponent(member.id)}
+                              className={cx(
+                                "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition",
+                                checked
+                                  ? "border-lime/45 bg-lime/[0.08] text-ink"
+                                  : atLimit
+                                    ? "cursor-not-allowed border-transparent text-dim opacity-50"
+                                    : "border-transparent text-muted hover:bg-elevated hover:text-ink",
+                              )}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={cx(
+                                  "flex size-4 shrink-0 items-center justify-center rounded border",
+                                  checked
+                                    ? "border-lime bg-lime text-on-primary"
+                                    : "border-line",
+                                )}
+                              >
+                                {checked ? <Check className="size-3" /> : null}
+                              </span>
+                              <PlayerAvatar
+                                name={member.name}
+                                photo={member.photo}
+                                className="size-7 text-[10px]"
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {member.name}
+                              </span>
+                              {checked ? (
+                                <span className="text-[10px] font-medium text-lime">
+                                  Selected
+                                </span>
+                              ) : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="rounded-lg border border-line bg-elevated/40 px-3 py-2.5 text-xs text-muted">
+                        No section classmates found to invite directly. Create
+                        the lobby and share its invite link so classmates can
+                        join.
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-dim">
+                      Invite up to {maxInvites} classmates directly, or leave
+                      spots open and share the lobby invite link. Up to{" "}
+                      {maxPlayers} players total. Everyone must press Ready
+                      before the match starts.
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-dim">
+                      {opponentIds.length} selected · optional · maximum{" "}
+                      {maxInvites}
+                    </p>
+                  </fieldset>
+                )}
                 <Button
                   loading={busy === "create"}
                   onClick={() => void createDuel()}
                 >
-                  <Swords className="size-4" />
-                  {opponentId ? "Send challenge" : "Create private invite"}
+                  {mode === "multi" ? (
+                    <Users className="size-4" />
+                  ) : (
+                    <Swords className="size-4" />
+                  )}
+                  {mode === "multi"
+                    ? opponentIds.length
+                      ? `Create multi-versus lobby (${opponentIds.length} invited)`
+                      : "Create multi-versus lobby"
+                    : opponentId
+                      ? "Send challenge"
+                      : "Create private lobby"}
                 </Button>
               </>
             )}
@@ -545,62 +825,124 @@ export function DuelsPage() {
         </Card>
       </div>
 
-      {data.outgoing.length ? (
+      {outgoing.length ? (
         <Card>
           <CardHeader
-            title="Your waiting invites"
-            subtitle="Share the code or link. Each invite works once."
+            title="Your open invites & lobbies"
+            subtitle="Direct invites wait in each classmate's Pulse Duel page. Share a lobby invite link so classmates can join."
             icon={<Clock3 className="size-4" />}
-            action={<Badge tone="amber">{data.outgoing.length} waiting</Badge>}
+            action={<Badge tone="amber">{outgoing.length} open</Badge>}
           />
           <div className="divide-y divide-line/60">
-            {data.outgoing.map((invite) => (
-              <div
-                key={invite.id}
-                className="flex flex-wrap items-center gap-3 px-5 py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">
-                    {invite.deck_title}
-                  </p>
-                  <p className="text-[11px] text-dim">
-                    {invite.opponent
-                      ? `Sent to ${invite.opponent.name} · `
-                      : "Private link · "}
-                    {relativeTime(invite.created_at)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void copy(invite.code, "Code")}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-mono text-[11px] text-ink transition hover:bg-elevated"
-                  >
-                    <Copy className="size-3" /> {invite.code}
-                  </button>
-                  {!invite.opponent ? (
+            {outgoing.map((invite) => {
+              const others = (invite.players ?? []).filter((p) => !p.is_me);
+              const participantText = others.length
+                ? others
+                    .map((p) => {
+                      if (p.status === "joined") {
+                        return `${p.name}${p.ready ? " ✓" : ""}`;
+                      }
+                      if (p.status === "declined") return `${p.name} (declined)`;
+                      if (p.status === "forfeited") return `${p.name} (left)`;
+                      return `${p.name} (invited)`;
+                    })
+                    .join(", ")
+                : invite.mode === "multi"
+                  ? "Invite link lobby"
+                  : "Private lobby";
+              return (
+                <div
+                  key={invite.id}
+                  className="flex flex-wrap items-center gap-3 px-5 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {invite.deck_title}
+                    </p>
+                    <p className="text-[11px] text-dim">
+                      {invite.mode === "multi" ? "Multi-versus" : "1v1"} ·{" "}
+                      {participantText} ·{" "}
+                      {invite.total_questions ?? rules.question_count} questions
+                      · {invite.seconds_per_question ?? rules.seconds_per_question}
+                      s each · {relativeTime(invite.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {invite.code ? (
+                      <button
+                        type="button"
+                        onClick={() => void copy(invite.code, "Code")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-mono text-[11px] text-ink transition hover:bg-elevated"
+                      >
+                        <Copy className="size-3" /> {invite.code}
+                      </button>
+                    ) : null}
+                    {invite.code ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void copy(joinUrl(invite), "Invite link")}
+                      >
+                        <Link2 className="size-3.5" /> Copy link
+                      </Button>
+                    ) : null}
+                    <Link to={`/duels/${invite.id}`}>
+                      <Button size="sm" variant="secondary">
+                        Open lobby
+                      </Button>
+                    </Link>
                     <Button
                       size="sm"
-                      variant="secondary"
-                      onClick={() => void copy(joinUrl(invite), "Invite link")}
+                      variant="ghost"
+                      loading={busy === `cancel-${invite.id}`}
+                      onClick={() => void cancelInvite(invite)}
                     >
-                      <Link2 className="size-3.5" /> Copy link
+                      Cancel
                     </Button>
-                  ) : null}
-                  <Link to={`/duels/${invite.id}`}>
-                    <Button size="sm" variant="secondary">
-                      Open
-                    </Button>
-                  </Link>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    loading={busy === `cancel-${invite.id}`}
-                    onClick={() => void cancelInvite(invite)}
-                  >
-                    Cancel
-                  </Button>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        </Card>
+      ) : null}
+
+      {lobbies.length ? (
+        <Card>
+          <CardHeader
+            title="Your lobbies"
+            subtitle="You're in the lobby. Open it and press Ready before the match can start."
+            icon={<Users className="size-4" />}
+            action={<Badge tone="amber">{lobbies.length} open</Badge>}
+          />
+          <div className="divide-y divide-line/60">
+            {lobbies.map((lobby) => (
+              <div
+                key={lobby.id}
+                className="flex flex-wrap items-center gap-3 px-5 py-3"
+              >
+                <PlayerAvatar
+                  name={lobby.opponent?.name ?? "Host"}
+                  photo={lobby.opponent?.photo ?? null}
+                  className="size-9"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {lobby.opponent?.name ?? "Classmate"}'s lobby ·{" "}
+                    {lobby.deck_title}
+                  </p>
+                  <p className="text-[11px] text-dim">
+                    {lobby.mode === "multi" ? "Multi-versus" : "1v1"} ·{" "}
+                    {lobby.total_questions ?? rules.question_count} questions ·{" "}
+                    {lobby.seconds_per_question ?? rules.seconds_per_question}s
+                    each · {lobby.joined_count ?? 0}/
+                    {lobby.player_count ?? lobby.players?.length ?? 2} joined ·{" "}
+                    {lobby.ready_count ?? 0} ready
+                  </p>
+                </div>
+                <Link to={`/duels/${lobby.id}`}>
+                  <Button size="sm">Open lobby</Button>
+                </Link>
               </div>
             ))}
           </div>
@@ -614,11 +956,11 @@ export function DuelsPage() {
           icon={<Trophy className="size-4" />}
           action={
             <Badge tone="lime">
-              {data.record.wins}W · {data.record.losses}L
+              {record.wins}W · {record.losses}L
             </Badge>
           }
         />
-        {data.history.length === 0 ? (
+        {history.length === 0 ? (
           <EmptyState
             icon={<Swords className="size-4" />}
             title="No duels played yet"
@@ -626,7 +968,7 @@ export function DuelsPage() {
           />
         ) : (
           <div className="divide-y divide-line/60">
-            {data.history.map((match) => (
+            {history.map((match) => (
               <div
                 key={match.id}
                 className="flex flex-wrap items-center gap-3 px-5 py-3"
@@ -639,13 +981,20 @@ export function DuelsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
                     <span className="truncate">
-                      {match.opponent?.name ?? "Classmate"}
+                      {match.mode === "multi"
+                        ? `Multi-versus · ${match.player_count} players`
+                        : match.opponent?.name ?? "Classmate"}
                     </span>
                     <ResultBadge result={match.result} />
                   </p>
                   <p className="text-[11px] text-dim">
-                    {match.deck_title} · {match.my_score}–{match.opponent_score} ·
-                    {" "}
+                    {match.deck_title} ·{" "}
+                    {match.mode === "multi"
+                      ? `${match.my_score} pts`
+                      : `${match.my_score}–${match.opponent_score}`}{" "}
+                    · {match.total_questions ?? rules.question_count} questions
+                    · {match.seconds_per_question ?? rules.seconds_per_question}
+                    s each ·{" "}
                     {match.end_reason === "forfeit"
                       ? "forfeit · "
                       : match.end_reason === "abandoned"
@@ -674,11 +1023,12 @@ export function DuelsPage() {
       </Card>
 
       <p className="text-[11px] leading-relaxed text-dim">
-        Pulse Duel is invite-only: {rules.question_count} questions ·{" "}
-        {rules.seconds_per_question}s each · 30s reconnect window before a
-        forfeit. Completing a duel earns {rules.complete_xp} XP, winning adds{" "}
-        {rules.win_xp}, capped at {rules.daily_xp_cap} XP per day. Duels never
-        change FSRS/SM-2 schedules, daily goals or streaks.
+        Pulse Duel is invite-only. Choose 5–50 questions and a 10–60s timer per
+        question. Every lobby waits for each player to press Ready; multi-versus
+        supports up to {rules.max_players} players. A 30s reconnect window
+        applies before a forfeit. Completing a duel earns {rules.complete_xp}{" "}
+        XP, winning adds {rules.win_xp}, capped at {rules.daily_xp_cap} XP per
+        day. Duels never change FSRS/SM-2 schedules, daily goals or streaks.
       </p>
     </div>
   );
@@ -691,10 +1041,61 @@ export function DuelRoomPage() {
   const toast = useToast();
   const path = Number.isFinite(matchId) ? `/duels/${matchId}` : null;
   const refetchRef = useRef<(() => void) | null>(null);
+  const statusRef = useRef<string | null>(null);
+  const [tick, setTick] = useState(() => Date.now());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [pauseChoice, setPauseChoice] = useState(180);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatMessages, setChatMessages] = useState<DuelChatMessage[]>([]);
+  const [reactions, setReactions] = useState<DuelReactionEvent[]>([]);
+  const [soundOn, setSoundOn] = useState(duelSoundEnabled);
+  const [pendingChoice, setPendingChoice] = useState<{
+    index: number;
+    choice: number;
+  } | null>(null);
   const wsConnected = useRealtime(
     "duels",
     (event) => {
-      if (event.type === "duel.changed") refetchRef.current?.();
+      if (event.type === "duel.changed") {
+        refetchRef.current?.();
+        return;
+      }
+      const dataPayload = event.data as {
+        match_id?: unknown;
+        message?: DuelChatMessage;
+        reaction?: DuelReactionEvent;
+      };
+      if (
+        dataPayload.match_id !== undefined &&
+        Number(dataPayload.match_id) !== matchId
+      ) {
+        return;
+      }
+      if (
+        event.type === "duel.chat" &&
+        statusRef.current === "pending" &&
+        dataPayload.message &&
+        typeof dataPayload.message.id === "string"
+      ) {
+        const message = dataPayload.message;
+        setChatMessages((previous) =>
+          previous.some((item) => item.id === message.id)
+            ? previous
+            : [...previous, message].slice(-100),
+        );
+      } else if (
+        event.type === "duel.reaction" &&
+        dataPayload.reaction &&
+        typeof dataPayload.reaction.event_id === "string"
+      ) {
+        const reaction = dataPayload.reaction;
+        setReactions((previous) =>
+          previous.some((item) => item.event_id === reaction.event_id)
+            ? previous
+            : [...previous, reaction].slice(-60),
+        );
+      }
     },
     Number.isFinite(matchId) ? matchId : undefined,
   );
@@ -702,22 +1103,33 @@ export function DuelRoomPage() {
     // WebSocket events trigger an immediate refetch; polling is the fallback.
     pollMs: wsConnected ? 8000 : 2000,
   });
+  statusRef.current = data?.status ?? null;
   refetchRef.current = () => {
     void refetch(true);
   };
-  const [tick, setTick] = useState(() => Date.now());
-  const [busy, setBusy] = useState<string | null>(null);
-  const [pauseOpen, setPauseOpen] = useState(false);
-  const [pendingChoice, setPendingChoice] = useState<{
-    index: number;
-    choice: number;
-  } | null>(null);
   const questionIndex = data?.question?.index;
 
   useEffect(() => {
     const timer = window.setInterval(() => setTick(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    primeDuelAudioOnce();
+  }, []);
+
+  useEffect(() => {
+    setChatMessages([]);
+    setReactions([]);
+  }, [matchId]);
+
+  useEffect(() => {
+    if (data?.status && data.status !== "pending") setChatMessages([]);
+  }, [data?.status]);
+
+  useEffect(() => {
+    if (data?.status && data.status !== "finished") setReactions([]);
+  }, [data?.status]);
 
   useEffect(() => {
     setPendingChoice(null);
@@ -742,9 +1154,10 @@ export function DuelRoomPage() {
         candidates.push(new Date(data.pause.request_expires_at).getTime());
       }
       if (data.question) {
-        const target = data.question.both_answered
-          ? data.question.next_at
-          : data.question.deadline_at;
+        const target =
+          (data.question.all_answered ?? data.question.both_answered)
+            ? data.question.next_at
+            : data.question.deadline_at;
         if (target) candidates.push(new Date(target).getTime());
       }
     }
@@ -881,6 +1294,44 @@ export function DuelRoomPage() {
     }
   }
 
+  async function ready() {
+    if (!data) return;
+    setBusy("ready");
+    try {
+      const state = await api.post<DuelState>(`/duels/${data.id}/ready`);
+      setData(state);
+      setTick(Date.now());
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not ready up.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function startMatch() {
+    if (!data) return;
+    setBusy("start");
+    try {
+      const state = await api.post<DuelState>(`/duels/${data.id}/start`);
+      setData(state);
+      setTick(Date.now());
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not start the match.",
+        "error",
+      );
+      await refetch(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function decline() {
     if (!data) return;
     setBusy("decline");
@@ -938,6 +1389,90 @@ export function DuelRoomPage() {
     }
   }
 
+  async function sendLobbyChat(text: string): Promise<boolean> {
+    if (!data) return false;
+    setChatBusy(true);
+    try {
+      const response = await api.post<{ ok: boolean; message: DuelChatMessage }>(
+        `/duels/${data.id}/chat`,
+        { text },
+      );
+      const message = response.message;
+      setChatMessages((previous) =>
+        previous.some((item) => item.id === message.id)
+          ? previous
+          : [...previous, message].slice(-100),
+      );
+      return true;
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not send that lobby message.",
+        "error",
+      );
+      if (
+        err instanceof ApiError &&
+        (err.code === "duel_chat_filtered" ||
+          err.code === "duel_chat_blocked" ||
+          err.code === "duel_chat_closed" ||
+          err.code === "duel_chat_join_required")
+      ) {
+        await refetch(true);
+      }
+      return false;
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function sendReaction(reactionId: string): Promise<boolean> {
+    if (!data) return false;
+    try {
+      const response = await api.post<{
+        ok: boolean;
+        reaction: DuelReactionEvent;
+      }>(`/duels/${data.id}/reaction`, { reaction_id: reactionId });
+      const reaction = response.reaction;
+      setReactions((previous) =>
+        previous.some((item) => item.event_id === reaction.event_id)
+          ? previous
+          : [...previous, reaction].slice(-60),
+      );
+      return true;
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not send that reaction.",
+        "error",
+      );
+      if (
+        err instanceof ApiError &&
+        (err.code === "duel_reaction_unavailable" ||
+          err.code === "duel_reactions_closed")
+      ) {
+        await refetch(true);
+      }
+      return false;
+    }
+  }
+
+  function toggleSound() {
+    setSoundOn((previous) => {
+      const next = !previous;
+      try {
+        window.localStorage.setItem(
+          "pulse:duel-reaction-sound",
+          next ? "1" : "0",
+        );
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  }
+
   if (!path) {
     return (
       <Card className="p-6">
@@ -981,6 +1516,49 @@ export function DuelRoomPage() {
 
   const question = data.question;
   const opponent = data.opponent;
+  const players = data.players?.length
+    ? data.players
+    : [data.me, ...(opponent ? [opponent] : [])];
+  const activePlayers = players.filter(
+    (player) =>
+      player.status === "joined" ||
+      player.status === "forfeited" ||
+      !player.status,
+  );
+  const lobby = data.lobby ?? {
+    joined_count: players.filter(
+      (player) => (player.status ?? "joined") === "joined",
+    ).length,
+    invited_count: players.filter((player) => player.status === "invited")
+      .length,
+    ready_count: players.filter(
+      (player) =>
+        (player.status ?? "joined") === "joined" && player.ready,
+    ).length,
+    min_players: 2,
+    max_players: data.max_players ?? players.length,
+    is_ready: Boolean(data.me.ready),
+    can_ready: data.status === "pending" && !data.me.ready,
+    all_ready: false,
+    waiting_for: [] as string[],
+  };
+  const isMulti = data.mode === "multi";
+  const canStart = Boolean(
+    lobby.can_start ?? (data.is_host && (lobby.ready_count ?? 0) >= 2),
+  );
+  const pauseRequester = players.find(
+    (player) => player.id === data.pause?.requested_by,
+  );
+  const allAnswered = Boolean(
+    question?.all_answered ?? question?.both_answered,
+  );
+  const playerCount = question?.player_count ?? activePlayers.length;
+  const answeredCount =
+    question?.answered_count ??
+    (question
+      ? (question.my_answer !== null ? 1 : 0) +
+        (question.opponent_answered ? Math.max(0, playerCount - 1) : 0)
+      : 0);
   const paused = data.pause?.state === "paused";
   const pauseRequested = data.pause?.state === "requested";
   const pauseRemaining =
@@ -992,7 +1570,7 @@ export function DuelRoomPage() {
       : 0;
   const deadline = question ? new Date(question.deadline_at).getTime() : 0;
   const nextAt = question ? new Date(question.next_at).getTime() : 0;
-  const endAt = question?.both_answered ? nextAt : deadline;
+  const endAt = allAnswered ? nextAt : deadline;
   const effectiveTick =
     paused && data.pause.paused_at
       ? new Date(data.pause.paused_at).getTime()
@@ -1043,44 +1621,234 @@ export function DuelRoomPage() {
               : "Live"
             : data.status === "pending"
               ? "Waiting"
-              : data.status}
+              : data.status === "finished"
+                ? "Finished"
+                : data.status}
         </Badge>
       </div>
     </header>
   );
 
   if (data.status === "pending") {
-    const waitingForGuest = data.is_host && Boolean(data.opponent);
+    const myStatus = data.me.status ?? "joined";
+    const myReady = Boolean(lobby.is_ready || data.me.ready);
+    const multi = data.mode === "multi";
+    const waitingOn = lobby.waiting_for ?? [];
+    const showLobbyChat = myStatus === "joined";
     return (
       <div className="space-y-5">
         {header}
+        <div
+          className={cx(
+            "grid gap-4",
+            showLobbyChat &&
+              "xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start",
+          )}
+        >
+          <div className="min-w-0 space-y-5">
         <Card className="overflow-hidden">
-          <div className="flex flex-col items-center px-6 py-10 text-center">
+          <div className="flex flex-col items-center px-6 py-8 text-center">
             <span className="flex size-14 items-center justify-center rounded-2xl border border-lime/30 bg-lime/10 text-lime">
-              <Swords className="size-7" />
+              {multi ? (
+                <Users className="size-7" />
+              ) : (
+                <Swords className="size-7" />
+              )}
             </span>
-            <h2 className="mt-4 text-lg font-semibold text-ink">
-              {data.is_guest
-                ? `${opponent?.name ?? "A classmate"} challenged you`
-                : waitingForGuest
-                  ? `Waiting for ${opponent?.name ?? "your classmate"}`
-                  : "Waiting for a classmate"}
-            </h2>
-            <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
-              {data.is_guest
-                ? `${data.total_questions} questions, ${totalSeconds} seconds each. Your answer only affects this duel.`
-                : waitingForGuest
-                  ? "The invite is in their Pulse Duel page. You can also share the private link below."
-                  : "Share this private code or link with one classmate. The first person to open it joins."}
+            <p className="mt-3 text-[10px] uppercase tracking-[0.16em] text-dim">
+              Match lobby
             </p>
+            <h2 className="mt-1 text-lg font-semibold text-ink">
+              {myStatus === "invited"
+                ? `${opponent?.name ?? "A classmate"} invited you`
+                : data.is_host
+                  ? "Gather everyone and ready up"
+                  : `${opponent?.name ?? "Classmate"}'s lobby`}
+            </h2>
+            <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted">
+              {myStatus === "invited"
+                ? "Accept the invite to join the lobby. Every player must press Ready before the match starts."
+                : `${data.deck_title} · ${data.total_questions} questions · ${totalSeconds}s per question. The host can start once at least 2 players are ready; otherwise the match starts automatically when everyone is ready.`}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Badge tone="muted">
+                {multi
+                  ? `Multi-versus · up to ${
+                      data.max_players ?? lobby.max_players
+                    } players`
+                  : "1v1 duel"}
+              </Badge>
+              <Badge tone="amber">
+                <Clock3 className="size-3" /> {totalSeconds}s per question
+              </Badge>
+              <Badge tone="lime">
+                {lobby.ready_count}/{lobby.joined_count} ready
+              </Badge>
+            </div>
+
+            <div className="mt-6 w-full max-w-2xl">
+              <div className="mb-2 flex items-center justify-between text-[11px] text-dim">
+                <span>Players</span>
+                <span>
+                  {lobby.joined_count} joined · {lobby.invited_count} invited
+                  {lobby.min_players > lobby.joined_count
+                    ? ` · need at least ${lobby.min_players}`
+                    : ""}
+                </span>
+              </div>
+              <ProgressBar
+                value={
+                  lobby.joined_count
+                    ? (lobby.ready_count / lobby.joined_count) * 100
+                    : 0
+                }
+                color="var(--color-lime)"
+                label="Players ready"
+              />
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {players.map((player) => {
+                  const status = player.status ?? "joined";
+                  const statusLabel =
+                    status === "invited"
+                      ? "Invited"
+                      : status === "declined"
+                        ? "Declined"
+                        : status === "forfeited"
+                          ? "Left"
+                          : player.ready
+                            ? "Ready"
+                            : "Not ready";
+                  const statusTone =
+                    status === "joined" && player.ready
+                      ? "lime"
+                      : status === "invited"
+                        ? "amber"
+                        : "muted";
+                  return (
+                    <div
+                      key={player.id}
+                      className={cx(
+                        "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left",
+                        player.is_me
+                          ? "border-lime/30 bg-lime/[0.04]"
+                          : "border-line bg-elevated/40",
+                        status === "declined" && "opacity-60",
+                      )}
+                    >
+                      <PlayerAvatar
+                        name={player.name}
+                        photo={player.photo}
+                        className="size-9"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium text-ink">
+                          {player.name}
+                          {player.is_me ? " (You)" : ""}
+                        </p>
+                        <p className="text-[10px] text-dim">
+                          {player.is_host ? "Host" : "Player"}
+                        </p>
+                      </div>
+                      <Badge tone={statusTone}>{statusLabel}</Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-muted" aria-live="polite">
+              {myStatus === "invited"
+                ? "Waiting for you to accept the invite."
+                : lobby.all_ready
+                  ? "Everyone is ready. Starting the match…"
+                  : data.is_host && canStart
+                    ? `${lobby.ready_count} players are ready. Start the match when you're set.`
+                    : !myReady
+                      ? "Press Ready when you're set to begin."
+                      : waitingOn.length
+                        ? `Waiting for ${waitingOn.join(", ")}.`
+                        : lobby.joined_count < lobby.min_players
+                          ? multi
+                            ? "Share the invite link so classmates can join the lobby."
+                            : "Share the private lobby link so a classmate can join."
+                          : "Waiting for everyone to press Ready."}
+            </p>
+
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {myStatus === "invited" ? (
+                <>
+                  <Button
+                    loading={busy === "accept"}
+                    onClick={() => void accept()}
+                  >
+                    <CheckCircle2 className="size-4" /> Accept & join lobby
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    loading={busy === "decline"}
+                    onClick={() => void decline()}
+                  >
+                    Decline
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  loading={busy === "ready"}
+                  disabled={myReady || !lobby.can_ready}
+                  onClick={() => void ready()}
+                >
+                  {myReady ? (
+                    <>
+                      <CheckCircle2 className="size-4" /> You're ready
+                    </>
+                  ) : (
+                    <>
+                      <Check className="size-4" /> I'm ready
+                    </>
+                  )}
+                </Button>
+              )}
+              {data.is_host ? (
+                <Button
+                  loading={busy === "start"}
+                  disabled={!canStart}
+                  title={
+                    canStart
+                      ? "Start the match with ready players"
+                      : "At least 2 players must be ready to start"
+                  }
+                  onClick={() => void startMatch()}
+                >
+                  <Play className="size-4" /> Start match
+                </Button>
+              ) : null}
+              {data.is_host ? (
+                <Button
+                  variant="ghost"
+                  loading={busy === "cancel"}
+                  onClick={() => void cancel()}
+                >
+                  Cancel lobby
+                </Button>
+              ) : null}
+            </div>
 
             {data.code ? (
               <div className="mt-5 w-full max-w-md rounded-2xl border border-line bg-elevated/60 p-4">
                 <p className="text-[10px] uppercase tracking-[0.16em] text-dim">
-                  One-time code
+                  {data.mode === "multi"
+                    ? "Lobby invite code & link"
+                    : "Private lobby code"}
                 </p>
                 <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.22em] text-ink">
                   {data.code}
+                </p>
+                <p className="mt-1 text-center text-[10px] leading-4 text-dim">
+                  Share the link so classmates can join
+                  {data.mode === "multi"
+                    ? ` up to ${data.max_players ?? lobby.max_players} players`
+                    : " your lobby"}
+                  .
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   <Button
@@ -1096,7 +1864,7 @@ export function DuelRoomPage() {
                       void copy(
                         data.join_url ||
                           `${window.location.origin}/duels/join/${data.code}`,
-                        "Invite link",
+                        "Lobby link",
                       )
                     }
                   >
@@ -1105,34 +1873,9 @@ export function DuelRoomPage() {
                 </div>
               </div>
             ) : null}
-
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {data.is_guest ? (
-                <>
-                  <Button loading={busy === "accept"} onClick={() => void accept()}>
-                    <CheckCircle2 className="size-4" /> Accept duel
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    loading={busy === "decline"}
-                    onClick={() => void decline()}
-                  >
-                    Decline
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="ghost"
-                  loading={busy === "cancel"}
-                  onClick={() => void cancel()}
-                >
-                  Cancel invite
-                </Button>
-              )}
-            </div>
             {data.expires_at ? (
-              <p className="mt-3 text-[11px] text-dim">
-                Invite created {relativeTime(data.created_at)} · expires{" "}
+              <p className="mt-4 text-[11px] text-dim">
+                Lobby created {relativeTime(data.created_at)} · expires{" "}
                 {new Date(data.expires_at).toLocaleTimeString("en-IN", {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -1143,8 +1886,23 @@ export function DuelRoomPage() {
           </div>
         </Card>
         <p className="text-center text-[11px] text-dim">
-          Updates live when your opponent joins.
+          Updates live as players accept and ready up.
         </p>
+          </div>
+          {showLobbyChat ? (
+            <div className="min-w-0 xl:sticky xl:top-4">
+              <LobbyChatPanel
+                matchId={data.id}
+                messages={chatMessages}
+                meId={data.me.id}
+                chat={data.chat}
+                now={tick}
+                busy={chatBusy}
+                onSend={sendLobbyChat}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -1181,9 +1939,30 @@ export function DuelRoomPage() {
         : result === "loss"
           ? "border-danger/25 bg-danger/[0.04]"
           : "border-line";
+    const multi = data.mode === "multi";
+    const standings = [...players]
+      .filter(
+        (player) =>
+          player.status === "joined" ||
+          player.status === "forfeited" ||
+          !player.status,
+      )
+      .sort((a, b) => b.score - a.score);
+    const playerNames = new Map(
+      players.map((player) => [player.id, player.name]),
+    );
     return (
       <div className="space-y-5">
         {header}
+        <PostMatchCelebration
+          data={data}
+          players={players}
+          reactions={reactions}
+          now={tick}
+          soundOn={soundOn}
+          onToggleSound={toggleSound}
+          onSendReaction={sendReaction}
+        />
         <Card className={cx("overflow-hidden", resultTone)}>
           <div className="flex flex-col items-center px-6 py-10 text-center">
             <span
@@ -1205,19 +1984,25 @@ export function DuelRoomPage() {
             <h2 className="mt-4 text-2xl font-semibold text-ink">
               {resultLabel}
             </h2>
-            <p className="mt-1 font-mono text-lg text-muted">
-              {data.score.mine} – {data.score.opponent}
-            </p>
+            {!multi ? (
+              <p className="mt-1 font-mono text-lg text-muted">
+                {data.score.mine} – {data.score.opponent}
+              </p>
+            ) : null}
             <p className="mt-2 max-w-md text-sm text-muted">
               {data.end_reason === "forfeit"
                 ? result === "win"
-                  ? "Opponent did not reconnect within 30 seconds."
+                  ? multi
+                    ? "Another player did not reconnect within 30 seconds."
+                    : "Opponent did not reconnect within 30 seconds."
                   : "You did not reconnect within 30 seconds."
                 : endReasonLabel(data.end_reason)}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <Badge tone={result === "win" ? "lime" : "muted"}>
-                vs {opponent?.name ?? "classmate"}
+                {multi
+                  ? `${standings.length}-player multi-versus`
+                  : `vs ${opponent?.name ?? "classmate"}`}
               </Badge>
               {data.xp_earned > 0 ? (
                 <Badge tone="amber">
@@ -1225,6 +2010,43 @@ export function DuelRoomPage() {
                 </Badge>
               ) : null}
             </div>
+            {multi ? (
+              <div className="mt-5 w-full max-w-md space-y-2 text-left">
+                {standings.map((player, index) => (
+                  <div
+                    key={player.id}
+                    className={cx(
+                      "flex items-center gap-3 rounded-xl border px-3 py-2",
+                      player.is_me
+                        ? "border-lime/30 bg-lime/[0.04]"
+                        : "border-line bg-elevated/40",
+                    )}
+                  >
+                    <span className="w-5 shrink-0 font-mono text-xs text-dim">
+                      {index + 1}
+                    </span>
+                    <PlayerAvatar
+                      name={player.name}
+                      photo={player.photo}
+                      className="size-8"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">
+                      {player.name}
+                      {player.is_me ? " (You)" : ""}
+                    </span>
+                    <span className="font-mono text-sm font-semibold text-ink">
+                      {player.score}
+                    </span>
+                    {data.winner_id === player.id ? (
+                      <Trophy
+                        className="size-3.5 shrink-0 text-lime"
+                        aria-label="Winner"
+                      />
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {data.can_rematch ? (
                 <Button loading={busy === "rematch"} onClick={() => void rematch()}>
@@ -1253,10 +2075,13 @@ export function DuelRoomPage() {
             <div className="space-y-3 p-5">
               <p className="text-sm font-medium text-ink">{data.last.prompt}</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {data.last.options.map((option, index) => {
+                {(data.last.options ?? []).map((option, index) => {
                   const mine = data.last?.my_answer === index;
                   const theirs = data.last?.opponent_answer === index;
                   const correct = data.last?.correct_index === index;
+                  const answerers = (data.last?.answers ?? []).filter(
+                    (answer) => answer.choice === index,
+                  );
                   return (
                     <div
                       key={`${option}-${index}`}
@@ -1273,9 +2098,26 @@ export function DuelRoomPage() {
                         {String.fromCharCode(65 + index)}
                       </span>
                       {option}
-                      <span className="ml-2 inline-flex gap-1 text-[10px]">
-                        {mine ? <Badge tone="muted">You</Badge> : null}
-                        {theirs ? <Badge tone="sky">Them</Badge> : null}
+                      <span className="ml-2 inline-flex flex-wrap gap-1 text-[10px]">
+                        {answerers.length
+                          ? answerers.map((answer) => (
+                              <Badge
+                                key={answer.user_id}
+                                tone={answer.is_me ? "muted" : "sky"}
+                              >
+                                {answer.is_me
+                                  ? "You"
+                                  : (playerNames.get(answer.user_id) ?? "Player")}
+                              </Badge>
+                            ))
+                          : data.last?.answers
+                            ? null
+                            : (
+                              <>
+                                {mine ? <Badge tone="muted">You</Badge> : null}
+                                {theirs ? <Badge tone="sky">Them</Badge> : null}
+                              </>
+                            )}
                         {correct ? <Badge tone="lime">Correct</Badge> : null}
                       </span>
                     </div>
@@ -1307,41 +2149,53 @@ export function DuelRoomPage() {
     >
       {header}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="flex items-center gap-3 p-3">
-          <PlayerAvatar
-            name={data.me.name}
-            photo={data.me.photo}
-            className="size-10"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-ink">You</p>
-            <p className="text-[10px] text-dim">
-              {data.me.connected === false ? "Reconnecting…" : "Ready"}
-            </p>
-          </div>
-          <p className="font-mono text-xl font-semibold text-lime">
-            {data.score.mine}
-          </p>
-        </Card>
-        <Card className="flex items-center gap-3 p-3">
-          <PlayerAvatar
-            name={opponent?.name ?? "Student"}
-            photo={opponent?.photo ?? null}
-            className="size-10"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-ink">
-              {opponent?.name ?? "Opponent"}
-            </p>
-            <p className="text-[10px] text-dim">
-              {opponent?.connected === false ? "Reconnecting…" : "Ready"}
-            </p>
-          </div>
-          <p className="font-mono text-xl font-semibold text-sky">
-            {data.score.opponent}
-          </p>
-        </Card>
+      <div
+        className={cx(
+          "grid gap-3",
+          activePlayers.length > 2
+            ? "sm:grid-cols-2 lg:grid-cols-3"
+            : "grid-cols-2",
+        )}
+      >
+        {activePlayers.map((player) => {
+          const mine = Boolean(player.is_me || player.id === data.me.id);
+          return (
+            <Card
+              key={player.id}
+              className={cx(
+                "flex items-center gap-3 p-3",
+                mine && "border-lime/25",
+              )}
+            >
+              <PlayerAvatar
+                name={player.name}
+                photo={player.photo}
+                className="size-10"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-ink">
+                  {mine ? "You" : player.name}
+                  {player.is_host ? " · Host" : ""}
+                </p>
+                <p className="text-[10px] text-dim">
+                  {player.status === "forfeited"
+                    ? "Left the duel"
+                    : player.connected === false
+                      ? "Reconnecting…"
+                      : "Playing"}
+                </p>
+              </div>
+              <p
+                className={cx(
+                  "font-mono text-xl font-semibold",
+                  mine ? "text-lime" : "text-sky",
+                )}
+              >
+                {player.score}
+              </p>
+            </Card>
+          );
+        })}
       </div>
 
       {paused ? (
@@ -1370,11 +2224,15 @@ export function DuelRoomPage() {
                   Pause requested for{" "}
                   {Math.round(data.pause.seconds / 60)} minute
                   {data.pause.seconds === 60 ? "" : "s"}. Waiting for{" "}
-                  {opponent?.name ?? "your opponent"}…
+                  {isMulti
+                    ? "another player"
+                    : (opponent?.name ?? "your opponent")}
+                  …
                 </span>
               ) : (
                 <span>
-                  {opponent?.name ?? "Opponent"} requested a{" "}
+                  {pauseRequester?.name ?? opponent?.name ?? "Another player"}{" "}
+                  requested a{" "}
                   {Math.round(data.pause.seconds / 60)}-minute pause.
                 </span>
               )}
@@ -1410,7 +2268,11 @@ export function DuelRoomPage() {
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setPauseOpen(true)}
+            onClick={() => {
+              const options = data.pause?.options ?? [60, 180, 300];
+              setPauseChoice(options.includes(180) ? 180 : options[0]);
+              setPauseOpen(true);
+            }}
           >
             <Pause className="size-3.5" /> Request pause
           </Button>
@@ -1421,38 +2283,104 @@ export function DuelRoomPage() {
         open={pauseOpen}
         onClose={() => setPauseOpen(false)}
         title="Request a pause"
-        subtitle="Your opponent must accept. The timer freezes only after they agree."
+        subtitle={
+          isMulti
+            ? "Another player must accept. The timer freezes only after they agree."
+            : "Your opponent must accept. The timer freezes only after they agree."
+        }
+        icon={Pause}
+        tone="amber"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setPauseOpen(false)}
+              disabled={busy === "pause-request"}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              loading={busy === "pause-request"}
+              onClick={() => void requestPause(pauseChoice)}
+            >
+              <Pause className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                Request {pauseChoice / 60} min pause
+              </span>
+              <span className="sm:hidden">Request pause</span>
+            </ModalButton>
+          </>
+        }
       >
-        <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-muted">
-            Choose how long you need. Your opponent can accept or decline. The
-            duel resumes automatically when the pause ends. Each player gets
-            two pauses, and a duel can be paused for up to{" "}
+        <div className="flex flex-col gap-3">
+          <p className="text-[11px] leading-[1.55] text-muted">
+            Choose how long you need.{" "}
+            {isMulti ? "Another player" : "Your opponent"} can accept or
+            decline. The duel resumes automatically when the pause ends. Each
+            player gets two pauses, and a duel can be paused for up to{" "}
             {Math.floor((data.pause?.max_total_seconds ?? 600) / 60)} minutes
             total.
           </p>
-          <div className="grid grid-cols-3 gap-2">
-            {(data.pause?.options ?? [60, 180, 300]).map((seconds) => (
-              <Button
-                key={seconds}
-                type="button"
-                variant="secondary"
-                loading={busy === "pause-request"}
-                onClick={() => void requestPause(seconds)}
-              >
-                {seconds / 60} min
-              </Button>
-            ))}
-          </div>
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setPauseOpen(false)}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+                Pause length
+              </p>
+              <p className="text-[10px] leading-3 text-dim">
+                {data.pause?.pauses_left ?? 2} pause
+                {(data.pause?.pauses_left ?? 2) === 1 ? "" : "s"} left
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Pause length"
+              className="grid grid-cols-3 gap-2"
             >
-              Cancel
-            </Button>
+              {(data.pause?.options ?? [60, 180, 300]).map((seconds) => {
+                const selected = pauseChoice === seconds;
+                return (
+                  <button
+                    key={seconds}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={busy === "pause-request"}
+                    onClick={() => setPauseChoice(seconds)}
+                    className={cx(
+                      "flex min-h-[52px] flex-col items-center justify-center rounded-[10px] border px-2 py-1.5 transition disabled:cursor-not-allowed disabled:opacity-60",
+                      selected
+                        ? "border-lime/35 bg-lime/[0.08]"
+                        : "border-line bg-elevated hover:border-line hover:bg-hover",
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "text-[12px] font-semibold leading-4",
+                        selected ? "text-lime" : "text-ink",
+                      )}
+                    >
+                      {seconds / 60} min
+                    </span>
+                    <span
+                      className={cx(
+                        "mt-0.5 text-[10px] leading-[14px]",
+                        selected ? "text-lime" : "text-dim",
+                      )}
+                    >
+                      {selected ? "Selected" : "Tap to choose"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-[10px] border border-line bg-elevated px-3 py-2">
+            <Clock3 className="size-3.5 shrink-0 text-amber" aria-hidden="true" />
+            <p className="text-[11px] leading-[1.4] text-muted">
+              The timer freezes only after{" "}
+              {isMulti ? "another player" : "your opponent"} accepts.
+            </p>
           </div>
         </div>
       </Modal>
@@ -1466,7 +2394,7 @@ export function DuelRoomPage() {
           <div
             className={cx(
               "flex items-center gap-1.5 font-mono text-xs",
-              question?.both_answered
+              allAnswered
                 ? "text-sky"
                 : secondsLeft <= 5
                   ? "text-danger"
@@ -1478,7 +2406,7 @@ export function DuelRoomPage() {
               ? `Paused · ${Math.floor(pauseRemaining / 60)}:${String(
                   pauseRemaining % 60,
                 ).padStart(2, "0")}`
-              : question?.both_answered
+              : allAnswered
                 ? `Next in ${secondsLeft}s`
                 : `${secondsLeft}s left`}
           </div>
@@ -1491,7 +2419,7 @@ export function DuelRoomPage() {
                 Math.min(100, (secondsLeft / totalSeconds) * 100),
               )}
               color={
-                question.both_answered
+                allAnswered
                   ? "var(--color-sky)"
                   : secondsLeft <= 5
                     ? "var(--color-danger)"
@@ -1503,7 +2431,7 @@ export function DuelRoomPage() {
               {question.prompt}
             </h2>
             <div className="mt-4 grid gap-2">
-              {question.options.map((option, index) => {
+              {(question.options ?? []).map((option, index) => {
                 const selected = myChoice === index;
                 const isCorrect = revealed && correctIndex === index;
                 const isWrong = revealed && selected && correctIndex !== index;
@@ -1571,12 +2499,16 @@ export function DuelRoomPage() {
                   Tap one answer. You cannot change it.
                 </span>
               )}
-              {question.opponent_answered ? (
+              {isMulti ? (
+                <Badge tone={allAnswered ? "sky" : "muted"}>
+                  {answeredCount}/{playerCount} answered
+                </Badge>
+              ) : question.opponent_answered ? (
                 <Badge tone="sky">Opponent answered</Badge>
               ) : (
                 <Badge tone="muted">Opponent thinking…</Badge>
               )}
-              {question.both_answered ? (
+              {allAnswered ? (
                 <span className="text-[11px] text-dim">
                   Revealing the next question…
                 </span>
@@ -1592,8 +2524,8 @@ export function DuelRoomPage() {
       </Card>
 
       <p className="text-center text-[11px] text-dim">
-        Leaving this page for more than 30 seconds forfeits the duel. This does
-        not affect flashcards, goals or streaks.
+        Leaving this page for more than 30 seconds forfeits your place in the
+        duel. This does not affect flashcards, goals or streaks.
       </p>
     </div>
   );
@@ -1686,10 +2618,16 @@ export function DuelJoinPage() {
             {data.host.name}
           </p>
           <p className="mt-1 text-sm text-muted">
-            challenged you to a {data.total_questions}-question duel
+            challenged you to a {data.total_questions}-question{" "}
+            {data.mode === "multi" ? "multi-versus" : ""} duel
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Badge tone="muted">{data.deck_title}</Badge>
+            <Badge tone="muted">
+              {data.mode === "multi"
+                ? `Multi-versus · ${data.player_count}/${data.max_players} players`
+                : "1v1 duel"}
+            </Badge>
             <Badge tone="amber">
               <Clock3 className="size-3" /> {data.seconds_per_question}s per
               question
@@ -1707,7 +2645,12 @@ export function DuelJoinPage() {
               </Link>
             ) : (
               <Button loading={busy} onClick={() => void join()}>
-                <Swords className="size-4" /> Join duel
+                {data.mode === "multi" ? (
+                  <Users className="size-4" />
+                ) : (
+                  <Swords className="size-4" />
+                )}{" "}
+                Join lobby
               </Button>
             )}
             <Link to="/duels">
@@ -1717,8 +2660,11 @@ export function DuelJoinPage() {
           <p className="mt-4 max-w-sm text-[11px] leading-relaxed text-dim">
             {data.is_guest
               ? "This invite is already reserved for you."
-              : "The first classmate to join gets this one-time invite."}{" "}
-            The duel does not change your flashcard schedule, daily goals or
+              : data.mode === "multi"
+                ? `You'll join the multi-versus lobby. Up to ${data.max_players} players can join before it starts.`
+                : "The first classmate to join gets this one-time lobby link."}{" "}
+            You'll enter the lobby and press Ready before the match can start.
+            Duels do not change your flashcard schedule, daily goals or
             streaks.
           </p>
         </div>

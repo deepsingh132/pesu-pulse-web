@@ -67,7 +67,7 @@ let pushSubscriptionInflight: Promise<boolean> | null = null;
 
 /**
  * Register this browser/installation for Web Push. The app still works if this
- * returns false (for example an older browser or when push is unavailable):
+ * returns false (for example an older browser, or a server without VAPID keys):
  * the foreground notifier keeps working while PESU Pulse is open.
  *
  * Concurrent callers share one promise: Layout and the Today banner both ask
@@ -75,7 +75,6 @@ let pushSubscriptionInflight: Promise<boolean> | null = null;
  * duplicate endpoints (and duplicate notifications).
  */
 export function ensureChatPushSubscription(): Promise<boolean> {
-  if (import.meta.env.VITE_DEMO_MODE !== "false") return Promise.resolve(false);
   if (pushSubscriptionInflight) return pushSubscriptionInflight;
   const task = ensureChatPushSubscriptionInner().finally(() => {
     if (pushSubscriptionInflight === task) pushSubscriptionInflight = null;
@@ -112,7 +111,7 @@ async function ensureChatPushSubscriptionInner(): Promise<boolean> {
 
     let subscription: PushSubscription | null = null;
     for (const candidate of current) {
-      // A rotated push key cannot deliver to the old endpoint. Remove it and
+      // A rotated VAPID key cannot deliver to the old endpoint. Remove it and
       // subscribe again. Extra subscriptions for the same key are duplicates
       // left by an older concurrent registration; keep only the first.
       const candidateKey = candidate.options?.applicationServerKey;
@@ -182,7 +181,6 @@ async function activeServiceWorker(): Promise<ServiceWorkerRegistration> {
 }
 
 export async function disableChatPushSubscription(): Promise<void> {
-  if (import.meta.env.VITE_DEMO_MODE !== "false") return;
   if (
     typeof navigator === "undefined" ||
     !("serviceWorker" in navigator) ||

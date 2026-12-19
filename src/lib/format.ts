@@ -19,7 +19,7 @@ function parseTimestamp(value: string): Date {
   const trimmed = value.trim();
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
   const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
-  // Backend timestamps may be naive UTC strings. Treat
+  // SQLite-backed endpoints historically returned naive UTC strings. Treat
   // those as UTC instead of letting the browser read them as local time.
   return new Date(dateOnly || hasZone ? trimmed : `${trimmed}Z`);
 }

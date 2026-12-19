@@ -1,7 +1,7 @@
-import { Film, Loader2, Search } from "lucide-react";
+import { Film, Loader2, Search, Send, Smile } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, Modal, cx } from "./ui";
+import { Modal, ModalButton, cx } from "./ui";
 import { ApiError, api } from "../lib/api";
 
 interface GifResult {
@@ -62,6 +62,15 @@ export function ChatGif({ url }: { url: string }) {
     </a>
   );
 }
+
+const GIF_TILES: Array<{ label: string; query: string; className: string }> = [
+  { label: "LOL", query: "lol", className: "border-lime/35 bg-lime/[0.08] text-lime" },
+  { label: "Yay!", query: "yay", className: "border-sky/35 bg-sky/[0.08] text-sky" },
+  { label: "Nope", query: "nope", className: "border-danger/35 bg-danger/[0.08] text-danger" },
+  { label: "GG", query: "gg", className: "border-amber/35 bg-amber/[0.08] text-amber" },
+  { label: "Hi!", query: "hi", className: "border-sky/35 bg-sky/[0.08] text-sky" },
+  { label: "Wow", query: "wow", className: "border-lime/35 bg-lime/[0.08] text-lime" },
+];
 
 export function ChatGifButton({
   onSend,
@@ -165,6 +174,16 @@ export function ChatGifButton({
     }
   }
 
+  const previewHost = (() => {
+    if (!valid) return "media.giphy.com";
+    try {
+      return new URL(trimmed).hostname;
+    } catch {
+      return "media.giphy.com";
+    }
+  })();
+  const hasResults = results.length > 0 && query.trim().length >= 2;
+
   return (
     <>
       <button
@@ -188,9 +207,32 @@ export function ChatGifButton({
         }}
         title="Send a GIF"
         subtitle="Search Tenor/Giphy or paste a direct link. Only the URL is stored; the GIF loads from its host."
+        icon={Film}
+        tone="sky"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={sending}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              type="submit"
+              form="send-gif-form"
+              loading={sending}
+              disabled={!valid}
+            >
+              <Send className="size-3.5" aria-hidden="true" /> Send GIF
+            </ModalButton>
+          </>
+        }
       >
         <form
-          className="space-y-4"
+          id="send-gif-form"
+          className="flex flex-col gap-2.5"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -199,30 +241,33 @@ export function ChatGifButton({
           {searchConfigured === true ? (
             <div>
               <label className="block">
-                <span className="text-[11px] font-medium text-ink">
+                <span className="text-[11px] font-medium leading-4 text-muted">
                   Search GIFs
                 </span>
-                <span className="relative mt-1.5 block">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-dim" />
+                <span className="relative mt-1 block">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-dim"
+                    aria-hidden="true"
+                  />
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     maxLength={80}
                     autoFocus
                     placeholder="Search Tenor or Giphy…"
-                    className="w-full rounded-xl border border-line bg-elevated py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/50"
+                    className="h-[34px] w-full rounded-[8px] border border-line bg-elevated pl-8 pr-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
                   />
                 </span>
               </label>
-              {searching ? (
-                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-dim">
-                  <Loader2 className="size-3 animate-spin" /> Searching…
-                </p>
-              ) : searchError ? (
-                <p className="mt-2 text-[11px] text-amber">{searchError}</p>
-              ) : results.length ? (
-                <>
-                  <div className="mt-2 grid max-h-48 grid-cols-3 gap-1.5 overflow-y-auto">
+              <div className="mt-2 min-h-[44px]">
+                {searching ? (
+                  <p className="flex h-[88px] items-center justify-center gap-1.5 text-[11px] text-dim">
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Searching…
+                  </p>
+                ) : searchError ? (
+                  <p className="py-2 text-[11px] text-amber">{searchError}</p>
+                ) : hasResults ? (
+                  <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto">
                     {results.map((result) => (
                       <button
                         key={result.id}
@@ -234,7 +279,7 @@ export function ChatGifButton({
                         title={result.title}
                         aria-label={`Use GIF: ${result.title}`}
                         className={cx(
-                          "overflow-hidden rounded-lg border-2 bg-elevated transition",
+                          "overflow-hidden rounded-[8px] border-2 bg-elevated transition",
                           url === result.url
                             ? "border-lime"
                             : "border-transparent hover:border-line",
@@ -251,35 +296,55 @@ export function ChatGifButton({
                       </button>
                     ))}
                   </div>
-                  {provider ? (
-                    <p className="mt-1 text-[9px] text-dim">
-                      Powered by {provider === "tenor" ? "Tenor" : "Giphy"}
-                    </p>
-                  ) : null}
-                </>
-              ) : query.trim().length >= 2 ? (
-                <p className="mt-2 text-[11px] text-dim">
-                  No GIFs found for that search.
-                </p>
-              ) : null}
+                ) : query.trim().length >= 2 ? (
+                  <p className="py-2 text-[11px] text-dim">
+                    No GIFs found for that search.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {GIF_TILES.map((tile) => (
+                      <button
+                        key={tile.label}
+                        type="button"
+                        onClick={() => setQuery(tile.query)}
+                        className={cx(
+                          "h-[42px] rounded-[8px] border text-[13px] font-semibold leading-4 transition hover:brightness-110",
+                          tile.className,
+                        )}
+                      >
+                        {tile.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] leading-3 text-dim">
+                <span>
+                  Powered by{" "}
+                  {provider ? (provider === "tenor" ? "Tenor" : "Giphy") : "Giphy"}
+                </span>
+                <span>Tap a tile to preview</span>
+              </div>
             </div>
           ) : searchConfigured === false ? (
-            <p className="rounded-lg border border-amber/30 bg-amber/10 px-3 py-2 text-[11px] leading-relaxed text-amber">
-              GIF search is not available in this demo. Paste a direct GIF
+            <p className="rounded-[10px] border border-amber/30 bg-amber/10 px-3 py-2 text-[11px] leading-relaxed text-amber">
+              GIF search is not configured on this server. Paste a direct GIF
               link below instead.
             </p>
           ) : (
             <p className="text-[11px] text-dim">Checking GIF search…</p>
           )}
 
-          <div className="flex items-center gap-2 text-[9px] uppercase tracking-[0.14em] text-dim">
+          <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.06em] text-dim">
             <span className="h-px flex-1 bg-line" />
             Or paste a link
             <span className="h-px flex-1 bg-line" />
           </div>
 
           <label className="block">
-            <span className="text-[11px] font-medium text-ink">GIF URL</span>
+            <span className="text-[10px] font-medium uppercase leading-3 tracking-[0.06em] text-muted">
+              GIF URL
+            </span>
             <input
               type="url"
               value={url}
@@ -289,53 +354,49 @@ export function ChatGifButton({
               }}
               maxLength={1000}
               placeholder="https://media.giphy.com/media/…/giphy.gif"
-              className="mt-1.5 w-full rounded-xl border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/50"
+              className="mt-1 h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
             />
           </label>
 
-          {valid ? (
-            <div className="overflow-hidden rounded-xl border border-line bg-elevated/40 p-2">
-              {previewError ? (
-                <p className="py-6 text-center text-xs text-danger">
-                  That link could not be loaded as an image. Check that it is a
-                  direct GIF URL.
+          <div className="flex min-h-[96px] flex-col items-center justify-center overflow-hidden rounded-[10px] border border-line bg-elevated/40 px-3 py-3">
+            {valid && !previewError ? (
+              <img
+                src={trimmed}
+                alt="GIF preview"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setPreviewError(true)}
+                className="mx-auto max-h-56 rounded-lg object-contain"
+              />
+            ) : previewError ? (
+              <p className="py-4 text-center text-[11px] leading-relaxed text-danger">
+                That link could not be loaded as an image. Check that it is a
+                direct GIF URL.
+              </p>
+            ) : (
+              <>
+                <Smile className="size-5 text-lime" aria-hidden="true" />
+                <p className="mt-1.5 text-[11px] font-medium leading-4 text-ink">
+                  GIF preview
                 </p>
-              ) : (
-                <img
-                  src={trimmed}
-                  alt="GIF preview"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() => setPreviewError(true)}
-                  className="mx-auto max-h-64 rounded-lg object-contain"
-                />
-              )}
-            </div>
-          ) : trimmed ? (
-            <p className="text-[11px] text-amber">
+                <p className="mt-0.5 text-[10px] leading-3 text-dim">
+                  {previewHost}
+                </p>
+              </>
+            )}
+          </div>
+
+          {trimmed && !valid ? (
+            <p className="text-[10px] leading-[14px] text-amber">
               Enter a valid https link to a direct GIF.
             </p>
           ) : (
-            <p className="text-[11px] text-dim">
+            <p className="text-[10px] leading-[14px] text-dim">
               Tip: use the direct media link from Giphy or Tenor, usually ending
-              in <span className="font-mono">.gif</span>.
+              in .gif.
             </p>
           )}
-
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setOpen(false)}
-              disabled={sending}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" loading={sending} disabled={!valid}>
-              Send GIF
-            </Button>
-          </div>
         </form>
       </Modal>
     </>

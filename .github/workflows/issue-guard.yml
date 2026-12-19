@@ -1,0 +1,78 @@
+name: Issue guard
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-guard-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    name: issue-triage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate issue quality and redact-warning for sensitive data
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const action = context.payload.action;
+            const number = issue.number;
+            let labels = issue.labels.map((label) => (typeof label === "string" ? label : label.name));
+
+            const addLabel = async (label) => {
+              if (labels.includes(label)) return;
+              await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: [label] });
+              labels.push(label);
+            };
+            const removeLabel = async (label) => {
+              if (!labels.includes(label)) return;
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: label }).catch(() => {});
+              labels = labels.filter((item) => item !== label);
+            };
+
+            await addLabel("needs-triage");
+            const body = issue.body || "";
+            const text = `${issue.title || ""}\n${body}`;
+            const hasTemplateSections = /^###\s+/m.test(body);
+            const hasEnoughDetail = body.trim().length >= 60;
+            const credentialPattern = /(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+            const personalIdPattern = /\bPES[12](?:UG|PG)\d{2}[A-Z]{2}\d{3}\b/i;
+            const containsSensitive = credentialPattern.test(text) || personalIdPattern.test(text);
+
+            if (containsSensitive) {
+              await addLabel("sensitive-data");
+            } else {
+              await removeLabel("sensitive-data");
+            }
+
+            if (!hasTemplateSections || !hasEnoughDetail) {
+              await addLabel("needs-info");
+            } else {
+              await removeLabel("needs-info");
+            }
+
+            if (action === "opened") {
+              const notes = [];
+              if (containsSensitive) {
+                notes.push(
+                  "⚠️ This issue appears to contain a credential or personal identifier. For your privacy, please edit or delete the sensitive content immediately. Never paste passwords, session tokens, OTPs, API keys, SRNs, or other students' data. Report security vulnerabilities privately using the process in SECURITY.md.",
+                );
+              }
+              if (!hasTemplateSections || !hasEnoughDetail) {
+                notes.push(
+                  "Thanks for opening an issue. Please use the issue template and include the requested details (affected area, reproducible steps, expected/actual behavior, and privacy impact if relevant) so maintainers can triage it. Issues that remain incomplete may be closed.",
+                );
+              }
+              if (notes.length) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body: notes.join("\n\n") });
+              }
+            }

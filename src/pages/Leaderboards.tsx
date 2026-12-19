@@ -172,6 +172,20 @@ function VisibilityPanel({
     setAlias(data.alias);
   }, [data.opted_in, data.display_mode, data.alias]);
 
+  if (data.is_staff) {
+    return (
+      <Card className="border-sky/20 bg-sky/[0.03] p-4">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <ShieldCheck className="size-4 text-sky" /> Staff accounts are excluded
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          Admins and staff never appear on a leaderboard, even if they opt in.
+          You can still view every scope.
+        </p>
+      </Card>
+    );
+  }
+
   async function save() {
     if (optIn && display === "alias" && alias.trim().length < 2) {
       toast.push("Choose an alias with at least 2 characters.", "error");
@@ -214,7 +228,7 @@ function VisibilityPanel({
       <div className="space-y-3 p-4">
         <Toggle
           label="Show me on leaderboards"
-          description="Only eligible, opted-in students are ranked. Demo accounts are always excluded."
+          description="Only eligible, opted-in students are ranked. Admins and staff are always excluded."
           checked={optIn}
           onChange={setOptIn}
         />
@@ -319,7 +333,7 @@ export function LeaderboardsPage() {
         <EmptyState
           icon={<Trophy className="size-4" />}
           title="Leaderboards are disabled"
-          body="Opt-in rankings are not enabled for this demo profile."
+          body="Opt-in rankings are not enabled on this deployment yet."
           action={
             <Link to="/achievements">
               <Button size="sm" variant="secondary">
@@ -492,9 +506,9 @@ export function LeaderboardsPage() {
           <p className="text-[11px] leading-relaxed text-dim">
             Weekly boards use IST Monday–Sunday. All-time boards include every
             day since joining. Snapshots are cached for {ttlMinutes} minutes so a
-            page view stays quick. Demo accounts are always excluded. Only
-            display names, aliases, XP, active days, reviews and the date of
-            your first badge are stored.
+            page view never scans the whole activity table. Admins and staff are
+            always excluded. Only display names, aliases, XP, active days,
+            reviews and the date of your first badge are stored.
           </p>
         </div>
       </Card>

@@ -188,7 +188,7 @@ export function RewardsPage() {
       <Card className="p-6">
         <p className="text-sm font-semibold text-ink">Rewards are disabled</p>
         <p className="mt-1 text-[11px] text-muted">
-          Weekly chests and cosmetics are disabled for this demo profile.
+          Weekly chests and cosmetics are not enabled on this deployment yet.
         </p>
         <Link to="/study" className="mt-3 inline-block">
           <Button size="sm" variant="secondary">

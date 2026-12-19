@@ -29,6 +29,15 @@ export function InviteCard() {
     // contains the link) and `url` makes Chrome surface both to WhatsApp, so
     // WhatsApp inserts the link twice.
     const text = `Join me on PESU Pulse: ${data.share_url}`;
+    const bridge = (
+      window as unknown as {
+        PulseAndroid?: { share?: (value: string) => void };
+      }
+    ).PulseAndroid;
+    if (bridge?.share) {
+      bridge.share(text);
+      return;
+    }
     if (navigator.share) {
       try {
         await navigator.share({
@@ -67,7 +76,7 @@ export function InviteCard() {
     <Card>
       <CardHeader
         title="Invite classmates"
-        subtitle="Share your sample QR code — illustrative demo flow only."
+        subtitle="Share your personal QR. They still need admin approval before using the app."
         icon={<QrCode className="size-4" />}
         action={
           data ? (
@@ -161,8 +170,8 @@ export function InviteCard() {
 
               <p className="text-[11px] leading-relaxed text-dim">
                 {status === "revoked"
-                  ? "This sample QR was revoked. Generate a new code if you need one."
-                  : `${data.invite.used_count} of ${data.invite.max_uses} demo invites used. No real accounts are created in this demo.`}
+                  ? "This QR was revoked by an admin. Ask them to generate a new code if you need one."
+                  : `${data.invite.used_count} of ${data.invite.max_uses} invites used. New accounts are created as pending until an admin approves them.`}
               </p>
             </>
           ) : null}

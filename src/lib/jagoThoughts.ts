@@ -3,6 +3,8 @@ export interface JagoThoughtContext {
   at_risk_subjects: number;
   shared_items: number;
   indexed_pdfs: number;
+  has_byok: boolean;
+  ai_configured: boolean;
 }
 
 const GENERAL = [
@@ -70,12 +72,17 @@ const STUDY = [
   "A little review now beats a heroic panic later.",
   "Your flashcards are due. I can smell them from here.",
   "Study Buddy is ready. You bring the brain; I bring the trunk.",
-  "One card at a time. The deck will still be there tomorrow.",
+  "Ask the tutor about this page. It has citations. I have snacks.",
 ];
 
 const SHARED = [
   "Your shared inbox is getting heavier than me.",
   "A PDF arrived through the share sheet. Very modern. Very us.",
+];
+
+const AI = [
+  "I can ask the AI about your pages. I still can’t ask it for sugarcane.",
+  "Your own AI key would make me look even more efficient.",
 ];
 
 export function pickJagoThought(
@@ -105,6 +112,9 @@ export function pickJagoThought(
       }. My trunk has never been more useful.`,
       ...STUDY,
     );
+  }
+  if (context?.ai_configured && !context?.has_byok) {
+    candidates.push(...AI);
   }
   if (hour < 6) candidates.push(...LATE_NIGHT);
   if (hour < 10) candidates.push(...MORNING);

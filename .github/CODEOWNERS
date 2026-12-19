@@ -1,0 +1,14 @@
+# All changes require maintainer review; sensitive frontend paths get explicit review.
+* @deepsingh132
+
+/.github/ @deepsingh132
+/CONTRIBUTING.md @deepsingh132
+/SECURITY.md @deepsingh132
+/LICENSE.md @deepsingh132
+/disclaimer.md @deepsingh132
+/scripts/ci/ @deepsingh132
+/src/components/ui.tsx @deepsingh132
+/src/lib/api.ts @deepsingh132
+/src/lib/offline.ts @deepsingh132
+/src/pages/Settings.tsx @deepsingh132
+/src/pages/Trust.tsx @deepsingh132

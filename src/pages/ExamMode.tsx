@@ -2,11 +2,12 @@ import {
   ArrowRight,
   BookOpen,
   CalendarClock,
+  CalendarPlus,
   Check,
   CheckSquare,
+  ChevronRight,
   ExternalLink,
-  GraduationCap,
-  MapPin,
+  Play,
   Plus,
   RefreshCw,
   Trash2,
@@ -24,14 +25,16 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  ErrorState,
   Skeleton,
+  cx,
 } from "../components/ui";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { ICS_EXPORT_HREF, googleCalendarUrl } from "../lib/calendar";
-import { clockTime, pct, shortDate } from "../lib/format";
-import type { Dashboard, FlashcardSummary } from "../lib/types";
+import { clockTime, longDate, pct, shortDate } from "../lib/format";
+import type { Dashboard, Exam, FlashcardSummary } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 interface ChecklistItem {
@@ -40,9 +43,28 @@ interface ChecklistItem {
   done: boolean;
 }
 
+const SECONDARY_LINK =
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-ink transition hover:border-ink/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime/50";
+const PRIMARY_LINK =
+  "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-lime px-3 py-1.5 text-xs font-semibold text-on-primary transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime/50";
+
 function examWhen(value: string | null): string {
   if (!value) return "Time TBA";
   return `${shortDate(value)} · ${clockTime(value)}`;
+}
+
+function examHeroMeta(exam: Exam): string {
+  const parts: string[] = [exam.assessment || "Assessment"];
+  if (exam.starts_at) {
+    const start = clockTime(exam.starts_at);
+    const end = exam.ends_at ? clockTime(exam.ends_at) : null;
+    parts.push(longDate(exam.starts_at));
+    parts.push(end && end !== start ? `${start}–${end}` : start);
+  } else {
+    parts.push("Time TBA");
+  }
+  parts.push(exam.room ? `Room ${exam.room}` : "Room TBA");
+  return parts.join(" · ");
 }
 
 export function ExamModePage() {
@@ -50,7 +72,7 @@ export function ExamModePage() {
   const toast = useToast();
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
-  const { data, loading, refetch } = useApi<Dashboard>("/dashboard", {
+  const { data, loading, error, refetch } = useApi<Dashboard>("/dashboard", {
     pollMs: 60_000,
   });
   const { data: cards } = useApi<FlashcardSummary>("/flashcards/summary", {
@@ -110,82 +132,104 @@ export function ExamModePage() {
   if (loading && !data) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-44 w-full" />
-        <Skeleton className="h-56 w-full" />
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+          <Skeleton className="h-60 w-full rounded-2xl" />
+          <Skeleton className="h-60 w-full rounded-2xl" />
+        </div>
+        <Skeleton className="h-56 w-full rounded-2xl" />
       </div>
     );
   }
 
+  if (error && !data) {
+    return (
+      <Card>
+        <ErrorState
+          title="Could not load exam mode"
+          body={error}
+          onRetry={() => void refetch()}
+        />
+      </Card>
+    );
+  }
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
-            Exam mode
-          </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <GraduationCap className="size-6 text-lime" />
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[30px]">
             Exam mode
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Countdown, seating, hall ticket, question banks and a short study plan
-            in one place.
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted sm:text-sm">
+            Countdown, seating, question banks and a short study plan in one
+            place.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => void refreshTimetable()}
             loading={refreshing}
+            className="gap-1.5"
           >
             <RefreshCw className="size-3.5" />
             Refresh timetable
           </Button>
-          <a href={ICS_EXPORT_HREF} download>
-            <Button variant="secondary" size="sm">
-              Add to calendar
-            </Button>
+          <a href={ICS_EXPORT_HREF} download className={SECONDARY_LINK}>
+            <CalendarPlus className="size-3.5" aria-hidden="true" />
+            Add to calendar
           </a>
           <a
             href="https://www.pesuacademy.com/Academy/s/studentProfilePESU"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-sky hover:underline"
+            aria-label="Hall ticket / portal"
+            className={SECONDARY_LINK}
           >
-            Hall ticket / portal
-            <ExternalLink className="size-3" />
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Hall ticket / portal</span>
           </a>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
         <Card className="overflow-hidden">
-          <div className="relative bg-gradient-to-br from-amber/[0.12] via-transparent to-lime/[0.06] p-5">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-amber">
-              {next ? "Next exam" : "No upcoming exam"}
-            </p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">
+          <div className="relative bg-gradient-to-br from-amber/[0.14] via-transparent to-lime/[0.05] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber">
+                {next ? "Next exam" : "No upcoming exam"}
+              </p>
+              {next ? (
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber">
+                  {next.assessment || "Exam"}
+                </span>
+              ) : null}
+            </div>
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-ink sm:text-2xl">
               {next ? next.subject_name : "Nothing scheduled"}
             </h2>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-[11px] leading-relaxed text-muted sm:text-xs">
               {next
-                ? `${next.assessment || "Assessment"} · ${examWhen(next.starts_at)}`
+                ? examHeroMeta(next)
                 : data?.link.linked
                   ? "ISA timetables load automatically from PESU announcements."
                   : "Link PESU Academy to load your ISA timetable and countdown."}
             </p>
             {next ? (
-              <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-                <div className="flex items-end gap-3">
+              <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
                   <ExamCountdownValue
                     startsAt={next.starts_at}
                     now={now}
-                    className="text-3xl font-semibold text-lime"
-                    secondsClassName="text-sm text-lime"
+                    className="text-[28px] font-bold leading-none text-lime sm:text-[34px]"
+                    secondsClassName="text-sm font-semibold text-lime sm:text-base"
                   />
-                  <span className="pb-1 text-[10px] uppercase tracking-wider text-dim">
+                  <span className="pb-0.5 text-[10px] uppercase tracking-wider text-dim">
                     {countdownParts(next.starts_at, now).caption || "to start"}
                   </span>
                 </div>
@@ -203,94 +247,117 @@ export function ExamModePage() {
                   })}
                   target="_blank"
                   rel="noreferrer"
+                  className={SECONDARY_LINK}
                 >
-                  <Button size="sm" variant="secondary">
-                    Google Calendar
-                  </Button>
+                  Google Calendar
                 </a>
               </div>
             ) : null}
           </div>
-          <div className="grid grid-cols-2 gap-px bg-line/60 sm:grid-cols-4">
+          <div className="grid grid-cols-4 divide-x divide-line/70 border-t border-line/70">
             <ExamStat
               label="Scheduled exams"
+              shortLabel="Exams"
               value={`${exams.length}`}
-              icon={<MapPin className="size-3.5" />}
             />
             <ExamStat
               label="Cards due"
+              shortLabel="Cards"
               value={`${cards?.due ?? 0}`}
-              icon={<BookOpen className="size-3.5" />}
+              tone="lime"
             />
             <ExamStat
               label="At-risk subjects"
+              shortLabel="At risk"
               value={`${weakSubjects.length}`}
-              icon={<CheckSquare className="size-3.5" />}
+              tone="danger"
             />
             <ExamStat
               label="Decks"
+              shortLabel="Decks"
               value={`${cards?.decks ?? 0}`}
-              icon={<GraduationCap className="size-3.5" />}
             />
           </div>
         </Card>
 
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader
             title="Study plan"
             subtitle="Short, targeted and based on what is already due"
-            icon={<BookOpen className="size-4" />}
+            icon={<BookOpen className="size-4 text-lime" />}
           />
-          <div className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime/25 bg-lime/[0.06] p-3">
-              <div>
-                <p className="text-sm font-medium text-ink">
+          <div className="flex flex-1 flex-col gap-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lime/25 bg-lime/[0.06] p-3 sm:p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">
                   {cards?.due
                     ? `Review ${Math.min(cards.due, 20)} cards`
                     : "No cards due right now"}
                 </p>
-                <p className="text-[11px] text-dim">
+                <p className="mt-0.5 text-[11px] text-dim">
                   {cards?.due
                     ? "A 10–15 minute session is enough."
                     : "New reviews will appear when they are due."}
                 </p>
               </div>
               {cards?.due ? (
-                <Link to="/study/review">
-                  <Button size="sm">
-                    Start review <ArrowRight className="size-3.5" />
-                  </Button>
+                <Link
+                  to="/study/review"
+                  aria-label="Start review"
+                  className={PRIMARY_LINK}
+                >
+                  <Play className="size-3.5 fill-current" aria-hidden="true" />
+                  <span className="sm:hidden">Start</span>
+                  <span className="hidden sm:inline">Start review</span>
                 </Link>
               ) : (
-                <Button size="sm" disabled>
-                  Start review <ArrowRight className="size-3.5" />
+                <Button
+                  size="sm"
+                  disabled
+                  aria-label="Start review"
+                  className="shrink-0 gap-1.5"
+                >
+                  <Play className="size-3.5 fill-current" />
+                  <span className="sm:hidden">Start</span>
+                  <span className="hidden sm:inline">Start review</span>
                 </Button>
               )}
             </div>
 
-            <div>
-              <p className="mb-2 text-[10px] uppercase tracking-wider text-dim">
-                Weak subjects
-              </p>
+            <div className="flex-1">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                  Weak subjects
+                </p>
+                {weakSubjects.length > 0 ? (
+                  <span className="rounded-full border border-danger/30 bg-danger/10 px-2 py-0.5 text-[10px] font-medium text-danger">
+                    {weakSubjects.length} below target
+                  </span>
+                ) : null}
+              </div>
               {weakSubjects.length ? (
                 <div className="space-y-1.5">
                   {weakSubjects.map((subject) => (
                     <Link
                       key={subject.subject_code}
                       to={`/attendance?subject=${subject.subject_code}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-line/60 px-3 py-2 text-xs transition hover:bg-elevated"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-line bg-elevated/40 px-3 py-2.5 text-[13px] transition hover:border-danger/30 hover:bg-elevated"
                     >
                       <span className="min-w-0 truncate text-ink">
                         {subject.subject_name}
                       </span>
-                      <span className="shrink-0 text-danger">
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-danger">
                         {pct(subject.percentage)}
+                        <ChevronRight
+                          className="size-3.5 text-dim"
+                          aria-hidden="true"
+                        />
                       </span>
                     </Link>
                   ))}
                 </div>
               ) : (
-                <p className="rounded-lg border border-line bg-elevated/40 px-3 py-2 text-[11px] text-muted">
+                <p className="rounded-xl border border-line bg-elevated/40 px-3 py-2.5 text-[11px] text-muted">
                   Every subject is at or above your target. Keep the buffer.
                 </p>
               )}
@@ -300,11 +367,30 @@ export function ExamModePage() {
       </div>
 
       <Card>
-        <CardHeader
-          title="Exam schedule and seating"
-          subtitle="ISA timetables from PESU announcements, plus published rooms and terminals"
-          icon={<MapPin className="size-4" />}
-        />
+        <div className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-amber">
+              <CalendarClock className="size-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold leading-tight text-ink">
+                Exam schedule &amp; seating
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                ISA timetables from PESU announcements, plus published rooms
+                and terminals
+              </p>
+            </div>
+          </div>
+          {exams.length > 0 ? (
+            <Badge tone="muted" className="shrink-0">
+              {exams.length}
+              <span className="hidden sm:inline">
+                &nbsp;{exams.length === 1 ? "exam" : "exams"}
+              </span>
+            </Badge>
+          ) : null}
+        </div>
         {exams.length === 0 ? (
           <EmptyState
             title="No upcoming exams"
@@ -323,99 +409,134 @@ export function ExamModePage() {
                   <RefreshCw className="size-3.5" /> Refresh timetable
                 </Button>
               ) : (
-                <Link to="/settings">
-                  <Button variant="secondary">Link PESU Academy</Button>
+                <Link to="/settings" className={SECONDARY_LINK}>
+                  Link PESU Academy
                 </Link>
               )
             }
           />
         ) : (
           <div className="divide-y divide-line/60">
-            {exams.map((exam) => (
-              <div
-                key={`${exam.subject_code}-${exam.assessment}-${exam.starts_at}`}
-                className="flex flex-wrap items-center gap-3 px-5 py-3"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber">
-                  <CalendarClock className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">
-                    {exam.subject_name}
-                  </p>
-                  <p className="truncate text-[11px] text-dim">
-                    {exam.subject_code} · {exam.assessment || "Assessment"} ·{" "}
-                    {examWhen(exam.starts_at)}
-                  </p>
-                  {exam.source === "timetable" && exam.source_title ? (
-                    <p className="mt-0.5 truncate text-[10px] text-dim">
-                      From PESU announcement: {exam.source_title}
-                      {exam.source_date ? ` · ${exam.source_date}` : ""}
+            {exams.map((exam) => {
+              const terminal =
+                exam.terminal ||
+                (exam.source === "timetable"
+                  ? "Seating notice pending"
+                  : "Terminal TBA");
+              const sourceNote =
+                exam.source === "timetable" && exam.source_title
+                  ? `From PESU announcement: ${exam.source_title}${
+                      exam.source_date ? ` · ${exam.source_date}` : ""
+                    }`
+                  : undefined;
+              return (
+                <div
+                  key={`${exam.subject_code}-${exam.assessment}-${exam.starts_at}`}
+                  className="flex items-start gap-3 px-4 py-3.5 sm:items-center sm:px-5"
+                  title={sourceNote}
+                >
+                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber sm:mt-0">
+                    <CalendarClock className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold leading-snug text-ink sm:truncate sm:text-sm">
+                      {exam.subject_name}
                     </p>
-                  ) : null}
+                    <p className="mt-0.5 truncate text-[11px] text-dim">
+                      {exam.subject_code} · {exam.assessment || "Assessment"} ·{" "}
+                      {examWhen(exam.starts_at)}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-muted sm:hidden">
+                      {exam.room || "Room TBA"} · {terminal}
+                    </p>
+                    {sourceNote ? (
+                      <span className="sr-only">{sourceNote}</span>
+                    ) : null}
+                  </div>
+                  <div className="hidden shrink-0 text-right sm:block">
+                    <p className="font-mono text-xs font-medium text-ink">
+                      {exam.room || "Room TBA"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-dim">{terminal}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-mono text-xs text-ink">
-                    {exam.room || "Room TBA"}
-                  </p>
-                  <p className="text-[10px] text-dim">
-                    {exam.terminal ||
-                      (exam.source === "timetable"
-                        ? "Seating notice pending"
-                        : "Terminal TBA")}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
 
-      <SyllabusChecklist
-        userId={user?.id ?? "anon"}
-        subjects={(data?.subjects ?? []).map((subject) => ({
-          code: subject.subject_code,
-          name: subject.subject_name,
-        }))}
-      />
-
-      <Card>
-        <CardHeader
-          title="Previous papers"
-          subtitle="Question banks, Q&A tabs and MCQs live in course materials"
-          icon={<BookOpen className="size-4" />}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+        <SyllabusChecklist
+          userId={user?.id ?? "anon"}
+          subjects={(data?.subjects ?? []).map((subject) => ({
+            code: subject.subject_code,
+            name: subject.subject_name,
+          }))}
         />
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="max-w-lg text-xs leading-relaxed text-muted">
-            Open a subject, then a unit and class. Use <b>QB</b> for question
-            banks, <b>Q&amp;A</b> for worked answers and <b>MCQs</b> for a quick
-            self-test.
-          </p>
-          <Link to="/materials">
-            <Button variant="secondary">
-              Open materials <ArrowRight className="size-3.5" />
-            </Button>
-          </Link>
-        </div>
-      </Card>
+
+        <Card className="flex flex-col">
+          <CardHeader
+            title="Previous papers"
+            subtitle="Question banks, Q&A and MCQs live in materials"
+            icon={<BookOpen className="size-4 text-sky" />}
+          />
+          <div className="flex flex-1 flex-col justify-between gap-4 p-4">
+            <p className="text-xs leading-relaxed text-muted">
+              Open a subject, then a unit and class. Use{" "}
+              <b className="font-semibold text-ink">QB</b> for question banks,{" "}
+              <b className="font-semibold text-ink">Q&amp;A</b> for worked
+              answers and <b className="font-semibold text-ink">MCQs</b> for a
+              quick self-test.
+            </p>
+            <div className="flex sm:justify-end">
+              <Link to="/materials" className={SECONDARY_LINK}>
+                Open materials <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <p className="pb-1 text-[11px] leading-relaxed text-dim">
+        Exam timetables refresh from PESU Academy announcements. Verify seat and
+        terminal on the official hall ticket.
+      </p>
     </div>
   );
 }
 
 function ExamStat({
   label,
+  shortLabel,
   value,
-  icon,
+  tone = "default",
 }: {
   label: string;
+  shortLabel?: string;
   value: string;
-  icon: React.ReactNode;
+  tone?: "default" | "lime" | "danger";
 }) {
+  const valueTone =
+    tone === "lime"
+      ? "text-lime"
+      : tone === "danger"
+        ? "text-danger"
+        : "text-ink";
   return (
-    <div className="bg-surface px-3 py-3">
-      <span className="flex items-center gap-1 text-dim">{icon}</span>
-      <p className="mt-1 font-mono text-sm font-semibold text-ink">{value}</p>
-      <p className="text-[9px] uppercase tracking-wider text-dim">{label}</p>
+    <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+      <p className="text-[9px] font-medium uppercase tracking-[0.12em] text-dim sm:text-[10px]">
+        <span className="sm:hidden">{shortLabel ?? label}</span>
+        <span className="hidden sm:inline">{label}</span>
+      </p>
+      <p
+        className={cx(
+          "mt-1 font-mono text-lg font-semibold leading-none sm:text-xl",
+          valueTone,
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
@@ -479,40 +600,110 @@ function SyllabusChecklist({
   const selected = subjects.find((item) => item.code === subject);
 
   return (
-    <Card>
-      <CardHeader
-        title="Syllabus checklist"
-        subtitle="A private checklist stored on this device"
-        icon={<CheckSquare className="size-4" />}
-        action={
-          <Badge tone={items.length && done === items.length ? "lime" : "muted"}>
-            {done}/{items.length}
-          </Badge>
-        }
-      />
-      <div className="space-y-3 p-4">
+    <Card className="flex flex-col">
+      <div className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-lime">
+            <CheckSquare className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold leading-tight text-ink">
+              Syllabus checklist
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              A private checklist stored on this device
+            </p>
+          </div>
+        </div>
+        <Badge
+          tone={items.length > 0 ? "lime" : "muted"}
+          className="shrink-0"
+        >
+          {done}/{items.length}
+        </Badge>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-4">
         {subjects.length === 0 ? (
           <p className="text-xs text-muted">Link your PESU account first.</p>
         ) : (
           <>
-            <select
-              aria-label="Syllabus subject"
-              value={subject}
-              onChange={(event) => setSubject(event.target.value)}
-              className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none"
-            >
-              {subjects.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+              <select
+                aria-label="Syllabus subject"
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+                className="w-full min-w-0 rounded-xl border border-line bg-elevated px-3 py-2 text-xs text-ink outline-none focus:border-lime/60 sm:max-w-xs"
+              >
+                {subjects.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {selected ? (
+                <p className="text-[11px] text-dim">
+                  {done}/{items.length} topics checked for {selected.name}
+                </p>
+              ) : null}
+            </div>
 
-            {selected ? (
-              <p className="text-[11px] text-dim">
-                {selected.name} · {done}/{items.length} topics checked
+            {items.length === 0 ? (
+              <p className="rounded-xl border border-line bg-elevated/40 px-3 py-3 text-xs text-muted">
+                Add the units or topics you need to revise. This checklist is
+                local to this device.
               </p>
-            ) : null}
+            ) : (
+              <div className="flex-1 space-y-1.5">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-2.5 rounded-xl border border-line/60 bg-elevated/40 px-3 py-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persist(
+                          items.map((row) =>
+                            row.id === item.id
+                              ? { ...row, done: !row.done }
+                              : row,
+                          ),
+                        )
+                      }
+                      className={cx(
+                        "grid size-4 shrink-0 place-items-center rounded-full border transition",
+                        item.done
+                          ? "border-lime/60 bg-lime/15 text-lime"
+                          : "border-line text-transparent hover:border-lime/40",
+                      )}
+                      aria-label={
+                        item.done ? "Mark incomplete" : "Mark complete"
+                      }
+                    >
+                      <Check className="size-2.5" />
+                    </button>
+                    <span
+                      className={cx(
+                        "min-w-0 flex-1 text-xs leading-snug",
+                        item.done ? "text-dim line-through" : "text-ink",
+                      )}
+                    >
+                      {item.text}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persist(items.filter((row) => row.id !== item.id))
+                      }
+                      className="rounded p-1 text-dim transition hover:bg-elevated hover:text-danger"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="flex gap-2">
               <input
@@ -526,67 +717,19 @@ function SyllabusChecklist({
                   }
                 }}
                 placeholder="Add a topic, unit or syllabus item…"
-                className="min-w-0 flex-1 rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink placeholder:text-dim outline-none focus:border-lime/60"
+                className="min-w-0 flex-1 rounded-xl border border-line bg-elevated px-3 py-2.5 text-xs text-ink placeholder:text-dim outline-none focus:border-lime/60"
               />
-              <Button size="sm" onClick={add} disabled={!text.trim()}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={add}
+                disabled={!text.trim()}
+                className="shrink-0 gap-1.5"
+              >
                 <Plus className="size-3.5" />
                 Add
               </Button>
             </div>
-
-            {items.length === 0 ? (
-              <p className="rounded-lg border border-line bg-elevated/40 px-3 py-3 text-xs text-muted">
-                Add the units or topics you need to revise. This checklist is
-                local to this device.
-              </p>
-            ) : (
-              <div className="space-y-1">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-2 rounded-lg border border-line/60 bg-elevated/30 px-2.5 py-1.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        persist(
-                          items.map((row) =>
-                            row.id === item.id
-                              ? { ...row, done: !row.done }
-                              : row,
-                          ),
-                        )
-                      }
-                      className={`grid size-5 shrink-0 place-items-center rounded border ${
-                        item.done
-                          ? "border-lime/50 bg-lime/15 text-lime"
-                          : "border-line text-transparent"
-                      }`}
-                      aria-label={item.done ? "Mark incomplete" : "Mark complete"}
-                    >
-                      <Check className="size-3" />
-                    </button>
-                    <span
-                      className={`min-w-0 flex-1 text-xs ${
-                        item.done ? "text-dim line-through" : "text-ink"
-                      }`}
-                    >
-                      {item.text}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        persist(items.filter((row) => row.id !== item.id))
-                      }
-                      className="rounded p-1 text-dim hover:text-danger"
-                      aria-label="Remove item"
-                    >
-                      <Trash2 className="size-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
           </>
         )}
       </div>

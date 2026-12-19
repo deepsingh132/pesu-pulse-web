@@ -1,4 +1,27 @@
-export function PortalAvailabilityNote({ className = "" }: { className?: string }) {
+import { Info } from "lucide-react";
+
+export function PortalAvailabilityNote({
+  className = "",
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
+  if (compact) {
+    return (
+      <p
+        role="note"
+        className={`flex items-start gap-2 rounded-[10px] border border-amber/24 bg-amber/[0.06] px-3 py-2 text-[11px] leading-4 text-amber ${className}`}
+      >
+        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          <strong className="font-semibold">PESU Pulse mirrors PESU Academy</strong>{" "}
+          — bundles include only material currently on the portal. Treat
+          downloads as a rolling snapshot.
+        </span>
+      </p>
+    );
+  }
   return (
     <p
       role="note"

@@ -10,7 +10,7 @@ export type JagoBodyAnimation =
 
 /**
  * Full-body Jago for the floating companion. The original head-and-shoulders
- * illustration lives in Jago.tsx; this is deliberately a
+ * illustration lives in Jago.tsx and JagoClassic.tsx; this is deliberately a
  * separate character sheet so the sidebar can stay calm while the companion
  * gets proper body language.
  */

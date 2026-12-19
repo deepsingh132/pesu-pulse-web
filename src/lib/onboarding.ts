@@ -15,12 +15,14 @@ import {
   GraduationCap,
   Highlighter,
   Inbox,
+  KeyRound,
   Layers,
   ListChecks,
   Medal,
   MessageCircle,
   Search,
   Settings2,
+  ShieldCheck,
   Sparkles,
   Sun,
   Swords,
@@ -29,6 +31,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { isStaff } from "./permissions";
 import type { User } from "./types";
 
 export interface OnboardingStep {
@@ -73,16 +76,17 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     {
       key: "pesu_link",
       chapter: "Get set up",
-      title: "Sample data, ready to explore",
-      body: "This preview starts with a linked student profile, so attendance, timetable, results, exams and study data are already filled in. No account setup is needed to look around.",
+      title: "Connect PESU Academy",
+      body: "Linking validates your PESU login once, keeps the session fresh, and lets Pulse sync attendance, timetable, results, assignments, materials and notices. Your first sync runs immediately; later syncs continue in the background.",
       tips: [
-        "Every name, mark, lecture and message is fictional sample data.",
-        "The mock API runs in your browser and resets when you reload.",
-        "Open Explore to jump to any feature with a guided tour.",
+        "Your PESU password is encrypted at rest and sent only to pesuacademy.com.",
+        "Use Re-link from Settings if the portal session expires.",
+        "Unlinking clears cached portal data but keeps your Pulse account and notes.",
       ],
       route: "/",
-      icon: Layers,
+      icon: KeyRound,
       selectors: [
+        "[data-tour='dashboard-link']",
         "[data-tour='dashboard-sync']",
         ...PAGE_TARGETS,
       ],
@@ -245,7 +249,7 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       key: "shared_inbox",
       chapter: "Study",
       title: "Shared inbox from your phone",
-      body: "Use Android's share sheet or your browser share menu to send a PDF or link into Pulse. Items land in a private inbox, and shared PDFs can be indexed for search.",
+      body: "Use Android's share sheet or your browser share menu to send a PDF or link into Pulse. Items land in a private inbox, and shared PDFs can be indexed for search and AI Tutor.",
       tips: [
         "Works from WhatsApp, Drive, Files and most document readers.",
         "Files are visible only to your account.",
@@ -309,6 +313,20 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       ],
       route: "/study-buddy",
       icon: GraduationCap,
+      selectors: PAGE_TARGETS,
+    },
+    {
+      key: "ai_tutor",
+      chapter: "Study",
+      title: "AI Tutor with citations",
+      body: "AI Tutor is optional and off by default. When enabled, it retrieves the most relevant pages from your materials or a selected deck, sends only those excerpts to the configured AI provider, and answers with file/page or card citations.",
+      tips: [
+        "Enable it in Settings before opening the tutor.",
+        "Open every citation; AI answers can still be wrong.",
+        "Add your own Gemini, Groq or OpenRouter key to bypass the shared quota.",
+      ],
+      route: "/ai-tutor",
+      icon: Sparkles,
       selectors: PAGE_TARGETS,
     },
     {
@@ -402,7 +420,7 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       body: "Leaderboards rank study activity by section, course and global scope. They are strictly opt-in: you choose whether to appear and whether to show your display name or an anonymous alias.",
       tips: [
         "Attendance, marks, grades, SRN and email never appear in rankings.",
-        "Demo accounts are excluded from the student rankings.",
+        "Staff accounts are excluded from the student rankings.",
         "Change visibility any time in Settings → Leaderboards.",
       ],
       route: "/leaderboards",
@@ -427,11 +445,11 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       key: "invite",
       chapter: "Campus",
       title: "Invite classmates",
-      body: "Invite a classmate with your personal QR code or link. The preview shows how invite sharing works with sample data.",
+      body: "Invite a classmate with your personal QR code or link. New accounts still need admin approval, and pending students see a clear access screen until they are approved.",
       tips: [
         "Regenerate the QR to revoke the old invite.",
-        "Share only with classmates who should join your section.",
-        "Invites are illustrative in this local preview.",
+        "Share only with students who should join your section.",
+        "Admins approve new accounts from the staff console.",
       ],
       route: "/invite",
       icon: UserPlus,
@@ -454,22 +472,22 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     {
       key: "privacy",
       chapter: "Discover",
-      title: "Privacy and preferences",
-      body: "Settings brings together your attendance target, dashboard widgets, profile and photo privacy, chat permissions, leaderboard visibility and gamification switch.",
+      title: "Privacy, security and account controls",
+      body: "Settings is the control room: attendance target and widgets, daily email briefs, push notifications, photo/profile/chat privacy, active sessions, password, MFA, PESU relinking and the gamification switch.",
       tips: [
-        "Privacy preferences in this demo only affect local sample data.",
-        "No real accounts, credentials or sessions are involved.",
-        "Use the tour to revisit any preference later.",
+        "Review active sessions and sign out devices you do not recognise.",
+        "Enable MFA before sharing a device or joining staff.",
+        "Unlinking PESU deletes cached portal data but keeps your Pulse account.",
       ],
       route: "/settings",
       icon: Settings2,
-      selectors: ["[data-tour='settings-tour']", ...PAGE_TARGETS],
+      selectors: ["[data-tour='settings-security']", ...PAGE_TARGETS],
     },
     {
       key: "device",
       chapter: "Discover",
       title: "Appearance, accessibility and data",
-      body: "Make Pulse comfortable on your device: theme and accent colour, larger text, reduced motion, offline snapshots, low-data polling and installable PWA mode.",
+      body: "Make Pulse comfortable on your device: theme and accent colour, larger text, reduced motion, offline snapshots, low-data polling, installable PWA mode, and your own AI key for higher limits.",
       tips: [
         "Text size and reduced motion are device-level preferences.",
         "Low-data mode backs off polling and sends Save-Data.",
@@ -481,14 +499,36 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     },
   ];
 
+  if (isStaff(user)) {
+    const staffUnlocked = Boolean(user?.mfa_enabled && user?.mfa_recent);
+    steps.push({
+      key: "staff",
+      chapter: "Staff",
+      title: "Staff console and operations",
+      body:
+        "Your staff roles unlock the admin console and, where permitted, operations. Accounts are approved or suspended here; roles are assigned by Super Admins; notices, moderation, feature flags and catalog overrides are audited." +
+        (staffUnlocked
+          ? ""
+          : " On this visit the console shows the MFA gate until you confirm an authenticator code; that gate is the spotlighted card."),
+      tips: [
+        "Staff access always requires MFA and sensitive actions require a recent step-up.",
+        "Every mutation is written to the HMAC hash-chained audit log.",
+        "Feature flags pause phases without deleting student progress.",
+      ],
+      route: "/admin",
+      icon: ShieldCheck,
+      selectors: PAGE_TARGETS,
+    });
+  }
+
   steps.push({
     key: "finish",
     chapter: "Welcome",
     title: "You're ready to explore",
-    body: "That's the whole platform. Start with Today, dive into the study loop and explore the sample data at your own pace.",
+    body: "That's the whole platform. Start with Today, link PESU Academy if you have not already, and build the study loop that fits your week.",
     tips: [
       "Finish to mark onboarding complete and return to the dashboard.",
-      "Replay any time from the sidebar Platform tour button, Explore, Settings, or the command palette.",
+      "Replay any time from Explore, Settings, or the command palette.",
       "Your tour progress is saved to your account and works across devices.",
     ],
     route: "/",
@@ -503,19 +543,19 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     const pausedNotes: Record<string, string> = {};
     if (!phaseOn("achievements", true)) {
       pausedNotes.achievements =
-        "Achievements are currently paused on this deployment; your saved progress returns when the phase is re-enabled.";
+        "Achievements are currently paused on this deployment; your saved progress returns when staff re-enable the phase.";
     }
     if (!phaseOn("rewards", false)) {
       pausedNotes.rewards =
-        "Rewards are currently paused on this deployment; this page shows the paused state and your saved items return when the phase is re-enabled.";
+        "Rewards are currently paused on this deployment; this page shows the paused state and your saved items return when staff re-enable the phase.";
     }
     if (!phaseOn("leaderboards", false)) {
       pausedNotes.leaderboards =
-        "Leaderboards are currently disabled on this deployment; this page explains the opt-in rankings until the phase is enabled.";
+        "Leaderboards are currently disabled on this deployment; this page explains the opt-in rankings until staff enable the phase.";
     }
     if (!phaseOn("duels", true)) {
       pausedNotes.duels =
-        "Pulse Duel is currently paused on this deployment; this page shows the paused state until the phase is re-enabled.";
+        "Pulse Duel is currently paused on this deployment; this page shows the paused state until staff re-enable it.";
     }
     for (const step of steps) {
       const note = pausedNotes[step.key];
@@ -579,6 +619,7 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     ai_bundle: [],
     study_analytics: ["/flashcards/analytics"],
     study_buddy: ["/study-buddy/overview"],
+    ai_tutor: ["/ai/status", "/materials"],
     section: ["/section", "/section/notices"],
     clubs: ["/clubs"],
     chat: ["/chat/threads", "/chat/wallpaper"],
@@ -589,8 +630,9 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     profile: user?.id ? [`/profile/${user.id}`] : [],
     invite: ["/invites/me"],
     explore: [],
-    privacy: ["/settings"],
-    device: ["/settings"],
+    privacy: ["/settings", "/ai/status"],
+    device: ["/settings", "/ai/status"],
+    staff: ["/admin/overview", "/admin/roles"],
     finish: [
       "/dashboard",
       "/today",

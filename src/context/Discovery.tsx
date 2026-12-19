@@ -38,6 +38,7 @@ export interface DiscoveryContext {
   at_risk_subjects: number;
   shared_items: number;
   indexed_pdfs: number;
+  has_byok: boolean;
   ai_configured: boolean;
 }
 
@@ -46,6 +47,7 @@ const EMPTY_CONTEXT: DiscoveryContext = {
   at_risk_subjects: 0,
   shared_items: 0,
   indexed_pdfs: 0,
+  has_byok: false,
   ai_configured: false,
 };
 
@@ -281,6 +283,12 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
         reason: `You have ${context.indexed_pdfs} indexed PDF${
           context.indexed_pdfs === 1 ? "" : "s"
         }. Search inside them instead of opening each file.`,
+      });
+    }
+    if (context.ai_configured && !context.has_byok) {
+      contextual.push({
+        key: "byok",
+        reason: "You can add your own AI key and skip the shared daily quota.",
       });
     }
     const contextualKey = new Set(eligible.map((feature) => feature.key));

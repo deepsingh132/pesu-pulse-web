@@ -12,7 +12,7 @@ Subject to the conditions below, you are granted a limited, non-exclusive,
 non-transferable, revocable license to:
 
 1. View and read the source code.
-2. Clone the repository and run the demo locally for personal, educational, or
+2. Clone the repository and run the frontend locally for personal, educational, or
    evaluation purposes.
 3. Modify the source code for personal, educational, or evaluation purposes.
 4. Submit issues, patches, and pull requests to this repository for

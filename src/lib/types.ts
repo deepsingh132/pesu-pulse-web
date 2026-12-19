@@ -26,6 +26,7 @@ export interface User {
   id: number;
   email: string;
   display_name: string;
+  is_admin: boolean;
   linked: boolean;
   srn: string | null;
   name: string | null;
@@ -34,10 +35,12 @@ export interface User {
   section?: string | null;
   branch?: string | null;
   program?: string | null;
+  needs_relogin: boolean;
   access_status: AccessStatus;
   status_reason: string | null;
   requested_at: string | null;
   approved_at: string | null;
+  support_email: string | null;
   gamification_enabled: boolean;
   onboarding_completed: boolean;
   platform_features: Record<string, boolean>;
@@ -46,8 +49,308 @@ export interface User {
   jago_cosmetic: string;
   profile_title: string;
   is_owner: boolean;
+  email_verified: boolean;
+  mfa_enabled: boolean;
+  mfa_required: boolean;
+  mfa_recent: boolean;
+  mfa_step_up_minutes: number;
+  is_staff?: boolean;
+  roles?: string[];
+  role_labels?: string[];
+  permissions?: string[];
   chat_muted_until?: string | null;
   chat_mute_reason?: string;
+}
+
+export interface AuthSession {
+  id: string;
+  current: boolean;
+  created_at: string | null;
+  last_seen_at: string | null;
+  expires_at: string | null;
+  absolute_expires_at: string | null;
+  user_agent: string;
+}
+
+export interface AuthSessionsPayload {
+  current_id: string | null;
+  sessions: AuthSession[];
+}
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  display_name: string;
+  access_status: AccessStatus;
+  status_reason: string | null;
+  is_admin: boolean;
+  is_staff?: boolean;
+  roles?: string[];
+  role_labels?: string[];
+  created_at: string | null;
+  approved_at: string | null;
+  last_sync_at?: string | null;
+  srn: string | null;
+  class_name?: string | null;
+  has_pesu_link: boolean;
+  is_self: boolean;
+  email_verified: boolean;
+  invited_by?: { id: number; name: string; email: string } | null;
+  can_moderate?: boolean;
+  can_change_roles?: boolean;
+}
+
+export interface StaffRoleDefinition {
+  key: string;
+  label: string;
+  description: string;
+  permissions: string[];
+}
+
+export interface StaffRolesPayload {
+  roles: StaffRoleDefinition[];
+  permissions: Record<string, string>;
+}
+
+export interface StaffNotice {
+  id: number;
+  section_key: string;
+  section_label: string;
+  body: string;
+  created_at: string | null;
+  is_official: boolean;
+  pinned: boolean;
+  author_id: number;
+  author_name: string;
+  author_email: string;
+}
+
+export interface StaffNoticesPayload {
+  sections: { key: string; label: string }[];
+  notices: StaffNotice[];
+  can_manage_official: boolean;
+}
+
+export interface ChatReport {
+  id: number;
+  reason: string;
+  status: string;
+  created_at: string | null;
+  reviewed_at: string | null;
+  resolution_note: string;
+  message: {
+    id: number;
+    body: string;
+    kind: string;
+    deleted: boolean;
+    created_at: string | null;
+  };
+  thread: { id: number; kind: string };
+  author: {
+    id: number;
+    email: string;
+    display_name: string;
+    srn: string | null;
+    roles: string[];
+    role_labels: string[];
+    is_staff: boolean;
+    chat_muted_until: string | null;
+    chat_mute_reason: string;
+    can_moderate: boolean;
+  };
+  reporter: { id: number; display_name: string; email: string };
+}
+
+export interface ChatReportsPayload {
+  reports: ChatReport[];
+  count: number;
+}
+
+export interface AdminClubRequest {
+  id: number;
+  name: string;
+  topic: string;
+  topic_label: string;
+  description: string;
+  status: "pending" | "active" | "rejected";
+  status_reason: string;
+  owner_id: number;
+  thread_id: number | null;
+  created_at: string | null;
+  reviewed_at: string | null;
+  owner: {
+    id: number;
+    name: string;
+    email: string;
+    srn: string;
+  };
+}
+
+export interface AdminClubRequestsPayload {
+  clubs: AdminClubRequest[];
+  count: number;
+}
+
+export interface AdminAuditEntry {
+  id: number;
+  ts: string;
+  actor_email: string | null;
+  target_email: string | null;
+  action: string;
+  detail: Record<string, unknown>;
+  hash: string;
+}
+
+export interface AdminFeatureFlag {
+  key: string;
+  phase: number | string;
+  label: string;
+  description: string;
+  enabled: boolean;
+  source: "database" | "environment";
+  updated_at: string | null;
+  updated_by: number | null;
+}
+
+export interface AdminFeaturesPayload {
+  flags: AdminFeatureFlag[];
+}
+
+export interface AdminAnalyticsPoint {
+  date: string;
+  dau: number;
+  reviews: number;
+  goals_met: number;
+}
+
+export interface AdminAnalytics {
+  generated_at: string;
+  timezone: string;
+  days: number;
+  active_users: number;
+  dau: number;
+  dau_pct: number;
+  dau_series: AdminAnalyticsPoint[];
+  streak_distribution: { label: string; count: number }[];
+  goals: {
+    daily: { active: number; met: number; pct: number };
+    weekly: { active: number; met: number; pct: number; target_reviews: number };
+  };
+  challenges: {
+    participants: number;
+    completed: number;
+    claimed: number;
+    participation_pct: number;
+  };
+  leaderboards: {
+    eligible: number;
+    opted_in: number;
+    pct: number;
+    alias_count: number;
+  };
+  rewards: { chests_this_week: number; freeze_tokens_outstanding: number };
+  duels: { matches_this_week: number };
+  abuse: { open_flags: number };
+  features: Record<string, boolean>;
+  privacy: string;
+}
+
+export interface AdminCatalogBadge {
+  key: string;
+  title: string;
+  description: string;
+  tier: "common" | "uncommon" | "rare" | "epic";
+  xp: number;
+  metric: string;
+  target: number;
+  title_reward: string | null;
+  active: boolean;
+  is_default: boolean;
+}
+
+export interface AdminCatalogChallenge {
+  key: string;
+  title: string;
+  description: string;
+  period: "daily" | "weekly" | "one_off";
+  metric: string;
+  target: number;
+  xp: number;
+  active: boolean;
+  is_default: boolean;
+}
+
+export interface AdminCatalogPayload {
+  badges: AdminCatalogBadge[];
+  challenges: AdminCatalogChallenge[];
+  metrics: {
+    badges: string[];
+    challenges: string[];
+    tiers: string[];
+    periods: string[];
+  };
+}
+
+export interface AdminAbuseFlag {
+  id: number;
+  user_id: number;
+  user_email: string | null;
+  user_name: string | null;
+  kind: string;
+  severity: "high" | "medium" | "low";
+  detail: Record<string, unknown>;
+  status: string;
+  created_at: string;
+}
+
+export interface AdminAbusePayload {
+  flags: AdminAbuseFlag[];
+  count: number;
+}
+
+export interface AdminRecalculate {
+  ok: boolean;
+  dry_run: boolean;
+  user: { id: number; email: string };
+  streaks: {
+    before: Record<string, number | string | null>;
+    after: Record<string, number | string | null>;
+  } | null;
+  points: {
+    activity_rows: number;
+    awards: number;
+    old_points: number;
+    new_points: number;
+    total_before: number;
+    total_after: number;
+  } | null;
+}
+
+export interface AdminOverview {
+  me: number;
+  stats: {
+    total: number;
+    active: number;
+    pending: number;
+    suspended: number;
+    rejected: number;
+    admins: number;
+    staff?: number;
+  };
+  pending_ids: number[];
+  users: AdminUser[];
+  audit: AdminAuditEntry[];
+  audit_check: {
+    valid: boolean;
+    entries: number;
+    broken_at?: number;
+    message: string;
+  } | null;
+  mail_configured: boolean;
+  mail_provider: string;
+  support_email: string | null;
+  me_roles?: string[];
+  me_permissions?: string[];
 }
 
 export interface Subject {
@@ -297,6 +600,7 @@ export interface NotificationPrefs {
   flashcards: boolean;
   notices: boolean;
   chat: boolean;
+  duels: boolean;
   quiet_start: string;
   quiet_end: string;
   daily_cap: number;
@@ -319,6 +623,7 @@ export interface SettingsPayload {
   share_attendance: boolean;
   chat_enabled: boolean;
   chat_privacy: "everyone" | "course" | "section" | "nobody";
+  duel_reaction_names: boolean;
   photo_privacy: "everyone" | "course" | "section" | "nobody";
   profile_bio: string;
   profile_visibility: "everyone" | "course" | "section" | "nobody";
@@ -340,6 +645,7 @@ export interface SettingsPayload {
   selected_batch_class_id: number | null;
   email: string;
   email_configured: boolean;
+  email_provider?: "resend" | "sendgrid";
   last_email_date?: string | null;
   last_absence_email_date?: string | null;
   last_email_kind?: string;
@@ -363,7 +669,8 @@ export interface Dashboard {
   };
   link: {
     linked: boolean;
-      last_login_at: string | null;
+    needs_relogin: boolean;
+    last_login_at: string | null;
     last_sync_at: string | null;
     last_sync_ok: boolean | null;
     last_sync_error: string | null;
@@ -467,7 +774,7 @@ export interface InviteCode {
   id: number;
   code: string;
   label: string;
-  kind: "personal";
+  kind: "admin" | "personal";
   created_by?: number | null;
   created_at: string | null;
   expires_at: string | null;
@@ -478,9 +785,17 @@ export interface InviteCode {
   status: InviteStatus;
 }
 
+export interface InvitesPayload {
+  codes: InviteCode[];
+  /** The shared code from INVITE_CODE in .env, if configured. */
+  legacy_code: string | null;
+  registration_open: boolean;
+}
+
 export interface PersonalInvitePayload {
   invite: InviteCode;
   share_url: string;
+  approval_required: boolean;
 }
 
 export interface SectionMember {
@@ -489,6 +804,7 @@ export interface SectionMember {
   display_name: string;
   srn: string | null;
   photo: string | null;
+  is_admin: boolean;
   is_self: boolean;
   linked: boolean;
   last_sync_at: string | null;
@@ -701,8 +1017,13 @@ export interface Club {
   topic: string;
   topic_label: string;
   description: string;
+  icon: string;
   owner_id: number;
   thread_id: number | null;
+  status: "pending" | "active" | "rejected";
+  status_reason: string;
+  is_feedback: boolean;
+  muted: boolean;
   member_count: number;
   joined: boolean;
   unread: number;
@@ -723,8 +1044,10 @@ export interface ClubMember {
 export interface ClubDetail {
   club: Club;
   members: ClubMember[];
+  members_visible: boolean;
   joined: boolean;
   can_manage: boolean;
+  can_edit: boolean;
 }
 
 export interface ClubListPayload {
@@ -774,6 +1097,8 @@ export interface ChatMessage {
   receipt?: ChatReceiptState | null;
   read_count?: number;
   delivered_count?: number;
+  pinned?: boolean;
+  pinned_at?: string | null;
 }
 
 export interface SearchItem {
@@ -963,6 +1288,19 @@ export interface FlashcardDeck {
   can_share?: boolean;
 }
 
+export interface FlashcardSourceMaterial {
+  doc_id: string;
+  source: "slide" | "course";
+  page: number;
+  subject_id: number;
+  subject_code: string;
+  subject_title: string;
+  coursecontent_id: number;
+  class_no: string;
+  kind: string;
+  title: string;
+}
+
 export interface Flashcard {
   id: number;
   deck_id: number;
@@ -990,6 +1328,7 @@ export interface Flashcard {
   ai_note: string;
   ai_checked_at: string | null;
   deck_title?: string;
+  source_material?: FlashcardSourceMaterial | null;
 }
 
 export interface StreakDay {
@@ -1294,6 +1633,73 @@ export interface StudyBuddyPaper {
 }
 
 
+export interface AiByokKey {
+  provider: "gemini" | "groq" | "openrouter";
+  hint: string;
+  model: string;
+}
+
+export interface AiTutorStatus {
+  configured: boolean;
+  server_configured: boolean;
+  providers: string[];
+  byok: boolean;
+  byok_keys: AiByokKey[];
+  unlimited: boolean;
+  opted_in: boolean;
+  daily_limit: number;
+  used_today: number;
+  remaining: number;
+  cache_days: number;
+}
+
+export interface AiTutorCitation {
+  title: string;
+  page: number;
+  doc_id: string;
+  source: string;
+  subject_code: string;
+  subject_title: string;
+  kind?: "material" | "deck";
+  deck_id?: number;
+  card_id?: number;
+}
+
+export interface AiChatThread {
+  id: number;
+  title: string;
+  message_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AiChatMessage {
+  id: number;
+  thread_id: number;
+  role: "user" | "assistant";
+  content: string;
+  citations: AiTutorCitation[];
+  provider: string;
+  model: string;
+  cached: boolean;
+  created_at: string | null;
+}
+
+export interface AiTutorAnswer {
+  thread_id?: number;
+  user_message_id?: number;
+  assistant_message_id?: number;
+  answer: string;
+  citations: AiTutorCitation[];
+  provider: string;
+  model: string;
+  cached: boolean;
+  byok?: boolean;
+  unlimited?: boolean;
+  remaining: number | null;
+}
+
+
 export interface MaterialRunStatus {
   id?: number;
   scope?: string;
@@ -1445,6 +1851,12 @@ export type DuelStatus =
   | "expired";
 
 export type DuelResult = "win" | "loss" | "draw" | null;
+export type DuelMode = "duel" | "multi";
+export type DuelParticipantStatus =
+  | "invited"
+  | "joined"
+  | "declined"
+  | "forfeited";
 
 export interface DuelPlayer {
   id: number;
@@ -1452,6 +1864,11 @@ export interface DuelPlayer {
   photo: string | null;
   score: number;
   connected?: boolean;
+  ready?: boolean;
+  status?: DuelParticipantStatus;
+  role?: "host" | "player";
+  is_host?: boolean;
+  is_me?: boolean;
 }
 
 export interface DuelQuestionState {
@@ -1464,7 +1881,17 @@ export interface DuelQuestionState {
   my_answer: number | null;
   opponent_answered: boolean;
   both_answered: boolean;
+  all_answered?: boolean;
+  answered_count?: number;
+  player_count?: number;
   correct_index: number | null;
+}
+
+export interface DuelLastAnswer {
+  user_id: number;
+  choice: number;
+  is_correct: boolean;
+  is_me: boolean;
 }
 
 export interface DuelLastQuestion {
@@ -1476,14 +1903,33 @@ export interface DuelLastQuestion {
   opponent_answer: number | null;
   my_correct: boolean;
   opponent_correct: boolean;
+  answers?: DuelLastAnswer[];
 }
 
 export interface DuelRules {
   question_count: number;
   seconds_per_question: number;
+  question_count_options: number[];
+  seconds_per_question_options: number[];
+  min_question_count: number;
+  min_players: number;
+  max_players: number;
   complete_xp: number;
   win_xp: number;
   daily_xp_cap: number;
+}
+
+export interface DuelLobbyState {
+  joined_count: number;
+  invited_count: number;
+  ready_count: number;
+  min_players: number;
+  max_players: number;
+  is_ready: boolean;
+  can_ready: boolean;
+  can_start?: boolean;
+  all_ready: boolean;
+  waiting_for: string[];
 }
 
 export interface DuelPauseState {
@@ -1504,12 +1950,53 @@ export interface DuelPauseState {
   max_total_seconds: number;
 }
 
+export interface DuelChatState {
+  enabled: boolean;
+  blocked_until: string | null;
+  strikes: number;
+}
+
+export interface DuelChatMessage {
+  id: string;
+  match_id: number;
+  user_id: number;
+  name: string;
+  text: string;
+  created_at: string;
+}
+
+export interface DuelContextLine {
+  id: string;
+  category: "win" | "lose" | "draw" | "any";
+  text: string;
+}
+
+export interface DuelReactionsState {
+  context: DuelContextLine[];
+}
+
+export interface DuelReactionEvent {
+  event_id: string;
+  match_id: number;
+  reaction_id: string;
+  kind: "quick" | "emote" | "context";
+  category: "win" | "lose" | "draw" | "any" | "";
+  text: string;
+  emoji: string;
+  animated: boolean;
+  sender_id: number;
+  sender_name: string;
+  created_at: string;
+}
+
 export interface DuelState {
   enabled: boolean;
   id: number;
   code: string;
   join_url: string;
   status: DuelStatus;
+  mode: DuelMode;
+  max_players: number;
   deck_title: string;
   total_questions: number;
   seconds_per_question: number;
@@ -1517,6 +2004,8 @@ export interface DuelState {
   score: { mine: number; opponent: number };
   me: DuelPlayer;
   opponent: DuelPlayer | null;
+  players: DuelPlayer[];
+  lobby: DuelLobbyState;
   is_host: boolean;
   is_guest: boolean;
   winner_id: number | null;
@@ -1533,6 +2022,8 @@ export interface DuelState {
   started_at: string | null;
   finished_at: string | null;
   expires_at: string | null;
+  chat?: DuelChatState;
+  reactions?: DuelReactionsState | null;
   server_now?: string | null;
   rules: DuelRules;
 }
@@ -1540,10 +2031,19 @@ export interface DuelState {
 export interface DuelSummary {
   id: number;
   status: DuelStatus;
+  mode: DuelMode;
+  max_players: number;
+  total_questions: number;
+  seconds_per_question: number;
   deck_title: string;
   opponent: DuelPlayer | null;
+  players: DuelPlayer[];
   my_score: number;
   opponent_score: number;
+  joined_count: number;
+  invited_count: number;
+  ready_count: number;
+  player_count: number;
   result: DuelResult;
   winner_id: number | null;
   end_reason: string;
@@ -1568,6 +2068,7 @@ export interface DuelListPayload {
   xp_today: number;
   invites: DuelSummary[];
   outgoing: DuelSummary[];
+  lobbies: DuelSummary[];
   active: DuelSummary[];
   history: DuelSummary[];
   rules: DuelRules;
@@ -1600,6 +2101,9 @@ export interface DuelPreview {
     photo: string | null;
   };
   deck_title: string;
+  mode: DuelMode;
+  max_players: number;
+  player_count: number;
   total_questions: number;
   seconds_per_question: number;
   is_host: boolean;
@@ -1645,6 +2149,7 @@ export interface LeaderboardPayload {
   opted_in: boolean;
   display_mode: "name" | "alias";
   alias: string;
+  is_staff: boolean;
   rules: {
     public_limit: number;
     snapshot_ttl_seconds: number;

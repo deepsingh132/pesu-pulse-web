@@ -82,7 +82,7 @@ export async function shareSummaryCard({
   ctx.fillText(
     typeof window !== "undefined"
       ? window.location.host
-      : "demo.local",
+      : "pesupulse.vercel.app",
     112,
     1302,
   );

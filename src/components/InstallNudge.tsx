@@ -66,8 +66,13 @@ export function InstallNudge() {
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("embed");
+  const onOpenLanding =
+    typeof window !== "undefined" && window.location.pathname === "/open";
   const onAuthPage =
-    typeof window !== "undefined" && window.location.pathname === "/login";
+    typeof window !== "undefined" &&
+    ["/login", "/forgot-password", "/reset-password", "/verify-email"].includes(
+      window.location.pathname,
+    );
 
   useEffect(() => {
     try {
@@ -100,6 +105,7 @@ export function InstallNudge() {
 
   if (
     embedded ||
+    onOpenLanding ||
     onAuthPage ||
     install.installed ||
     snoozed ||

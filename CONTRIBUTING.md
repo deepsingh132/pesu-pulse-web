@@ -1,60 +1,52 @@
-# Contributing
+# Contributing to PESU Pulse Web
 
-Thanks for taking a look at PESU Pulse. This repository is a source-available frontend
-demo. Contributions to the frontend are welcome under the terms in `LICENSE.md`.
+Thanks for your interest in contributing to the PESU Pulse frontend. This repository is the public frontend source of truth; accepted changes are synced into the private PESU Pulse platform repository after review and then go through its full staging/production gates.
 
 ## Ground rules
 
-- **Frontend only.** Do not add backend services, server configuration,
-  deployment scripts, secrets, production URLs, or private infrastructure.
-- **Sample data only.** Every name, email, SRN, mark, chat message, and
-  screenshot must be clearly fictional. Never add real student data, real
-  credentials, screenshots with personal information, or production dumps.
-- **Student-facing scope.** Keep changes focused on student flows and local mock
-  mode.
-- **No API stability promise.** Routes, mock endpoints, types, and fixtures are
-  illustrative and may change without notice. There is no public backend API.
-- **Keep the demo self-contained.** `npm run dev` and `npm run build` must work
-  without any network backend. Add or update mock handlers in `src/demo/` when
-  adding a screen that needs data.
-- **Respect third-party assets.** Only contribute assets you created or that
-  are clearly licensed for this use. Keep the "unofficial, not affiliated with
-  PES University" disclaimer in copy and docs.
-
-## Development
-
-Requirements: Node.js 20+ and npm.
-
-```bash
-npm ci
-npm run dev
-npm run typecheck
-npm run build
-```
-
-The app auto-signs into the demo via the mock `/auth/me` endpoint. All demo
-state lives in memory in the browser and resets on reload.
-
-## Project layout
-
-- `src/pages/` — student-facing route screens
-- `src/components/` — shared UI and feature components
-- `src/context/` — auth, tours, discovery, and toasts
-- `src/lib/` — API client, offline cache, types, formatting, theme tokens
-- `src/demo/` — sample fixtures and browser-side mock API
-- `public/` — PWA manifest, icons, service worker, and metadata
+- **Frontend only.** Do not add backend services, databases, credential vaults, infrastructure/deployment config, secrets, production environment variables, real PESU endpoints requiring auth, or private platform code.
+- **No real data.** Use fictional fixtures only. Never include real student names, SRNs, emails, passwords, session tokens, API keys, OTPs, screenshots with personal information, or production data.
+- **Privacy-by-default.** Do not add third-party analytics, trackers, advertising, session replay or unreviewed external origins/scripts. New dependencies or external services need maintainer privacy/security review.
+- **Keep changes scoped.** Explain the user-facing change and include tests for behaviour changes.
+- **Licensing.** By submitting a contribution you agree it is licensed under `LICENSE.md`; keep attribution, license and disclaimer notices.
 
 ## Pull requests
 
-1. Keep changes focused and explain the user-facing reason in a sentence or two.
-2. Run `npm run typecheck` and `npm run build`.
-3. Include sample data for any new page state.
-4. Do not include screenshots or text with real personal information.
-5. By submitting a contribution you agree to license it under `LICENSE.md`.
+Open PRs against `main`. Protected branch rules require:
 
-## Licensing reminder
+- all CI checks passing (`policy`, `frontend`, `required`),
+- maintainer / Code Owner approval,
+- resolved review conversations and a linear history,
+- the required privacy & security checklist in the PR template — keep and check all four items.
 
-This is a custom source-available license, not an OSI-approved open-source
-license. Contributions may be accepted into the demo and incorporated into
-other project versions. Commercial reuse, hosted clones, and public deployments
-are not permitted without prior written permission.
+CI runs typecheck, Vitest tests with coverage thresholds, production build, production dependency audit, privacy guardrails, repo policy checks and gitleaks secret scanning. Do not bypass or weaken these checks in a feature PR; policy/CI changes require explicit maintainer review.
+
+## Local checks
+
+Requires Node.js 20+.
+
+```bash
+npm ci
+npm run check
+node scripts/ci/check-frontend-guardrails.mjs
+```
+
+Useful commands:
+
+- `npm test` — Vitest tests
+- `npm run test:ci` — tests with coverage thresholds
+- `npm run typecheck` — TypeScript check
+- `npm run build` — production build
+- `npm run dev` — Vite dev server (authenticated keys need the private backend; UI/tests work without it)
+
+## Sensitive areas
+
+Extra maintainer review is required for changes touching authentication/session UX, admin/staff UI, credential/API-key UI, AI/email/push/GIF flows, offline cache/IndexedDB, HTML rendering, `Trust`/`Settings` copy, dependencies, scripts/CI or `.github/`.
+
+## Reporting security issues
+
+Do not open public issues for vulnerabilities. Follow [`SECURITY.md`](SECURITY.md) and report privately through GitHub Security Advisories for this repository.
+
+## Review and sync
+
+Maintainers merge accepted PRs to public `main`. A sync workflow in the private platform repo imports the exact accepted commit into the private frontend tree for full integration testing. Production deployment happens only from the private repository after staging verification.

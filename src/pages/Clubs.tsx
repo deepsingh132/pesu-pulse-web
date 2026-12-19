@@ -1,28 +1,45 @@
 import {
   ArrowLeft,
+  ArrowRight,
+  Bell,
+  BellOff,
   Briefcase,
   Check,
   CheckCheck,
+  ChevronRight,
   Clock3,
   Code2,
-  Compass,
   Gamepad2,
   GraduationCap,
+  Info,
   LogOut,
+  MoreHorizontal,
   Music,
   Palette,
+  Pencil,
+  Pin,
   Plus,
   Search,
   Send,
   ShieldCheck,
   Sparkles,
   Trash2,
+  TriangleAlert,
   Trophy,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { useSearchParams } from "react-router-dom";
+
+import { useAuth } from "../context/Auth";
 
 import {
   ChatWallpaper,
@@ -33,7 +50,10 @@ import {
   ChatGifButton,
   isDirectGifUrl,
 } from "../components/ChatGif";
+import { ChatText } from "../components/ChatText";
+import { ClubIconPicker, getClubIcon } from "../components/ClubIcons";
 import { ChatEmojiPicker } from "../components/EmojiPicker";
+import { FormattedChatInput } from "../components/FormattedChatInput";
 import {
   QuotedChatReply,
   ReplyComposerBar,
@@ -48,6 +68,7 @@ import {
   Field,
   Input,
   Modal,
+  ModalButton,
   Skeleton,
   cx,
 } from "../components/ui";
@@ -146,9 +167,17 @@ function topicStyle(topic: string) {
   return TOPIC_STYLE[topic] ?? TOPIC_STYLE.other;
 }
 
-function TopicMark({ topic, size = "md" }: { topic: string; size?: "sm" | "md" }) {
+function ClubMark({
+  topic,
+  icon,
+  size = "md",
+}: {
+  topic: string;
+  icon?: string;
+  size?: "sm" | "md";
+}) {
   const style = topicStyle(topic);
-  const Icon = style.icon;
+  const Icon = getClubIcon(icon) ?? style.icon;
   return (
     <span
       className={cx(
@@ -287,24 +316,25 @@ function MessageTicks({ message }: { message: ChatMessage }) {
 export function ClubsPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const { data, loading, refetch } = useApi<ClubListPayload>("/clubs", {
+  const { data, loading, error, refetch } = useApi<ClubListPayload>("/clubs", {
     pollMs: 30_000,
   });
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const clubParam = params.get("club");
+  const parsedClubId = clubParam === null ? Number.NaN : Number(clubParam);
+  const selectedId =
+    Number.isInteger(parsedClubId) && parsedClubId > 0 ? parsedClubId : null;
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");
   const [joining, setJoining] = useState<number | null>(null);
+  const [requestsOpen, setRequestsOpen] = useState(false);
 
-  useEffect(() => {
-    const clubParam = params.get("club");
-    if (!clubParam) return;
-    const id = Number(clubParam);
-    if (Number.isFinite(id)) setSelectedId(id);
+  function selectClub(id: number | null) {
     const next = new URLSearchParams(params);
-    next.delete("club");
+    if (id === null) next.delete("club");
+    else next.set("club", String(id));
     setParams(next, { replace: true });
-  }, [params, setParams]);
+  }
 
   const topics = data?.topics?.length ? data.topics : FALLBACK_TOPICS;
   const visible = useMemo(() => {
@@ -318,15 +348,16 @@ export function ClubsPage() {
         .includes(needle);
     });
   }, [data, query, topic]);
-  const joined = visible.filter((club) => club.joined);
-  const discover = visible.filter((club) => !club.joined);
+  const requests = visible.filter((club) => club.status !== "active");
+  const joined = visible.filter((club) => club.status === "active" && club.joined);
+  const discover = visible.filter((club) => club.status === "active" && !club.joined);
 
   async function joinClub(club: Club) {
     setJoining(club.id);
     try {
       await api.post(`/clubs/${club.id}/join`);
       await refetch(true);
-      setSelectedId(club.id);
+      selectClub(club.id);
       toast.push(`Joined ${club.name}`, "success");
     } catch (err) {
       toast.push(
@@ -346,7 +377,7 @@ export function ClubsPage() {
         onCreated={async (id) => {
           setCreateOpen(false);
           await refetch(true);
-          setSelectedId(id);
+          selectClub(id);
         }}
       />
     );
@@ -354,54 +385,61 @@ export function ClubsPage() {
 
   if (selectedId !== null) {
     return (
-      <div className="space-y-4">
-        <ClubRoom
-          clubId={selectedId}
-          onBack={() => setSelectedId(null)}
-          onChanged={() => void refetch(true)}
-        />
+      <div className="flex h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-0 flex-col overflow-hidden lg:h-[calc(100dvh-6.5rem)]">
+        <div className="min-h-0 flex-1">
+          <ClubRoom
+            clubId={selectedId}
+            onBack={() => selectClub(null)}
+            onChanged={() => void refetch(true)}
+          />
+        </div>
+        <p className="shrink-0 pt-2 text-[10px] leading-relaxed text-dim">
+          Club rooms are public to approved students. Mute notifications or leave
+          the club anytime.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
-            Student communities
-          </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Compass className="size-6 text-lime" />
-            E-Clubs
-          </h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">
-            Topic-led clubs for tech, cybersecurity, sports, music and everything
-            in between. Join a room, meet your people and keep the conversation
-            going.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={() => setCreateOpen(true)}>
+    <div className="space-y-5 pb-1">
+      <header>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-lime sm:block">
+              Student communities
+            </p>
+            <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[30px]">
+              E-Clubs
+            </h1>
+          </div>
+          <Button
+            onClick={() => setCreateOpen(true)}
+            className="shrink-0"
+          >
             <Plus className="size-4" />
             Create club
           </Button>
         </div>
+        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-muted sm:text-sm">
+          Topic-led clubs for tech, cybersecurity, sports, music and everything in
+          between.
+        </p>
       </header>
 
-      <Card className="p-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-dim" />
+      <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-4">
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-dim" />
             <input
               aria-label="Search clubs, topics or ideas"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search clubs, topics or ideas…"
-              className="w-full rounded-xl border border-line bg-elevated py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/60"
+              className="w-full rounded-xl border border-line bg-elevated py-2.5 pl-9 pr-3 text-[13px] text-ink outline-none placeholder:text-dim focus:border-lime/60 sm:text-sm"
             />
           </div>
-          <div className="flex gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
             <TopicChip
               active={topic === "all"}
               label="All"
@@ -417,14 +455,29 @@ export function ClubsPage() {
             ))}
           </div>
         </div>
-      </Card>
+      </div>
 
       {loading && !data ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
+        <div className="space-y-5">
+          <Skeleton className="h-12 w-full" />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <Skeleton className="h-44 w-full" />
+            <Skeleton className="h-44 w-full" />
+            <Skeleton className="h-44 w-full" />
+          </div>
         </div>
+      ) : error && !data ? (
+        <Card>
+          <EmptyState
+            title="Could not load E-Clubs"
+            body={error}
+            action={
+              <Button variant="secondary" onClick={() => void refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        </Card>
       ) : visible.length === 0 ? (
         <Card>
           <EmptyState
@@ -445,15 +498,36 @@ export function ClubsPage() {
           />
         </Card>
       ) : (
-        <div className="space-y-7">
+        <div className="space-y-6">
+          {requests.length > 0 ? (
+            <>
+              <RequestsBanner
+                clubs={requests}
+                open={requestsOpen}
+                onToggle={() => setRequestsOpen((value) => !value)}
+              />
+              {requestsOpen ? (
+                <ClubSection
+                  title="Your requests"
+                  subtitle="Waiting for a moderator to review"
+                  clubs={requests}
+                  joining={joining}
+                  onOpen={selectClub}
+                  onJoin={joinClub}
+                  columns={2}
+                />
+              ) : null}
+            </>
+          ) : null}
           {joined.length > 0 ? (
             <ClubSection
               title="Your clubs"
               subtitle="Rooms you already belong to"
               clubs={joined}
               joining={joining}
-              onOpen={setSelectedId}
+              onOpen={selectClub}
               onJoin={joinClub}
+              columns={2}
             />
           ) : null}
           <ClubSection
@@ -461,8 +535,9 @@ export function ClubsPage() {
             subtitle="Public clubs open to approved PESU Pulse students"
             clubs={discover}
             joining={joining}
-            onOpen={setSelectedId}
+            onOpen={selectClub}
             onJoin={joinClub}
+            columns={3}
             createTile
             onCreate={() => setCreateOpen(true)}
           />
@@ -473,8 +548,49 @@ export function ClubsPage() {
         E-Clubs are public to approved students. Be kind, stay on topic, and
         report anything that breaks the classroom code of conduct.
       </p>
-
     </div>
+  );
+}
+
+function RequestsBanner({
+  clubs,
+  open,
+  onToggle,
+}: {
+  clubs: Club[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const names = clubs
+    .slice(0, 3)
+    .map((club) => club.name)
+    .join(" · ");
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      title={open ? "Hide requests" : "View requests"}
+      className="flex w-full items-center gap-3 rounded-xl border border-amber/30 bg-amber/[0.07] px-3 py-2.5 text-left transition hover:border-amber/50 hover:bg-amber/[0.1] sm:px-4"
+    >
+      <Clock3 className="size-4 shrink-0 text-amber" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium text-ink sm:text-[13px]">
+          {clubs.length} club {clubs.length === 1 ? "request" : "requests"}{" "}
+          awaiting moderator review
+        </span>
+        <span className="mt-0.5 block truncate text-[10px] text-muted">
+          {names}
+          {clubs.length > 3 ? ` +${clubs.length - 3} more` : ""}
+        </span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-amber">
+        <span className="hidden sm:inline">
+          {open ? "Hide requests" : "View requests"}
+        </span>
+        <ArrowRight className="size-3.5 sm:size-3" aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 
@@ -491,11 +607,12 @@ function TopicChip({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cx(
         "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium transition",
         active
           ? "border-lime/40 bg-lime/10 text-lime"
-          : "border-line bg-elevated/60 text-muted hover:text-ink",
+          : "border-line bg-elevated/60 text-muted hover:border-line hover:text-ink",
       )}
     >
       {label}
@@ -510,6 +627,7 @@ function ClubSection({
   joining,
   onOpen,
   onJoin,
+  columns,
   createTile = false,
   onCreate,
 }: {
@@ -519,21 +637,29 @@ function ClubSection({
   joining: number | null;
   onOpen: (id: number) => void;
   onJoin: (club: Club) => void;
+  columns: 2 | 3;
   createTile?: boolean;
   onCreate?: () => void;
 }) {
   return (
     <section>
       <div className="mb-3 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          <p className="text-[11px] text-dim">{subtitle}</p>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink sm:text-lg">
+            {title}
+          </h2>
+          <p className="mt-0.5 text-[11px] text-dim">{subtitle}</p>
         </div>
-        <span className="text-[10px] text-dim">
+        <span className="shrink-0 text-[11px] text-dim">
           {clubs.length} {clubs.length === 1 ? "club" : "clubs"}
         </span>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={cx(
+          "grid gap-3",
+          columns === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3",
+        )}
+      >
         {clubs.map((club) => (
           <ClubCard
             key={club.id}
@@ -547,14 +673,17 @@ function ClubSection({
           <button
             type="button"
             onClick={onCreate}
-            className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface/40 p-5 text-center transition hover:border-lime/40 hover:bg-lime/[0.03]"
+            className="flex min-h-44 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-surface/40 p-5 text-center transition hover:border-lime/40 hover:bg-lime/[0.03]"
           >
-            <span className="grid size-11 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+            <span className="mb-1 grid size-10 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
               <Plus className="size-5" />
             </span>
-            <span className="text-sm font-medium text-ink">Start a club</span>
-            <span className="max-w-[14rem] text-[11px] leading-relaxed text-dim">
-              Pick a topic, name your room and invite people in.
+            <span className="text-sm font-semibold text-ink">
+              Request a club
+            </span>
+            <span className="max-w-[15rem] text-[11px] leading-relaxed text-dim">
+              Pick a topic and name your room. A moderator reviews it before it
+              goes public.
             </span>
           </button>
         ) : null}
@@ -574,56 +703,87 @@ function ClubCard({
   onOpen: () => void;
   onJoin: () => void;
 }) {
+  const isRequest = club.status !== "active";
   return (
     <div
       className={cx(
-        "group flex min-h-44 flex-col rounded-2xl border bg-surface p-4 transition",
-        club.joined
-          ? "border-lime/20 hover:border-lime/35"
-          : "border-line hover:border-lime/25",
+        "group flex min-h-44 flex-col rounded-2xl border bg-surface p-4 transition sm:p-5",
+        isRequest
+          ? "border-amber/25 hover:border-amber/40"
+          : club.joined
+            ? "border-lime/20 hover:border-lime/35"
+            : "border-line hover:border-lime/30",
       )}
     >
       <div className="flex items-start gap-3">
-        <TopicMark topic={club.topic} />
+        <ClubMark topic={club.topic} icon={club.icon} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <button
               type="button"
               onClick={onOpen}
-              className="min-w-0 text-left"
+              className="min-w-0 max-w-full text-left"
             >
-              <p className="truncate text-sm font-semibold text-ink group-hover:text-ink">
+              <span className="block truncate text-[15px] font-semibold leading-tight text-ink">
                 {club.name}
-              </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-wider text-dim">
-                {club.topic_label}
-              </p>
+              </span>
             </button>
-            {club.unread > 0 ? (
-              <span className="mt-0.5 min-w-4 rounded-full bg-lime px-1 text-center text-[9px] font-bold leading-4 text-on-primary">
+            {isRequest ? (
+              <Badge tone={club.status === "pending" ? "amber" : "danger"}>
+                {club.status === "pending" ? "pending" : "declined"}
+              </Badge>
+            ) : club.is_feedback && club.unread === 0 ? (
+              <Badge tone="sky">feedback</Badge>
+            ) : club.unread > 0 ? (
+              <span className="inline-flex min-w-[18px] shrink-0 items-center justify-center rounded-full bg-lime px-1.5 text-[10px] font-bold leading-[18px] text-on-primary">
                 {club.unread}
               </span>
             ) : club.joined ? (
-              <Badge tone="lime">joined</Badge>
+              <Badge tone="lime">Joined</Badge>
             ) : null}
           </div>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-dim">
+            {club.topic_label}
+          </p>
         </div>
       </div>
-      <p className="mt-3 line-clamp-2 min-h-8 text-[11px] leading-relaxed text-muted">
+      <p className="mt-3 line-clamp-2 min-h-8 text-xs leading-relaxed text-muted">
         {club.description || "A new student club. Drop in and say hello."}
       </p>
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <span className="inline-flex items-center gap-1 text-[10px] text-dim">
-          <Users className="size-3" />
-          {club.member_count} {club.member_count === 1 ? "member" : "members"}
-          {club.last_activity_at ? (
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-dim">
+          {isRequest ? (
             <>
-              <span className="text-line">·</span>
-              {relativeTime(club.last_activity_at)}
+              <Clock3 className="size-3 shrink-0" />
+              {club.status === "pending" ? "Under review" : "Not approved"}
             </>
-          ) : null}
+          ) : (
+            <>
+              <Users className="size-3 shrink-0" />
+              <span className="truncate">
+                {club.member_count}{" "}
+                {club.member_count === 1 ? "member" : "members"}
+                {club.muted ? (
+                  <BellOff
+                    className="ml-1 inline size-3 text-dim"
+                    aria-label="Notifications muted"
+                  />
+                ) : null}
+                {club.last_activity_at ? (
+                  <>
+                    {" "}
+                    · {relativeTime(club.last_activity_at)}
+                  </>
+                ) : null}
+              </span>
+            </>
+          )}
         </span>
-        {club.joined ? (
+        {isRequest ? (
+          <Button size="sm" variant="secondary" onClick={onOpen}>
+            View
+          </Button>
+        ) : club.joined ? (
           <Button size="sm" variant="secondary" onClick={onOpen}>
             Open
           </Button>
@@ -647,6 +807,7 @@ function ClubRoom({
   onChanged: () => void;
 }) {
   const toast = useToast();
+  const { user } = useAuth();
   const { data, loading, error, refetch } = useApi<ClubDetail>(
     `/clubs/${clubId}`,
     { pollMs: 30_000 },
@@ -656,10 +817,18 @@ function ClubRoom({
     null,
   );
   const [busy, setBusy] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIcon, setEditIcon] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
 
   const club = data?.club;
   const style = club ? topicStyle(club.topic) : TOPIC_STYLE.other;
-  const Icon = style.icon;
+  const DisplayIcon = getClubIcon(club?.icon) ?? style.icon;
+  const clubStatus = club?.status ?? "active";
+  const isActive = clubStatus === "active";
 
   async function join() {
     setBusy(true);
@@ -691,7 +860,13 @@ function ClubRoom({
       onChanged();
       onBack();
       toast.push(
-        confirmAction === "delete" ? "Club deleted" : "Left the club",
+        confirmAction === "delete"
+          ? isActive
+            ? "Club deleted"
+            : clubStatus === "pending"
+              ? "Club request cancelled"
+              : "Club request removed"
+          : "Left the club",
         "success",
       );
     } catch (err) {
@@ -704,18 +879,85 @@ function ClubRoom({
     }
   }
 
+  async function toggleMute() {
+    if (!club || !club.joined) return;
+    setMuteBusy(true);
+    try {
+      if (club.muted) {
+        await api.del(`/clubs/${clubId}/mute`);
+      } else {
+        await api.post(`/clubs/${clubId}/mute`);
+      }
+      await refetch(true);
+      onChanged();
+      toast.push(
+        club.muted
+          ? "Notifications unmuted for this club"
+          : "Muted this club",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update mute setting",
+        "error",
+      );
+    } finally {
+      setMuteBusy(false);
+    }
+  }
+
+  function openEdit() {
+    if (!club) return;
+    setEditName(club.name);
+    setEditDescription(club.description || "");
+    setEditIcon(club.icon || "");
+    setEditOpen(true);
+  }
+
+  async function saveEdit() {
+    if (!club) return;
+    const name = editName.trim();
+    if (name.length < 3) {
+      toast.push("Club name needs at least 3 characters", "error");
+      return;
+    }
+    setEditBusy(true);
+    try {
+      await api.patch(`/clubs/${clubId}`, {
+        name,
+        description: editDescription.trim(),
+        icon: editIcon,
+      });
+      await refetch(true);
+      onChanged();
+      setEditOpen(false);
+      toast.push("Club updated", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update the club",
+        "error",
+      );
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  function closeMenu(event: ReactMouseEvent<HTMLElement>) {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+  }
+
   if (loading && !data) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-80 w-full" />
-      </div>
+      <Card className="flex h-full min-h-0 flex-col gap-3 p-4">
+        <Skeleton className="h-14 w-full shrink-0" />
+        <Skeleton className="min-h-0 w-full flex-1" />
+      </Card>
     );
   }
 
   if (!data || !club) {
     return (
-      <Card>
+      <Card className="flex h-full min-h-0 items-center justify-center">
         <EmptyState
           title="Club not found"
           body={error ?? "This club may have been deleted."}
@@ -732,77 +974,415 @@ function ClubRoom({
 
   return (
     <>
-      <Card className="flex h-[36rem] min-h-[32rem] flex-col overflow-hidden p-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-line/70 px-4 py-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to E-Clubs"
-            className="rounded-lg p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
-          >
-            <ArrowLeft className="size-4" />
-          </button>
-          <TopicMark topic={club.topic} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-base font-semibold text-ink">
-                {club.name}
-              </h1>
-              <Badge tone="muted">{club.topic_label}</Badge>
-              {club.joined ? <Badge tone="lime">member</Badge> : null}
+      <Card className="flex h-full min-h-0 flex-col overflow-hidden p-0">
+        <div className="shrink-0 border-b border-line/70">
+          <div className="flex items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to E-Clubs"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-elevated text-muted transition hover:text-ink"
+            >
+              <ArrowLeft className="size-4" />
+            </button>
+            <span className="shrink-0 sm:hidden">
+              <ClubMark topic={club.topic} icon={club.icon} size="sm" />
+            </span>
+            <span className="hidden shrink-0 sm:block">
+              <ClubMark topic={club.topic} icon={club.icon} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <h1 className="min-w-0 truncate text-[13px] font-semibold text-ink sm:text-base">
+                  {club.name}
+                </h1>
+                <span className="hidden shrink-0 sm:block">
+                  <Badge tone="muted">{club.topic_label}</Badge>
+                </span>
+                {club.is_feedback ? (
+                  <Badge tone="sky" className="shrink-0">
+                    feedback
+                  </Badge>
+                ) : null}
+                {isActive && club.joined ? (
+                  <Badge tone="lime" className="shrink-0">
+                    member
+                  </Badge>
+                ) : null}
+                {clubStatus === "pending" ? (
+                  <Badge tone="amber" className="shrink-0">
+                    pending approval
+                  </Badge>
+                ) : null}
+                {clubStatus === "rejected" ? (
+                  <Badge tone="danger" className="shrink-0">
+                    declined
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="mt-0.5 truncate text-[11px] text-dim">
+                {!isActive ? (
+                  clubStatus === "pending"
+                    ? "Waiting for moderator approval"
+                    : club.status_reason || "Request declined"
+                ) : (
+                  <>
+                    <span className="sm:hidden">
+                      {club.member_count}{" "}
+                      {club.member_count === 1 ? "member" : "members"} ·{" "}
+                      {club.topic_label}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {club.member_count}{" "}
+                      {club.member_count === 1 ? "member" : "members"}
+                      {club.description ? ` · ${club.description}` : ""}
+                    </span>
+                  </>
+                )}
+              </p>
             </div>
-            <p className="mt-0.5 truncate text-[11px] text-dim">
-              {club.member_count} {club.member_count === 1 ? "member" : "members"}
-              {club.description ? ` · ${club.description}` : ""}
-            </p>
-          </div>
-          {club.joined ? (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setMembersOpen(true)}
-              >
-                <Users className="size-3.5" />
-                Members
-              </Button>
-              {data.can_manage ? (
+
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
+              {isActive && club.joined && data.members_visible !== false ? (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  onClick={() => setConfirmAction("delete")}
-                  className="text-danger hover:text-danger"
+                  onClick={() => setMembersOpen(true)}
+                  className="gap-1.5"
                 >
-                  <Trash2 className="size-3.5" />
-                  Delete
+                  <Users className="size-3.5" />
+                  Members
                 </Button>
-              ) : (
+              ) : null}
+              {data.can_edit ? (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  onClick={() => setConfirmAction("leave")}
+                  onClick={openEdit}
+                  className="gap-1.5"
                 >
-                  <LogOut className="size-3.5" />
-                  Leave
+                  <Pencil className="size-3.5" /> Edit
+                </Button>
+              ) : null}
+              {!isActive ? (
+                data.can_manage ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setConfirmAction("delete")}
+                    className="gap-1.5 text-danger hover:text-danger"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {clubStatus === "pending"
+                      ? "Cancel request"
+                      : "Delete request"}
+                  </Button>
+                ) : null
+              ) : club.joined ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void toggleMute()}
+                    loading={muteBusy}
+                    aria-label={
+                      club.muted
+                        ? "Unmute notifications for this club"
+                        : "Mute notifications for this club"
+                    }
+                    title={
+                      club.muted
+                        ? "Unmute notifications for this club"
+                        : "Mute notifications for this club"
+                    }
+                    className="px-2.5"
+                  >
+                    {club.muted ? (
+                      <BellOff className="size-3.5" />
+                    ) : (
+                      <Bell className="size-3.5" />
+                    )}
+                  </Button>
+                  {data.can_manage && !club.is_feedback ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setConfirmAction("delete")}
+                      aria-label="Delete club"
+                      title="Delete club"
+                      className="px-2.5 text-danger hover:text-danger"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  ) : !(data.can_manage && club.is_feedback) ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setConfirmAction("leave")}
+                      aria-label="Leave club"
+                      title="Leave club"
+                      className="px-2.5"
+                    >
+                      <LogOut className="size-3.5" />
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <Button onClick={() => void join()} loading={busy}>
+                  <Plus className="size-4" />
+                  Join club
                 </Button>
               )}
-            </>
-          ) : (
-            <Button onClick={() => void join()} loading={busy}>
-              <Plus className="size-4" />
-              Join club
-            </Button>
-          )}
+            </div>
+
+            <details className="relative shrink-0 md:hidden">
+              <summary
+                aria-label="More club actions"
+                className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-elevated text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden"
+              >
+                <MoreHorizontal className="size-4" />
+              </summary>
+              <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
+                {isActive && club.joined && data.members_visible !== false ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={(event) => {
+                      closeMenu(event);
+                      setMembersOpen(true);
+                    }}
+                  >
+                    <Users className="size-3.5" /> Members
+                  </Button>
+                ) : null}
+                {data.can_edit ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={(event) => {
+                      closeMenu(event);
+                      openEdit();
+                    }}
+                  >
+                    <Pencil className="size-3.5" /> Edit club
+                  </Button>
+                ) : null}
+                {!isActive ? (
+                  data.can_manage ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start gap-2 text-danger hover:text-danger"
+                      onClick={(event) => {
+                        closeMenu(event);
+                        setConfirmAction("delete");
+                      }}
+                    >
+                      <Trash2 className="size-3.5" />
+                      {clubStatus === "pending"
+                        ? "Cancel request"
+                        : "Delete request"}
+                    </Button>
+                  ) : null
+                ) : club.joined ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start gap-2"
+                      onClick={(event) => {
+                        closeMenu(event);
+                        void toggleMute();
+                      }}
+                      loading={muteBusy}
+                    >
+                      {club.muted ? (
+                        <BellOff className="size-3.5" />
+                      ) : (
+                        <Bell className="size-3.5" />
+                      )}
+                      {club.muted ? "Unmute notifications" : "Mute notifications"}
+                    </Button>
+                    {data.can_manage && !club.is_feedback ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start gap-2 text-danger hover:text-danger"
+                        onClick={(event) => {
+                          closeMenu(event);
+                          setConfirmAction("delete");
+                        }}
+                      >
+                        <Trash2 className="size-3.5" /> Delete club
+                      </Button>
+                    ) : !(data.can_manage && club.is_feedback) ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start gap-2"
+                        onClick={(event) => {
+                          closeMenu(event);
+                          setConfirmAction("leave");
+                        }}
+                      >
+                        <LogOut className="size-3.5" /> Leave club
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={(event) => {
+                      closeMenu(event);
+                      void join();
+                    }}
+                    loading={busy}
+                  >
+                    <Plus className="size-4" /> Join club
+                  </Button>
+                )}
+              </div>
+            </details>
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
+            {isActive && club.joined && data.members_visible !== false ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setMembersOpen(true)}
+                className="shrink-0 gap-1 px-2.5 py-1.5"
+              >
+                <Users className="size-3.5" />
+                Members · {club.member_count}
+              </Button>
+            ) : null}
+            {data.can_edit ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={openEdit}
+                className="shrink-0 gap-1 px-2.5 py-1.5"
+              >
+                <Pencil className="size-3.5" /> Edit
+              </Button>
+            ) : null}
+            {!isActive ? (
+              data.can_manage ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmAction("delete")}
+                  className="shrink-0 gap-1 px-2.5 py-1.5 text-danger hover:text-danger"
+                >
+                  <Trash2 className="size-3.5" />
+                  {clubStatus === "pending"
+                    ? "Cancel request"
+                    : "Delete request"}
+                </Button>
+              ) : null
+            ) : club.joined ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void toggleMute()}
+                  loading={muteBusy}
+                  className="shrink-0 gap-1 px-2.5 py-1.5"
+                >
+                  {club.muted ? (
+                    <BellOff className="size-3.5" />
+                  ) : (
+                    <Bell className="size-3.5" />
+                  )}
+                  {club.muted ? "Muted" : "Mute"}
+                </Button>
+                {data.can_manage && !club.is_feedback ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setConfirmAction("delete")}
+                    aria-label="Delete club"
+                    title="Delete club"
+                    className="shrink-0 gap-1 px-2.5 py-1.5 text-danger hover:text-danger"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                ) : !(data.can_manage && club.is_feedback) ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setConfirmAction("leave")}
+                    className="shrink-0 gap-1 px-2.5 py-1.5"
+                  >
+                    <LogOut className="size-3.5" /> Leave
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => void join()}
+                loading={busy}
+                className="shrink-0 gap-1 px-2.5 py-1.5"
+              >
+                <Plus className="size-4" /> Join club
+              </Button>
+            )}
+          </div>
         </div>
 
-        {club.joined && club.thread_id ? (
+        {!isActive ? (
+          <div className="flex flex-1 items-center justify-center p-8">
+            <div className="mx-auto flex max-w-md flex-col items-center text-center">
+              <span
+                className={cx(
+                  "grid size-16 place-items-center rounded-2xl border",
+                  style.text,
+                  style.bg,
+                  style.border,
+                )}
+              >
+                <DisplayIcon className="size-8" />
+              </span>
+              <Badge
+                tone={clubStatus === "pending" ? "amber" : "danger"}
+                className="mt-4"
+              >
+                {clubStatus === "pending"
+                  ? "Waiting for moderator approval"
+                  : "Request declined"}
+              </Badge>
+              <h2 className="mt-3 text-lg font-semibold text-ink">
+                {club.name}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {clubStatus === "pending"
+                  ? "Your request has been sent to the moderators. It won't be visible to other students or open for chat until a moderator or admin approves it."
+                  : club.status_reason ||
+                    "A moderator declined this request. You can delete it and submit a new one."}
+              </p>
+              {clubStatus === "pending" ? (
+                <p className="mt-2 text-[11px] text-dim">
+                  You can keep this page open — it updates as soon as a moderator
+                  reviews it.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : club.joined && club.thread_id ? (
           <ClubChat
+            clubId={club.id}
             threadId={club.thread_id}
             clubName={club.name}
+            canPin={data.can_manage}
             onActivity={onChanged}
           />
         ) : (
-          <div className="p-8">
+          <div className="flex flex-1 items-center justify-center p-8">
             <div
               className={cx(
                 "mx-auto flex max-w-md flex-col items-center text-center",
@@ -816,7 +1396,7 @@ function ClubRoom({
                   style.border,
                 )}
               >
-                <Icon className="size-8" />
+                <DisplayIcon className="size-8" />
               </span>
               <h2 className="mt-4 text-lg font-semibold text-ink">
                 {club.name}
@@ -837,18 +1417,105 @@ function ClubRoom({
       </Card>
 
       <Modal
+        open={editOpen}
+        onClose={() => {
+          if (!editBusy) setEditOpen(false);
+        }}
+        title="Edit club"
+        subtitle={club.name}
+        icon={Pencil}
+        tone="lime"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setEditOpen(false)}
+              disabled={editBusy}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              onClick={() => void saveEdit()}
+              loading={editBusy}
+              disabled={editName.trim().length < 3}
+            >
+              <Check className="size-3.5" aria-hidden="true" /> Save changes
+            </ModalButton>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px] font-medium leading-[14px] text-muted">
+              Club name
+            </span>
+            <input
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              maxLength={60}
+              placeholder="Club name"
+              className="h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/60"
+            />
+            <span className="text-[10px] leading-[14px] text-dim">
+              3–60 characters, unique across E-Clubs.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px] font-medium leading-[14px] text-muted">
+              Description
+            </span>
+            <textarea
+              value={editDescription}
+              onChange={(event) => setEditDescription(event.target.value)}
+              rows={3}
+              maxLength={280}
+              placeholder="Short description"
+              className="min-h-[70px] w-full resize-none rounded-[8px] border border-line bg-elevated px-3 py-2 text-[12px] leading-5 text-ink outline-none placeholder:text-dim focus:border-lime/60"
+            />
+            <span className="text-[10px] leading-[14px] text-dim">
+              Optional — what happens in this club?
+            </span>
+          </label>
+          <div>
+            <p className="mb-1 text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+              Club icon
+            </p>
+            <ClubIconPicker value={editIcon} onChange={setEditIcon} />
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
         open={membersOpen}
         onClose={() => setMembersOpen(false)}
         title={`${club.name} members`}
         subtitle={`${club.member_count} ${
           club.member_count === 1 ? "student" : "students"
         } in this club`}
+        icon={Users}
+        tone="sky"
+        footer={
+          <ModalButton variant="secondary" onClick={() => setMembersOpen(false)}>
+            Close
+          </ModalButton>
+        }
       >
-        <div className="-mx-2 max-h-[26rem] overflow-y-auto">
-          {(data.members ?? []).map((member) => (
-            <MemberRow key={member.id} member={member} />
-          ))}
-        </div>
+        {(data.members ?? []).length ? (
+          <div className="max-h-[290px] overflow-y-auto pr-0.5">
+            {(data.members ?? []).map((member) => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                isMe={member.id === user?.id}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="py-6 text-center text-[11px] text-muted">
+            No members to show yet.
+          </p>
+        )}
       </Modal>
 
       <Modal
@@ -857,87 +1524,173 @@ function ClubRoom({
           if (!busy) setConfirmAction(null);
         }}
         title={
-          confirmAction === "delete" ? "Delete this club?" : "Leave this club?"
+          confirmAction === "delete"
+            ? !isActive
+              ? clubStatus === "pending"
+                ? "Cancel this club request?"
+                : "Delete this club request?"
+              : "Delete this club?"
+            : "Leave this club?"
         }
         subtitle={
           confirmAction === "delete"
-            ? "The club, its members and every message will be removed."
+            ? !isActive
+              ? "The request will be removed from moderator review."
+              : "The club, its members and every message will be removed."
             : "You can join this public club again later."
         }
+        icon={confirmAction === "delete" ? Trash2 : LogOut}
+        tone={confirmAction === "delete" ? "danger" : "amber"}
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setConfirmAction(null)}
+              disabled={busy}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant={confirmAction === "delete" ? "danger" : "secondary"}
+              onClick={() => void performAction()}
+              loading={busy}
+            >
+              {confirmAction === "delete" ? (
+                <Trash2 className="size-3.5" aria-hidden="true" />
+              ) : (
+                <LogOut className="size-3.5" aria-hidden="true" />
+              )}
+              {confirmAction === "delete"
+                ? !isActive
+                  ? clubStatus === "pending"
+                    ? "Cancel request"
+                    : "Delete request"
+                  : "Delete club"
+                : "Leave"}
+            </ModalButton>
+          </>
+        }
       >
-        <p className="text-sm text-muted">
-          {confirmAction === "delete"
-            ? `Delete ${club.name}? This cannot be undone.`
-            : `Leave ${club.name}? You will stop receiving its messages.`}
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => setConfirmAction(null)}
-            disabled={busy}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant={confirmAction === "delete" ? "danger" : "secondary"}
-            onClick={() => void performAction()}
-            loading={busy}
-          >
-            {confirmAction === "delete" ? (
-              <Trash2 className="size-3.5" />
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2.5 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+            <span
+              className={cx(
+                "flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface",
+                confirmAction === "delete" ? "text-danger" : "text-amber",
+              )}
+            >
+              <DisplayIcon className="size-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-semibold leading-4 text-ink">
+                {club.name}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim">
+                {club.member_count}{" "}
+                {club.member_count === 1 ? "member" : "members"} · Public club
+                room
+              </p>
+            </div>
+          </div>
+          {confirmAction === "delete" ? (
+            !isActive ? (
+              <p className="text-[11px] leading-[1.5] text-muted">
+                {clubStatus === "pending"
+                  ? `${club.name} will no longer be considered for approval.`
+                  : `${club.name} will be removed from moderator review.`}
+              </p>
             ) : (
-              <LogOut className="size-3.5" />
-            )}
-            {confirmAction === "delete" ? "Delete club" : "Leave"}
-          </Button>
+              <>
+                <div className="flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger/[0.05] px-3 py-2.5">
+                  <TriangleAlert
+                    className="mt-px size-3.5 shrink-0 text-danger"
+                    aria-hidden="true"
+                  />
+                  <p className="text-[11px] leading-[1.45] text-muted">
+                    {club.name}, its members and every message will be
+                    permanently removed. This cannot be undone.
+                  </p>
+                </div>
+                <p className="text-[10px] leading-[14px] text-dim">
+                  Members will lose access to the club room and its chat
+                  history.
+                </p>
+              </>
+            )
+          ) : (
+            <div className="flex items-start gap-2 rounded-[10px] border border-warning-border bg-warning-bg px-3 py-2.5">
+              <TriangleAlert
+                className="mt-px size-3.5 shrink-0 text-amber"
+                aria-hidden="true"
+              />
+              <p className="text-[11px] leading-[1.45] text-muted">
+                Leave {club.name}? You will stop receiving its messages and
+                notifications. You can join this public club again later.
+              </p>
+            </div>
+          )}
         </div>
       </Modal>
     </>
   );
 }
 
-function MemberRow({ member }: { member: ClubMember }) {
+function MemberRow({
+  member,
+  isMe = false,
+}: {
+  member: ClubMember;
+  isMe?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+    <div className="flex items-center gap-3 border-b border-line/60 py-2.5 last:border-b-0">
       <Avatar photo={member.photo} name={member.name} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 truncate text-sm text-ink">
-          <span className="truncate">{member.name}</span>
-          {member.role === "owner" ? (
-            <span className="rounded bg-lime/10 px-1 text-[9px] uppercase tracking-wider text-lime">
-              owner
-            </span>
-          ) : null}
+        <p className="truncate text-[12px] font-medium leading-4 text-ink">
+          {member.name}
         </p>
-        <p className="truncate text-[11px] text-dim">
-          {member.srn || "PESU Pulse member"}
+        <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim">
+          {member.srn || "PESU Pulse member"} ·{" "}
+          {member.online ? "Online" : "Offline"}
         </p>
       </div>
-      <span
-        role="img"
-        aria-label={member.online ? "Online" : "Offline"}
-        className={cx(
-          "size-1.5 shrink-0 rounded-full",
-          member.online ? "bg-lime" : "bg-line",
-        )}
-        title={member.online ? "Online" : "Offline"}
-      />
+      {member.role === "owner" ? (
+        <span className="shrink-0 rounded-full border border-amber/35 bg-amber/[0.08] px-2 py-0.5 text-[10px] font-medium leading-[14px] text-amber">
+          Owner
+        </span>
+      ) : isMe ? (
+        <span className="shrink-0 rounded-full border border-lime/35 bg-lime/[0.08] px-2 py-0.5 text-[10px] font-medium leading-[14px] text-lime">
+          You
+        </span>
+      ) : member.online ? (
+        <span
+          role="img"
+          aria-label="Online"
+          title="Online"
+          className="size-1.5 shrink-0 rounded-full bg-lime"
+        />
+      ) : null}
     </div>
   );
 }
-
 function ClubChat({
+  clubId,
   threadId,
   clubName,
+  canPin,
   onActivity,
 }: {
+  clubId: number;
   threadId: number;
   clubName: string;
+  canPin: boolean;
   onActivity: () => void;
 }) {
   const toast = useToast();
   const visible = useDocumentVisible();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pinnedMessage, setPinnedMessage] = useState<ChatMessage | null>(null);
+  const [pinning, setPinning] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<ChatReplyPreview | null>(null);
   const [flashId, setFlashId] = useState<number | null>(null);
@@ -963,6 +1716,7 @@ function ClubChat({
     let inFlight = false;
     let timer: number | undefined;
     setMessages([]);
+    setPinnedMessage(null);
     setTyping([]);
     setReplyTo(null);
     lastIdRef.current = 0;
@@ -976,6 +1730,7 @@ function ClubChat({
           typing: string[];
           receipts?: ChatReceipt[];
           deletions?: Array<{ id: number }>;
+          pinned_message?: ChatMessage | null;
         }>(
           `/chat/threads/${threadId}/messages?after_id=${
             first ? 0 : lastIdRef.current
@@ -983,6 +1738,7 @@ function ClubChat({
         );
         if (cancelled) return;
         setTyping(response.typing ?? []);
+        setPinnedMessage(response.pinned_message ?? null);
         const batch = response.messages ?? [];
         if (
           batch.length > 0 ||
@@ -1051,6 +1807,47 @@ function ClubChat({
     window.setTimeout(() => {
       setFlashId((current) => (current === id ? null : current));
     }, 1500);
+  }
+
+  async function togglePin(message: ChatMessage) {
+    if (
+      !canPin ||
+      pinning !== null ||
+      message.id < 1 ||
+      message.deleted
+    ) {
+      return;
+    }
+    const currentlyPinned = pinnedMessage?.id === message.id;
+    setPinning(message.id);
+    try {
+      if (currentlyPinned) {
+        await api.del(`/clubs/${clubId}/messages/${message.id}/pin`);
+        setPinnedMessage(null);
+      } else {
+        await api.post(`/clubs/${clubId}/messages/${message.id}/pin`);
+        setPinnedMessage({ ...message, deleted: false, pinned: true });
+      }
+      setMessages((prev) =>
+        prev.map((item) => {
+          if (item.id === message.id) {
+            return { ...item, pinned: !currentlyPinned };
+          }
+          return item.pinned ? { ...item, pinned: false } : item;
+        }),
+      );
+      toast.push(
+        currentlyPinned ? "Message unpinned" : "Message pinned",
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not update the pinned message",
+        "error",
+      );
+    } finally {
+      setPinning(null);
+    }
   }
 
   async function deliver(
@@ -1152,6 +1949,7 @@ function ClubChat({
         }),
       );
       if (replyTo?.id === deleteTarget.id) setReplyTo(null);
+      if (pinnedMessage?.id === deleteTarget.id) setPinnedMessage(null);
       setDeleteTarget(null);
       onActivity();
       toast.push("Message deleted", "success");
@@ -1167,9 +1965,53 @@ function ClubChat({
 
   return (
     <>
+      {pinnedMessage && !pinnedMessage.deleted ? (
+        <div className="flex shrink-0 items-center gap-2 border-b border-sky/20 bg-sky/[0.07] px-3 py-2 sm:px-4">
+          <Info className="size-3.5 shrink-0 text-sky" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => jumpToMessage(pinnedMessage.id)}
+            className="min-w-0 flex-1 text-left"
+            title="Jump to pinned message"
+          >
+            <span className="line-clamp-2 text-[11px] leading-snug text-muted sm:line-clamp-1">
+              <span className="font-medium text-sky">
+                Pinned
+                {pinnedMessage.is_mine
+                  ? " by you"
+                  : ` by ${pinnedMessage.author_name}`}
+                :
+              </span>{" "}
+              {pinnedMessage.kind === "gif" ? "[GIF]" : pinnedMessage.body}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => jumpToMessage(pinnedMessage.id)}
+            aria-label="Jump to pinned message"
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-sky transition hover:underline"
+          >
+            <span className="hidden sm:inline">Jump</span>
+            <ArrowRight className="hidden size-3 sm:block" aria-hidden="true" />
+            <ChevronRight className="size-4 sm:hidden" aria-hidden="true" />
+          </button>
+          {canPin ? (
+            <button
+              type="button"
+              onClick={() => void togglePin(pinnedMessage)}
+              disabled={pinning !== null}
+              aria-label="Unpin pinned message"
+              title="Unpin message"
+              className="tap-target flex shrink-0 items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink disabled:opacity-40"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ChatWallpaper wallpaper={wallpaper} />
-        <div className="relative z-10 h-full space-y-2 overflow-y-auto px-4 py-4">
+        <div className="relative z-10 h-full space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
         {messages.length === 0 ? (
           <div className="py-12 text-center">
             <p className="text-sm font-medium text-ink">
@@ -1195,7 +2037,7 @@ function ClubChat({
                   name={message.author_name}
                 />
               ) : null}
-              <div className="group relative max-w-[78%]">
+              <div className="group relative max-w-[82%] sm:max-w-[70%]">
                 {!message.deleted ? (
                   <ReplyHoverButton
                     mine={message.is_mine}
@@ -1220,7 +2062,7 @@ function ClubChat({
                     )}
                   >
                     {!message.is_mine ? (
-                      <p className="mb-0.5 text-[10px] font-semibold text-lime">
+                      <p className="mb-0.5 text-[11px] font-semibold leading-tight text-lime">
                         {message.author_name}
                       </p>
                     ) : null}
@@ -1238,9 +2080,7 @@ function ClubChat({
                     ) : message.kind === "gif" ? (
                       <ChatGif url={message.body} />
                     ) : (
-                      <p className="whitespace-pre-wrap break-words text-sm">
-                        {message.body}
-                      </p>
+                      <ChatText body={message.body} mine={message.is_mine} />
                     )}
                     <p
                       className={cx(
@@ -1250,6 +2090,12 @@ function ClubChat({
                           : "text-dim",
                       )}
                     >
+                      {message.pinned && !message.deleted ? (
+                        <Pin
+                          className="size-2.5"
+                          aria-label="Pinned message"
+                        />
+                      ) : null}
                       <span>
                         {message.created_at
                           ? new Date(message.created_at).toLocaleTimeString(
@@ -1259,6 +2105,31 @@ function ClubChat({
                           : ""}
                       </span>
                       <MessageTicks message={message} />
+                      {canPin && !message.deleted && message.id > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => void togglePin(message)}
+                          disabled={pinning === message.id}
+                          aria-label={
+                            pinnedMessage?.id === message.id
+                              ? "Unpin message"
+                              : "Pin message"
+                          }
+                          title={
+                            pinnedMessage?.id === message.id
+                              ? "Unpin message"
+                              : "Pin message"
+                          }
+                          className={cx(
+                            "chat-inline-action ml-0.5 flex size-6 items-center justify-center rounded transition disabled:opacity-40",
+                            message.is_mine
+                              ? "text-on-primary/55 hover:bg-black/10 hover:text-on-primary"
+                              : "text-dim hover:bg-elevated hover:text-lime",
+                          )}
+                        >
+                          <Pin className="size-3" aria-hidden="true" />
+                        </button>
+                      ) : null}
                       {canDeleteMessage(message) ? (
                         <button
                           type="button"
@@ -1266,7 +2137,7 @@ function ClubChat({
                           aria-label="Delete message"
                           title="Delete message"
                           className={cx(
-                            "ml-0.5 flex size-6 items-center justify-center rounded transition",
+                            "chat-inline-action ml-0.5 flex size-6 items-center justify-center rounded transition",
                             message.is_mine
                               ? "text-on-primary/55 hover:bg-black/10 hover:text-on-primary"
                               : "text-dim hover:bg-elevated hover:text-danger",
@@ -1287,12 +2158,12 @@ function ClubChat({
       </div>
 
       {typing.length > 0 ? (
-        <p className="px-4 pb-1 text-[11px] text-lime">
+        <p className="shrink-0 px-4 pb-1 text-[11px] text-lime">
           {typing.join(", ")} {typing.length === 1 ? "is" : "are"} typing…
         </p>
       ) : null}
 
-      <div className="border-t border-line/70">
+      <div className="shrink-0 border-t border-line/70">
         {replyTo ? (
           <ReplyComposerBar
             reply={replyTo}
@@ -1303,7 +2174,7 @@ function ClubChat({
           />
         ) : null}
         <form
-          className="flex items-end gap-2 p-3"
+          className="flex items-end gap-1.5 p-2.5 [&_textarea::placeholder]:text-[11px] sm:gap-2 sm:p-3 sm:px-4 sm:[&_textarea::placeholder]:text-sm"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -1315,14 +2186,13 @@ function ClubChat({
             textareaRef={textareaRef}
           />
           <ChatGifButton onSend={sendGif} disabled={sending} />
-          <textarea
-            ref={textareaRef}
-            aria-label={`Message ${clubName}`}
+          <FormattedChatInput
+            textareaRef={textareaRef}
             value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
+            onValueChange={(value) => {
+              setDraft(value);
               if (
-                event.target.value.trim() &&
+                value.trim() &&
                 Date.now() - lastTypingSent.current > 3000
               ) {
                 lastTypingSent.current = Date.now();
@@ -1342,13 +2212,18 @@ function ClubChat({
                 void send();
               }
             }}
-            rows={1}
-            maxLength={2000}
             placeholder={`Message ${clubName}…`}
-            className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-dim focus:outline-none focus:ring-1 focus:ring-lime/40"
+            ariaLabel={`Message ${clubName}`}
           />
-          <Button type="submit" loading={sending} disabled={!draft.trim()}>
-            <Send className="size-3.5" />
+          <Button
+            type="submit"
+            size="sm"
+            loading={sending}
+            disabled={!draft.trim()}
+            aria-label="Send message"
+            className="size-10 shrink-0 px-0"
+          >
+            <Send className="size-4" />
           </Button>
         </form>
       </div>
@@ -1360,27 +2235,50 @@ function ClubChat({
         }}
         title="Delete this message?"
         subtitle="This removes the message for everyone in the club."
+        icon={Trash2}
+        tone="danger"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deletingMessage}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="danger"
+              onClick={() => void removeMessage()}
+              loading={deletingMessage}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" /> Delete
+            </ModalButton>
+          </>
+        }
       >
-        <p className="text-sm text-muted">
-          You can delete your own messages for up to 24 hours after sending
-          them. This action cannot be undone.
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setDeleteTarget(null)}
-            disabled={deletingMessage}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => void removeMessage()}
-            loading={deletingMessage}
-          >
-            <Trash2 className="size-3.5" /> Delete
-          </Button>
-        </div>
+        {deleteTarget ? (
+          <div className="flex flex-col gap-2.5">
+            <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+              <p className="flex items-center gap-1.5 text-[10px] leading-3">
+                <span className="font-semibold text-lime">You</span>
+                <span className="text-dim">{clubName}</span>
+              </p>
+              <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[12px] leading-5 text-ink">
+                {deleteTarget.kind === "gif" ? "GIF" : deleteTarget.body}
+              </p>
+            </div>
+            <div className="flex items-start gap-2 rounded-[10px] border border-amber/25 bg-amber/[0.05] px-3 py-2.5">
+              <TriangleAlert
+                className="mt-px size-3.5 shrink-0 text-amber"
+                aria-hidden="true"
+              />
+              <p className="text-[11px] leading-[1.45] text-muted">
+                You can delete your own messages for up to 24 hours after
+                sending them. This action cannot be undone.
+              </p>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </>
   );
@@ -1417,7 +2315,10 @@ function CreateClubPage({
         topic,
         description,
       });
-      toast.push(`${created.club.name} created`, "success");
+      toast.push(
+        `${created.club.name} request sent for moderator approval.`,
+        "success",
+      );
       onCreated(created.club.id);
     } catch (err) {
       toast.push(
@@ -1436,21 +2337,21 @@ function CreateClubPage({
           type="button"
           onClick={onClose}
           aria-label="Back to E-Clubs"
-          className="mt-1 rounded-lg p-1.5 text-muted transition hover:bg-elevated hover:text-ink"
+          className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-elevated text-muted transition hover:text-ink"
         >
           <ArrowLeft className="size-4" />
         </button>
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-dim">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-lime">
             Student communities
           </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Plus className="size-6 text-lime" />
-            Create an E-Club
+          <h1 className="mt-0.5 text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[30px]">
+            Request an E-Club
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">
-            A public room for a subject, hobby or idea. You will be the owner
-            and can delete it later.
+          <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted sm:text-sm">
+            A public room for a subject, hobby or idea. New clubs need a
+            moderator’s approval before they become visible to other students;
+            once approved, you will be the owner.
           </p>
         </div>
       </header>
@@ -1466,7 +2367,7 @@ function CreateClubPage({
         >
           <Field
             label="Club name"
-            hint="3–60 characters, unique across E-Clubs."
+            hint="3–60 characters, unique across active and pending E-Clubs."
           >
             <Input
               name="name"
@@ -1525,7 +2426,7 @@ function CreateClubPage({
             </Button>
             <Button type="submit" loading={busy}>
               <Plus className="size-4" />
-              Create club
+              Submit request
             </Button>
           </div>
         </form>

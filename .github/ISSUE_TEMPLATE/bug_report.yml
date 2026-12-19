@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible bug in the web app, API, Android app or CI.
+title: "[Bug]: "
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste passwords, PESU session tokens, API keys, OTPs/TOTP codes, SRNs, private screenshots or another student's data into an issue.** Redact personal data before submitting. Security vulnerabilities must be reported privately using `SECURITY.md`, not as public issues.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug and its impact clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, route/URL or endpoint, and any preconditions.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area affected
+      options:
+        - Web frontend
+        - PWA / offline
+        - Privacy / Trust page
+        - CI / developer tooling
+        - Other frontend
+    validations:
+      required: true
+  - type: dropdown
+    id: data-impact
+    attributes:
+      label: Does this involve account, academic or personal data?
+      options:
+        - "No"
+        - "Yes — I removed all personal/student data from this report"
+        - "Not sure"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy-ack
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I removed passwords, tokens, OTPs, API keys, SRNs and other students' personal data from this issue and any attachments.
+          required: true

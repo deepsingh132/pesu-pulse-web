@@ -20,6 +20,7 @@ interface ToastValue {
 }
 
 const ToastContext = createContext<ToastValue | null>(null);
+const MAX_TOASTS = 3;
 let counter = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -27,7 +28,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const push = useCallback((message: string, kind: ToastKind = "info") => {
     const id = ++counter;
-    setItems((current) => [...current, { id, message, kind }]);
+    setItems((current) => {
+      const next = [...current, { id, message, kind }];
+      return next.length > MAX_TOASTS ? next.slice(-MAX_TOASTS) : next;
+    });
     window.setTimeout(() => {
       setItems((current) => current.filter((item) => item.id !== id));
     }, 5200);

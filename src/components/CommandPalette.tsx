@@ -22,7 +22,7 @@ import { useAuth } from "../context/Auth";
 import { usePlatformTour } from "../context/PlatformTour";
 import { api, ApiError } from "../lib/api";
 import type { SearchGroup, SearchItem, SearchPayload } from "../lib/types";
-import { Button, Modal, cx } from "./ui";
+import { Modal, ModalButton, cx } from "./ui";
 
 const ACTIONS: SearchItem[] = [
   { title: "Today", subtitle: "Your daily brief", href: "/", kind: "action" },
@@ -109,6 +109,12 @@ const ACTIONS: SearchItem[] = [
     subtitle: "Opt-in section, course and global study rankings",
     href: "/leaderboards",
     kind: "study",
+  },
+  {
+    title: "AI Tutor",
+    subtitle: "Ask questions about your indexed PDFs",
+    href: "/ai-tutor",
+    kind: "ai",
   },
   {
     title: "Shared inbox",
@@ -300,12 +306,24 @@ export function CommandPalette({
       onClose={onClose}
       title="Search PESU Pulse"
       subtitle="Subjects, assignments, cards, classmates, notices and chat"
+      icon={Search}
+      tone="lime"
       wide
+      footer={
+        <>
+          <p className="hidden flex-1 text-[10px] leading-4 text-dim sm:block">
+            Type to search everything
+          </p>
+          <ModalButton variant="secondary" onClick={onClose}>
+            Close
+          </ModalButton>
+        </>
+      }
     >
       <div className="relative">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-3.5 size-4 text-dim"
+          className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-dim"
         />
         <input
           ref={inputRef}
@@ -324,7 +342,9 @@ export function CommandPalette({
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") {
               event.preventDefault();
-              setActive((index) => Math.min(index + 1, Math.max(0, flat.length - 1)));
+              setActive((index) =>
+                Math.min(index + 1, Math.max(0, flat.length - 1)),
+              );
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
               setActive((index) => Math.max(0, index - 1));
@@ -335,9 +355,9 @@ export function CommandPalette({
             }
           }}
           placeholder="Type to search, or pick a page…"
-          className="w-full rounded-xl border border-line bg-elevated py-3 pl-10 pr-16 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/50"
+          className="h-[34px] w-full rounded-[8px] border border-line bg-elevated pl-8 pr-12 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50"
         />
-        <kbd className="pointer-events-none absolute right-3 top-3 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] text-dim">
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[9px] leading-3 text-dim">
           esc
         </kbd>
       </div>
@@ -353,34 +373,47 @@ export function CommandPalette({
             : `${flat.length} pages and actions`}
       </p>
 
+      <div className="mt-2 flex items-center justify-between gap-2 text-[10px] leading-3 text-dim">
+        <span aria-hidden="true">
+          {loading
+            ? "Searching…"
+            : query.trim()
+              ? `${flat.length} result${flat.length === 1 ? "" : "s"}`
+              : `${flat.length} pages and actions`}
+        </span>
+        <span aria-hidden="true" className="flex items-center gap-2.5">
+          <span>↑↓ navigate</span>
+          <span>↵ open</span>
+        </span>
+      </div>
+
       <div
         id="pulse-search-results"
         role="listbox"
         aria-label="Search results"
-        className="mt-3 max-h-[24rem] overflow-y-auto overscroll-contain"
+        className="mt-2 max-h-[260px] overflow-y-auto overscroll-contain"
       >
         {loading ? (
-          <div className="flex items-center gap-2 px-2 py-6 text-xs text-dim">
-            <Loader2 className="size-3.5 animate-spin" />
+          <div className="flex items-center gap-2 px-1 py-6 text-[11px] text-dim">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             Searching…
           </div>
         ) : error ? (
           <div role="alert" className="px-2 py-6 text-center">
-            <p className="text-sm text-danger">{error}</p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-[12px] text-danger">{error}</p>
+            <p className="mt-1 text-[10px] text-muted">
               Check your connection, then retry.
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3"
+            <button
+              type="button"
+              className="mt-3 inline-flex h-8 items-center justify-center rounded-[8px] border border-line bg-elevated px-3 text-[11px] font-semibold text-ink transition hover:bg-hover"
               onClick={() => setAttempt((value) => value + 1)}
             >
               Retry search
-            </Button>
+            </button>
           </div>
         ) : flat.length === 0 ? (
-          <p className="px-2 py-8 text-center text-sm text-muted">
+          <p className="px-2 py-8 text-center text-[11px] text-muted">
             No matches for “{query.trim()}”.
           </p>
         ) : (
@@ -389,15 +422,15 @@ export function CommandPalette({
               key={group.key}
               role="group"
               aria-label={group.label}
-              className="mb-2"
+              className="mb-2 last:mb-0"
             >
               <p
                 aria-hidden="true"
-                className="px-2 pb-1 text-[10px] uppercase tracking-[0.14em] text-dim"
+                className="px-0.5 pb-1 text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim"
               >
                 {group.label}
               </p>
-              <div role="presentation" className="space-y-0.5">
+              <div role="presentation" className="space-y-1">
                 {group.items.map((item) => {
                   cursor += 1;
                   const index = cursor;
@@ -413,32 +446,35 @@ export function CommandPalette({
                       onMouseEnter={() => setActive(index)}
                       onClick={() => activate(item)}
                       className={cx(
-                        "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition",
+                        "flex min-h-10 w-full items-center gap-2.5 rounded-[8px] border px-2.5 py-1.5 text-left transition",
                         index === active
-                          ? "bg-elevated text-ink ring-1 ring-lime/40"
-                          : "text-muted hover:bg-elevated/60",
+                          ? "border-lime/35 bg-lime/[0.06]"
+                          : "border-transparent hover:bg-elevated/60",
                       )}
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                      <span
+                        className={cx(
+                          "flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-line bg-elevated",
+                          index === active ? "text-lime" : "text-muted",
+                        )}
+                      >
                         <Icon aria-hidden="true" className="size-3.5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink">
+                        <span className="block truncate text-[12px] font-medium leading-4 text-ink">
                           {item.title}
                         </span>
                         {item.subtitle ? (
-                          <span className="mt-0.5 block truncate text-[11px] text-dim">
+                          <span className="mt-0.5 block truncate text-[10px] leading-[14px] text-dim">
                             {item.subtitle}
                           </span>
                         ) : null}
                       </span>
                       {index === active ? (
-                        <span
+                        <ArrowRight
                           aria-hidden="true"
-                          className="rounded border border-line px-1.5 py-0.5 text-[10px] text-dim"
-                        >
-                          ↵
-                        </span>
+                          className="size-3.5 shrink-0 text-lime"
+                        />
                       ) : null}
                     </button>
                   );
@@ -447,13 +483,6 @@ export function CommandPalette({
             </section>
           ))
         )}
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-line/60 pt-2 text-[10px] text-dim">
-        <span>↑↓ navigate</span>
-        <span>↵ open</span>
-        <span>esc close</span>
-        <span className="ml-auto">⌘K or Ctrl+K</span>
       </div>
     </Modal>
   );

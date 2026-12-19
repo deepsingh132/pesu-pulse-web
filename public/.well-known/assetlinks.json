@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pesupulse.app",
+      "sha256_cert_fingerprints": [
+        "7D:4C:92:C3:B6:95:F4:ED:BE:64:8E:5D:8F:E7:FA:9E:F6:CA:74:85:CF:73:CD:F5:75:A4:63:F5:E3:53:D1:BC"
+      ]
+    }
+  }
+]

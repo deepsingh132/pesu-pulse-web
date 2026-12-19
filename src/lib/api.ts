@@ -91,7 +91,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
-    // Server errors should still show the last
+    // Portal 502/503 and a sleeping backend should still show the last
     // snapshot instead of an empty screen.
     if (isGet && response.status >= 500) {
       const cached = await readCached<T>(path);

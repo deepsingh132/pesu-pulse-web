@@ -1,0 +1,60 @@
+name: Feature or contribution proposal
+description: Propose a scoped frontend/backend change before opening a pull request.
+title: "[Feature]: "
+labels:
+  - enhancement
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste passwords, tokens, API keys, OTPs, SRNs or other students' personal data.** PESU Pulse is a privacy and data-sensitive platform: new features must minimise collected data and avoid unreviewed third-party services, analytics or trackers.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or student need
+      description: What problem are you solving and who benefits?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution and scope
+      description: Keep it scoped; list UI/API/files likely to change.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy-impact
+    attributes:
+      label: Privacy, security and data-minimisation impact
+      description: What data is read, stored, displayed or sent? Any new localStorage/IndexedDB fields, cookies, API origins, dependencies, external services, AI/email/push flows, admin permissions or logging?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web frontend
+        - PWA / offline
+        - Privacy / Trust page
+        - CI / developer tooling
+        - Other frontend
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing and verification plan
+      description: What tests/checks prove this works and does not leak data or break existing flows?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy-ack
+    attributes:
+      label: Contribution acknowledgment
+      options:
+        - label: I have not included credentials, tokens or personal/student data in this issue.
+          required: true
+        - label: I understand pull requests must pass CI, privacy guardrails, secret scanning and maintainer review before merge.
+          required: true

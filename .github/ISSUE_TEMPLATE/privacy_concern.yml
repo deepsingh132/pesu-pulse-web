@@ -1,0 +1,43 @@
+name: Privacy question or data request
+description: Ask a privacy question, report a trust-page accuracy issue or request data/account help.
+title: "[Privacy]: "
+labels:
+  - privacy
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include passwords, PESU session tokens, API keys, OTPs, SRNs, email addresses of others, or screenshots containing personal data.**
+        For account export/deletion, use Settings → Data & account first. For a security vulnerability, report privately following `SECURITY.md`; do not open a public issue.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Privacy question
+        - Trust page correction or clarity
+        - Data retention or backups
+        - Data export or account deletion help
+        - Other privacy request
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question or request
+      description: Explain without sharing sensitive account details.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Optional context
+      description: Route/feature involved, redacted screenshots or steps.
+  - type: checkboxes
+    id: privacy-ack
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I removed credentials, tokens and personal/student data from this issue.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability — report privately
+    url: https://github.com/deepsingh132/pesu-pulse-web/security/policy
+    about: Do not open a public issue for security vulnerabilities. Report repository issues privately as described in SECURITY.md.
+  - name: Privacy & trust documentation
+    url: https://pesupulse.vercel.app/trust
+    about: Read how PESU Pulse protects credentials, handles data, retention, backups and privacy limits.

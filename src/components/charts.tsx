@@ -149,13 +149,13 @@ export function MiniBars({
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className="flex items-end gap-[3px]"
+      className="flex w-fit max-w-full items-end gap-[3px]"
       style={{ height }}
     >
       {values.map((value, index) => (
         <span
           key={index}
-          className="w-full min-w-[2px] rounded-sm"
+          className="w-[6px] flex-none rounded-full"
           style={{
             height: `${Math.max(8, (value / max) * 100)}%`,
             background: colorFor ? colorFor(value) : color,

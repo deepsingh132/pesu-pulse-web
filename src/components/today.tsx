@@ -12,6 +12,7 @@ import {
   MapPin,
   MessageCircle,
   Sparkles,
+  Swords,
   Trash2,
   X,
   XCircle,
@@ -69,6 +70,7 @@ function iconFor(kind: string, tone?: string) {
   if (kind === "result") return CalendarCheck2;
   if (kind === "seating") return MapPin;
   if (kind === "auth") return Bell;
+  if (kind === "duel") return Swords;
   return CalendarDays;
 }
 

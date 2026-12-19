@@ -240,3 +240,147 @@ DELIVERY
 - If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
 `;
 }
+
+export type MockIsaPromptOptions = AnkiPromptOptions;
+
+export function buildMockIsaPrompt({
+  subject,
+  code,
+  isa,
+  units,
+  papers = 3,
+}: MockIsaPromptOptions): string {
+  const subjectName = subject.trim() || "[SUBJECT NAME]";
+  const subjectCode = code.trim() || "[SUBJECT CODE]";
+  const unitList = units.trim() || "[UNITS IN THIS ISA]";
+  const paperCount = [1, 2, 3].includes(papers) ? papers : 3;
+  const sets = Array.from({ length: paperCount }, (_, index) =>
+    String.fromCharCode(65 + index),
+  );
+  const setsLabel =
+    sets.length === 1
+      ? `Set ${sets[0]}`
+      : sets.length === 2
+        ? `Sets ${sets[0]} and ${sets[1]}`
+        : `Sets ${sets.join("/")}`;
+  return `You are an expert university exam tutor and a realistic ISA paper setter. Turn the course material I attach, starting with SYLLABUS.md, into ${paperCount} complete mock ISA paper${paperCount === 1 ? "" : "s"} (${setsLabel}) for ONE subject and ONE ISA, delivered as a single standalone isa_papers.json file.
+
+OUTPUT CONTRACT
+- Produce ONLY isa_papers.json for the mock ISA papers.
+- Do NOT create an Anki deck, cards.csv, media/ folder, ZIP bundle, CSV/TSV file or any extra output files.
+- The output must be ready to import directly in PESU Pulse via Study -> Import file -> isa_papers.json. Imported papers appear in Study Buddy.
+- Subject: ${subjectName}
+- Subject code: ${subjectCode}
+- ISA: ISA ${isa}
+- Units in this ISA: ${unitList}
+- Exam pattern: Section A: 16 MCQs x 1 mark = 16 marks; Section B: 4 MCQs x 2 marks = 8 marks; Section C: 4 long-answer questions x 4 marks = 16 marks; total 40 marks and 24 questions.
+- Mock ISA papers requested: ${paperCount} (${setsLabel}).
+- Sources attached: the Pulse resource bundle. It contains SYLLABUS.md at the subject root plus slides/PPT/PDF, notes, question banks, Q&A, experiential learning/practicals and MCQ sets.
+- SYLLABUS.md is generated from the unit-wise syllabus published on PESU Academy. Treat it as the authoritative scope for every mock paper.
+
+SYLLABUS FIRST
+1. Open SYLLABUS.md before any other file. Read "Units in this bundle" and the unit-wise topic list.
+2. Every question must map to a topic in those units. Do not create questions for sections marked "outside this bundle".
+3. If my "Units in this ISA" shorthand disagrees with SYLLABUS.md, follow SYLLABUS.md and tell me.
+4. If SYLLABUS.md is missing, look for another syllabus file in the bundle. If none exists, or the syllabus is empty/not published, stop and tell me before writing any papers.
+
+BEFORE WRITING
+1. Read SYLLABUS.md, then every attached file. Build a unit -> topic -> source map.
+2. Prioritise topics using SYLLABUS.md, repeated themes, question-bank patterns and the ISA mark distribution. Do not claim these are official predictions.
+3. Tell me which files or pages are unreadable or missing, and which SYLLABUS.md topics have no matching source. Never invent content for correct answers or model answers; skip what you cannot verify.
+4. If the material is large, first show a short paper blueprint by unit and mark distribution, then wait for my "go".
+
+MOCK ISA PAPERS
+Write ${paperCount} complete, independent, exam-style mock paper${paperCount === 1 ? " into isa_papers.json" : "s into isa_papers.json"}.
+Fixed pattern for EVERY paper:
+- Section A: 16 MCQs x 1 mark = 16 marks.
+- Section B: 4 MCQs x 2 marks = 8 marks.
+- Section C: 4 long-answer questions x 4 marks = 16 marks.
+- Total: 24 questions, 40 marks, 60 minutes.
+- Sets requested: ${setsLabel}. Give each paper a unique set letter and unique question ids (for example A-Q1 through A-Q24).
+- The sets must be genuinely different papers for the same ISA units: do not copy or lightly reword the same question across sets. Vary question angles, examples, calculations and answer positions.
+- Cover all units in this ISA in each paper; distribute questions in proportion to syllabus emphasis and question-bank patterns.
+- Never claim these are actual or leaked exam questions.
+
+CORRECT ANSWERS AND DISTRACTORS
+- Ground every correct answer, explanation, model answer and keyword in the attached course material. Each question must include unit, topic and a short source hint (class/file/page or slide). Never invent facts for a correct answer or model answer. If a fact is missing from the material, choose another question or mark it [verify] in the coverage report.
+- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the same unit.
+- All four options must be distinct, grammatically parallel and similar in length and specificity. Do not use joke options, obvious extremes, "All of the above", "None of the above", or giveaways that make the correct option visibly longer or more technical.
+- Do not let answer letters pattern: shuffle the correct answer across indices 0-3 and keep an approximately balanced spread across A, B, C and D (about 5 correct answers per index per paper).
+- For every MCQ include a 1-3 sentence explanation: why the correct option is right (source-grounded) and why the most tempting distractor is wrong. Naming the misconception behind a distractor is allowed because distractors may be invented.
+- 1-mark MCQs test direct recall, definitions or one-step reasoning. 2-mark MCQs test comparison, application, tracing or a short calculation/decision. Long answers require a structured 4-mark response (definition, 3-5 key points, example/application); include a model_answer of 120-220 words and 3-6 keywords for self-assessment.
+- Use only the attached files. Do not browse the web or rely on outside facts. If sources conflict, prefer SYLLABUS.md or the latest/most specific slide and note the conflict in the explanation/model answer.
+
+isa_papers.json SCHEMA
+Return strict JSON (no comments, no trailing commas, no markdown inside the JSON file):
+{
+  "version": 1,
+  "subject_code": "${subjectCode}",
+  "subject_title": "${subjectName}",
+  "isa": ${isa},
+  "unit_titles": ["Unit 1 title", "Unit 2 title"],
+  "papers": [
+    {
+      "set": "A",
+      "title": "ISA ${isa} Mock Paper — Set A",
+      "isa": ${isa},
+      "duration_minutes": 60,
+      "total_marks": 40,
+      "questions": [
+        {
+          "id": "A-Q1",
+          "type": "mcq",
+          "marks": 1,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 2,
+          "explanation": "...",
+          "unit": 1,
+          "topic": "...",
+          "source": "Class 4, slide 12"
+        },
+        {
+          "id": "A-Q17",
+          "type": "mcq",
+          "marks": 2,
+          "question": "...",
+          "options": ["...", "...", "...", "..."],
+          "answer_index": 0,
+          "explanation": "...",
+          "unit": 2,
+          "topic": "...",
+          "source": "Notes p. 8"
+        },
+        {
+          "id": "A-Q21",
+          "type": "long",
+          "marks": 4,
+          "question": "...",
+          "model_answer": "...",
+          "keywords": ["...", "...", "..."],
+          "unit": 2,
+          "topic": "...",
+          "source": "Class 6, slide 9"
+        }
+      ]
+    }
+  ]
+}
+
+JSON RULES
+- The root must be a single JSON object with exact keys version, subject_code, subject_title, isa, unit_titles and papers. Do not wrap the JSON in another object.
+- Copy the exact structure and key names above for every paper and question.
+- Each MCQ has exactly 4 unique option strings and answer_index is a 0-based integer (0, 1, 2 or 3). Do not put option letters like "A)" inside the option text.
+- Each paper has exactly 16 questions with "type": "mcq", "marks": 1; exactly 4 with "type": "mcq", "marks": 2; and exactly 4 with "type": "long", "marks": 4. That is 24 questions per paper.
+- Repeat the paper object for each requested set (${setsLabel}) inside "papers". Keep duration_minutes 60 and total_marks 40 for every paper. Give each paper a unique set letter.
+- The file must be valid UTF-8 JSON and stay under 1.5 MB. No comments, no trailing commas and no duplicate JSON keys.
+- Do not add extra files, media references or keys outside the schema.
+
+OUTPUT AND DELIVERY
+- If you can create files, deliver ONE file named isa_papers.json containing only this JSON.
+- Otherwise return exactly one fenced code block labelled json containing the complete isa_papers.json and no prose inside the block. Do not return multiple JSON blocks or an Anki deck.
+- Never truncate a paper mid-set. If the response is too long, finish complete papers in valid JSON and say which requested sets are still missing so I can reply continue.
+- After the JSON, give a short audit report: for each set (${setsLabel}), confirm 16 x 1-mark MCQs, 4 x 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, any question marked [verify], and any missing/unreadable source topics.
+- If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
+`;
+}

@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   Compass,
+  FileText,
   Gift,
   GraduationCap,
   LayoutDashboard,
@@ -11,18 +12,22 @@ import {
   Medal,
   MessageCircle,
   LogOut,
+  Moon,
   Search,
   Settings as SettingsIcon,
-  Sparkles,
+  ShieldCheck,
+  Sun,
   Swords,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/Auth";
-import { ThemeToggleButton } from "./ThemeToggle";
+import { isStaff } from "../lib/permissions";
 import { OfflineBanner } from "./OfflineBanner";
+import { EmailVerificationNotice } from "./EmailVerificationNotice";
 import { Jago } from "./Jago";
 import type { ChatThread } from "../lib/types";
 import {
@@ -35,7 +40,7 @@ import { initials } from "../lib/format";
 import { CommandPalette } from "./CommandPalette";
 import { ProfileFrame } from "./ProfileFrame";
 import { useDiscovery } from "../context/Discovery";
-import { usePlatformTour } from "../context/PlatformTour";
+import { useTheme } from "../lib/theme";
 import { cx } from "./ui";
 
 const NAV = [
@@ -78,19 +83,23 @@ const NAV_FEATURES: Record<string, string[]> = {
     "pdf_annotations",
     "esa_papers",
   ],
-  "/settings": ["offline_mode", "low_data", "chat_privacy"],
+  "/settings": ["offline_mode", "low_data", "byok", "chat_privacy"],
 };
 
+const ADMIN_NAV = { to: "/admin", label: "Staff", icon: ShieldCheck };
 const NOTIFICATIONS_NAV = {
   to: "/notifications",
   label: "Notifications",
   short: "Alerts",
   icon: Bell,
 };
+const EXPLORE_NAV = { to: "/explore", label: "Explore", icon: Compass };
+const MATERIALS_NAV = { to: "/materials", label: "Materials", icon: FileText };
 
 // Longest prefix first so /study/12/review wins over /study.
 const PAGE_TITLES: Array<[string, string]> = [
   ["/study-buddy", "Study Buddy"],
+  ["/ai-tutor", "AI Tutor"],
   ["/share", "Shared inbox"],
   ["/explore", "Explore features"],
   ["/study/review", "Flashcard review"],
@@ -112,6 +121,8 @@ const PAGE_TITLES: Array<[string, string]> = [
   ["/chat", "Chat"],
   ["/study", "Study"],
   ["/notifications", "Notifications"],
+  ["/admin/ops", "Staff operations"],
+  ["/admin", "Staff console"],
   ["/settings", "Settings"],
   ["/invite", "Invite classmates"],
 ];
@@ -122,14 +133,20 @@ function UserAvatar({
   className,
   frame = "none",
   frameGlow = false,
+  variant = "default",
 }: {
   photo: string | null | undefined;
   name: string;
   className: string;
   frame?: ProfileFrameKey;
   frameGlow?: boolean;
+  variant?: "default" | "sidebar";
 }) {
   const [broken, setBroken] = useState(false);
+  const fallback =
+    variant === "sidebar"
+      ? "border border-line bg-elevated text-sky"
+      : "bg-chip text-ink";
   const inner =
     photo && !broken ? (
       <img
@@ -139,7 +156,9 @@ function UserAvatar({
         className="size-full rounded-full border border-line object-cover"
       />
     ) : (
-      <span className="flex size-full items-center justify-center rounded-full bg-chip font-semibold text-ink">
+      <span
+        className={`flex size-full items-center justify-center rounded-full font-semibold ${fallback}`}
+      >
         {initials(name)}
       </span>
     );
@@ -169,7 +188,7 @@ function UserAvatar({
   }
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-chip font-semibold text-ink ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${fallback} ${className}`}
     >
       {initials(name)}
     </span>
@@ -179,15 +198,15 @@ function UserAvatar({
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary shadow-[0_0_24px_-6px_var(--color-brand-glow)]">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime text-on-primary">
         <Activity aria-hidden="true" className="size-5" strokeWidth={2.5} />
       </span>
-      <span className="leading-tight">
-        <span className="block text-sm font-semibold tracking-tight text-ink">
+      <span className="flex min-w-0 flex-col gap-px">
+        <span className="block text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink">
           PESU Pulse
         </span>
-        <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
-          your class, in sync
+        <span className="block text-[9px] font-semibold uppercase leading-3 tracking-[0.12em] text-dim">
+          Your class, in sync
         </span>
       </span>
     </div>
@@ -207,7 +226,11 @@ export function Layout() {
     cosmeticsOn ? (user?.profile_frame ?? localFrame) : "none"
   ) as ProfileFrameKey;
   const { states: discoveryStates } = useDiscovery();
-  const { start: startPlatformTour } = usePlatformTour();
+  const {
+    resolved: resolvedTheme,
+    mode: themeMode,
+    toggle: toggleTheme,
+  } = useTheme();
   const { data: chatData } = useApi<{ threads: ChatThread[] }>("/chat/threads", {
     pollMs: 30_000,
   });
@@ -222,7 +245,10 @@ export function Layout() {
     .filter((thread) => thread.kind === "club")
     .reduce((total, thread) => total + thread.unread, 0);
   const location = useLocation();
-  const isChatPage = location.pathname === "/chat";
+  const clubRoomParam = new URLSearchParams(location.search).get("club") ?? "";
+  const isChatPage =
+    location.pathname === "/chat" ||
+    (location.pathname === "/clubs" && /^\d+$/.test(clubRoomParam));
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("embed");
@@ -312,16 +338,108 @@ export function Layout() {
     return () => window.removeEventListener("pesu:updates-seen", onSeen);
   }, [refetchUpdates]);
 
-  const navItems = [NAV[0], NOTIFICATIONS_NAV, ...NAV.slice(1)].filter((item) => {
+  const primaryItems = [
+    NAV[0],
+    NAV[1],
+    NAV[2],
+    NAV[3],
+    NAV[7],
+    MATERIALS_NAV,
+    NAV[8],
+    NAV[9],
+    NAV[10],
+  ].filter((item) => {
     if (item.to === "/duels") return showDuels;
     if (item.to === "/leaderboards") return showLeaderboards;
     if (item.to === "/rewards") return showRewards;
     return true;
   });
+  const moreItems = [
+    NOTIFICATIONS_NAV,
+    EXPLORE_NAV,
+    ...(isStaff(user) ? [ADMIN_NAV] : []),
+    NAV[4],
+    NAV[5],
+    NAV[6],
+    NAV[11],
+  ];
+
+  const renderDesktopNavLink = (item: {
+    to: string;
+    label: string;
+    icon: LucideIcon;
+  }) => {
+    const { to, label, icon: Icon } = item;
+    const badge =
+      to === "/chat"
+        ? unread
+        : to === "/clubs"
+          ? clubUnread
+          : to === "/"
+            ? updatesCount
+            : 0;
+    const showNewDot = hasNewFeature(to) && badge === 0;
+    return (
+      <NavLink
+        key={to}
+        to={to}
+        end={to === "/"}
+        className={({ isActive }) =>
+          cx(
+            "group flex h-10 w-full items-center gap-2.5 rounded-[10px] border px-2.5 text-[13px] leading-[18px] transition",
+            isActive
+              ? "border-lime/[0.24] bg-lime/[0.08] font-semibold text-ink"
+              : "border-transparent font-medium text-muted hover:bg-hover-subtle hover:text-ink",
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <Icon
+              className={cx(
+                "size-[18px] shrink-0",
+                isActive ? "text-lime" : "text-muted group-hover:text-ink",
+              )}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {badge > 0 ? (
+              <>
+                <span className="sr-only"> {badge} unread</span>
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    "inline-flex h-[18px] min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-medium leading-3 text-on-primary",
+                    to === "/clubs"
+                      ? "bg-amber"
+                      : to === "/chat"
+                        ? "bg-lime"
+                        : "bg-sky",
+                  )}
+                >
+                  {badge > 99 ? "99+" : badge}
+                </span>
+              </>
+            ) : isActive ? (
+              <span
+                aria-hidden="true"
+                className="size-[5px] shrink-0 rounded-full bg-lime"
+              />
+            ) : showNewDot ? (
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-sky"
+              />
+            ) : null}
+          </>
+        )}
+      </NavLink>
+    );
+  };
 
   if (embedded) {
     return (
-      <div className="min-h-screen bg-base">
+      <div className="min-h-screen bg-canvas">
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
@@ -335,6 +453,10 @@ export function Layout() {
           tabIndex={-1}
           className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4"
         >
+          {/* embed=1 is only used by the native Android WebView, whose floating
+              glass tab bar must not cover the end of the page. Ordinary
+              browser clients keep the original padding. */}
+          <EmailVerificationNotice />
           <OfflineBanner />
           <Outlet />
         </main>
@@ -343,7 +465,7 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-base">
+    <div className="min-h-screen bg-canvas">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -351,158 +473,104 @@ export function Layout() {
       {/* desktop sidebar */}
       <aside
         aria-label="Primary"
-        className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-sidebar-line bg-sidebar px-4 py-6 backdrop-blur lg:flex"
+        className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-line bg-surface pb-5 pl-4 pr-[15px] pt-6 lg:flex"
       >
-        <div className="px-2">
+        <div className="shrink-0">
           <Brand />
         </div>
 
-        <button
-          type="button"
-          data-tour="search"
-          aria-keyshortcuts="Control+K Meta+K /"
-          onClick={() => setPaletteOpen(true)}
-          className="mt-5 flex w-full items-center gap-2 rounded-xl border border-line bg-elevated/50 px-3 py-2 text-left text-xs text-muted transition hover:border-line hover:bg-elevated hover:text-ink"
-        >
-          <Search className="size-3.5" aria-hidden="true" />
-          <span>Search</span>
-          <kbd className="ml-auto rounded border border-line bg-surface px-1 text-[10px] text-dim">
-            ⌘K / Ctrl K
-          </kbd>
-        </button>
-
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-line bg-elevated/40 px-3 py-1.5">
-          <span className="text-[11px] text-dim">Appearance</span>
-          <ThemeToggleButton className="size-8 border-0 bg-transparent" />
+        <div className="mt-5 flex h-9 shrink-0 items-center gap-2">
+          <button
+            type="button"
+            data-tour="search"
+            aria-keyshortcuts="Control+K Meta+K /"
+            title="Search (⌘K / Ctrl K)"
+            onClick={() => setPaletteOpen(true)}
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-elevated px-2.5 text-left text-xs font-medium leading-4 text-muted transition hover:bg-hover hover:text-ink"
+          >
+            <Search className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Search</span>
+            <kbd
+              aria-hidden="true"
+              className="ml-auto shrink-0 rounded-lg border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium leading-3 text-dim"
+            >
+              ⌘K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${
+              resolvedTheme === "light" ? "dark" : "light"
+            } mode`}
+            title={`${resolvedTheme === "light" ? "Light" : "Dark"} mode${
+              themeMode === "system" ? " (system)" : ""
+            } — switch to ${resolvedTheme === "light" ? "dark" : "light"}`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted transition hover:bg-hover hover:text-ink"
+          >
+            {resolvedTheme === "light" ? (
+              <Sun className="size-[15px]" aria-hidden="true" />
+            ) : (
+              <Moon className="size-[15px]" aria-hidden="true" />
+            )}
+          </button>
         </div>
-
-        <Link
-          to="/explore"
-          data-tour="explore-link"
-          className="sidebar-promo mt-2 flex items-center gap-2 rounded-xl border border-lime/25 bg-lime/[0.05] px-3 py-2 text-xs text-ink transition hover:bg-lime/10"
-        >
-          <Jago className="size-7" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">Explore with Jago</span>
-            <span className="block text-[10px] text-dim">Feature tours & shortcuts</span>
-          </span>
-        </Link>
-
-        <button
-          type="button"
-          data-tour="tour-replay"
-          onClick={startPlatformTour}
-          className="sidebar-promo mt-2 flex items-center gap-2 rounded-xl border border-sky/25 bg-sky/[0.05] px-3 py-2 text-left text-xs text-ink transition hover:bg-sky/10"
-        >
-          <Sparkles className="size-4 text-sky" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">Platform tour</span>
-            <span className="block text-[10px] text-dim">Replay the full spotlight walkthrough</span>
-          </span>
-        </button>
 
         <nav
           aria-label="Main"
           data-tour="sidebar-nav"
-          className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto pb-2"
+          className="mt-5 flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto pb-2"
         >
-          {navItems.map(({ to, label, icon: Icon }) => {
-            const badge =
-              to === "/chat"
-                ? unread
-                : to === "/clubs"
-                  ? clubUnread
-                  : to === "/" || to === "/notifications"
-                    ? updatesCount
-                    : 0;
-            return (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                cx(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
-                  isActive
-                    ? "bg-nav-active-bg text-nav-active-text shadow-[inset_0_0_0_1px_var(--color-nav-active-ring)]"
-                    : "text-muted hover:bg-hover-subtle hover:text-ink",
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={cx(
-                      "size-[18px]",
-                      isActive
-                        ? "text-nav-active-icon"
-                        : "text-dim group-hover:text-muted",
-                    )}
-                  />
-                  <span className="font-medium">{label}</span>
-                  {hasNewFeature(to) && !isActive && badge === 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className="ml-auto size-1.5 rounded-full bg-sky"
-                    />
-                  ) : null}
-                  {badge > 0 ? (
-                    <span className="sr-only"> {badge} unread</span>
-                  ) : null}
-                  {to === "/chat" && unread > 0 ? (
-                    <span aria-hidden="true" className="ml-auto rounded-full bg-lime px-1.5 text-[10px] font-bold leading-4 text-on-primary">
-                      {unread}
-                    </span>
-                  ) : to === "/clubs" && clubUnread > 0 ? (
-                    <span aria-hidden="true" className="ml-auto rounded-full bg-amber px-1.5 text-[10px] font-bold leading-4 text-surface">
-                      {clubUnread}
-                    </span>
-                  ) : to === "/" && updatesCount > 0 ? (
-                    <span aria-hidden="true" className="ml-auto rounded-full bg-sky px-1.5 text-[10px] font-bold leading-4 text-surface">
-                      {updatesCount}
-                    </span>
-                  ) : isActive ? (
-                    <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-nav-active-icon" />
-                  ) : null}
-                </>
-              )}
-            </NavLink>
-            );
-          })}
+          <div className="flex flex-col gap-1">
+            {primaryItems.map(renderDesktopNavLink)}
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="px-2.5 text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+              More
+            </p>
+            <div className="flex flex-col gap-1">
+              {moreItems.map(renderDesktopNavLink)}
+            </div>
+          </div>
         </nav>
 
-        <div className="rounded-xl border border-line bg-elevated/50 p-3">
-          <div className="flex items-center gap-2.5">
+        <div className="mt-4 shrink-0">
+          <div className="h-px w-full bg-line" aria-hidden="true" />
+          <div className="mt-3 flex min-h-8 items-center">
             <UserAvatar
               photo={user?.photo}
               name={user?.name ?? user?.email ?? "P"}
-              className="size-9 text-xs"
+              className="mr-2.5 size-8 text-[11px]"
               frame={profileFrame}
               frameGlow={cosmeticsOn && Boolean(user?.is_owner)}
+              variant="sidebar"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-ink">
+              <p className="truncate text-xs font-semibold leading-4 text-ink">
                 {user?.name ?? "Student"}
               </p>
-              <p className="truncate text-[11px] text-dim">{user?.email}</p>
+              <p className="truncate text-[10px] font-normal leading-[14px] text-dim">
+                {user?.email}
+              </p>
             </div>
             <button
               type="button"
               aria-label="Sign out"
+              title="Sign out"
               onClick={() => void logout()}
-              className="tap-target flex items-center justify-center rounded-md text-dim transition hover:bg-surface hover:text-danger"
+              className="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-dim transition hover:bg-elevated hover:text-danger"
             >
-              <LogOut className="size-4" aria-hidden="true" />
+              <LogOut className="size-[15px]" aria-hidden="true" />
             </button>
           </div>
+          <p className="mt-3 text-[10px] font-normal leading-[14px] text-dim">
+            Unofficial project. Not affiliated with PES University.
+          </p>
         </div>
-        <p className="mt-3 px-1 text-[10px] leading-relaxed text-dim">
-          Unofficial project. Not affiliated with PES University.
-        </p>
       </aside>
 
       {/* mobile top bar */}
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-base/85 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-canvas/85 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
         <Brand />
         <div className="flex items-center gap-1.5">
           <NavLink
@@ -565,7 +633,7 @@ export function Layout() {
         id="main-content"
         ref={mainRef}
         tabIndex={-1}
-        className={cx("lg:pb-10 lg:pl-64", isChatPage ? "pb-0" : "pb-24")}
+        className={cx("lg:pb-10 lg:pl-[248px]", isChatPage ? "pb-0" : "pb-24")}
       >
         <div
           key={location.pathname}
@@ -574,6 +642,7 @@ export function Layout() {
             isChatPage ? "pb-2 pt-6 lg:pb-8 lg:pt-8" : "py-6 lg:py-8",
           )}
         >
+          <EmailVerificationNotice />
           <OfflineBanner />
           <Outlet />
         </div>

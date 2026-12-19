@@ -27,7 +27,7 @@ export function OfflineBanner() {
         {online ? (
           <>
             {pending} flashcard review{pending === 1 ? "" : "s"} saved on this
-            device — syncing when you are back online.
+            device — syncing when the server is reachable.
           </>
         ) : usingCache && cachedLabel ? (
           <>

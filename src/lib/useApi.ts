@@ -95,9 +95,9 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}) {
         if (
           err instanceof ApiError &&
           err.status === 403 &&
-          err.code === "approval_required"
+          (err.code === "approval_required" || err.code === "admin_required")
         ) {
-          // Access changed; let AuthProvider re-check /me.
+          // Access or role changed mid-session; let AuthProvider re-check /me.
           window.dispatchEvent(new Event("pesu:access-changed"));
         }
       } finally {

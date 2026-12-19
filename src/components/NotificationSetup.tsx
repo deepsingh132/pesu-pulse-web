@@ -7,7 +7,7 @@ import {
   notificationState,
   type NotificationState,
 } from "../lib/chatNotifications";
-import { Button } from "./ui";
+import { Button, cx } from "./ui";
 
 export const PUSH_PROMPT_DISMISS_KEY = "pesu-pulse-push-prompt-dismissed";
 
@@ -16,7 +16,7 @@ export const PUSH_PROMPT_DISMISS_KEY = "pesu-pulse-push-prompt-dismissed";
  * Web Push. Browser permission can only be requested from a user gesture, so
  * this cannot be done silently during login.
  */
-export function NotificationSetup() {
+export function NotificationSetup({ embedded = false }: { embedded?: boolean }) {
   const [permission, setPermission] = useState<NotificationState>(
     notificationState(),
   );
@@ -81,8 +81,15 @@ export function NotificationSetup() {
   const blocked = permission === "denied";
   const needsRegistration = permission === "granted" && registered === false;
 
-  return (
-    <div className="notification-info flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lime/25 bg-lime/[0.06] px-4 py-3">
+  const panel = (
+    <div
+      className={cx(
+        "notification-info flex flex-wrap items-center justify-between gap-3 border border-lime/25 bg-lime/[0.06]",
+        embedded
+          ? "rounded-xl px-3 py-2.5"
+          : "rounded-2xl px-4 py-3",
+      )}
+    >
       <div className="flex min-w-0 items-start gap-3">
         <span className="notification-info-icon mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-lime/15 text-lime">
           <BellRing className="size-4" />
@@ -121,4 +128,11 @@ export function NotificationSetup() {
       </div>
     </div>
   );
+
+  if (embedded) {
+    return (
+      <div className="border-t border-line/60 px-4 py-3">{panel}</div>
+    );
+  }
+  return panel;
 }

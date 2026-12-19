@@ -138,7 +138,7 @@ function tx<T>(
 
 export async function cacheResponse(path: string, data: unknown): Promise<void> {
   if (typeof window === "undefined") return;
-  if (/^\/(auth\/login|auth\/register|auth\/logout)/.test(path)) {
+  if (/^\/(auth\/login|auth\/register|auth\/logout|auth\/password)/.test(path)) {
     return;
   }
   let serialised: string;

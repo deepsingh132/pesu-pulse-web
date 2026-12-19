@@ -5,7 +5,7 @@ import {
   Check,
   ClipboardCheck,
   Clock3,
-  GraduationCap,
+  FileText,
   Layers,
   RotateCcw,
   Sparkles,
@@ -18,7 +18,6 @@ import {
   Badge,
   Button,
   Card,
-  CardHeader,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -63,6 +62,23 @@ function formatTime(seconds: number): string {
   const clamped = Math.max(0, seconds);
   const minutes = Math.floor(clamped / 60);
   return `${minutes}:${String(clamped % 60).padStart(2, "0")}`;
+}
+
+function formatAttemptDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function StepHeading({ step, label }: { step: number; label: string }) {
+  return (
+    <p className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-dim">
+      <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-lime/15 font-mono text-[9px] text-lime">
+        {step}
+      </span>
+      {label}
+    </p>
+  );
 }
 
 function suggestedTheoryScore(question: StudyBuddyTheory, answer: string): number {
@@ -389,9 +405,19 @@ export function StudyBuddyPage() {
 
   if (loading && !data) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-52" />
-        <Skeleton className="h-56 w-full" />
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-14" />
+          <Skeleton className="h-9 w-64 max-w-full" />
+          <Skeleton className="h-4 w-full max-w-md" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+          <Skeleton className="h-[520px] w-full" />
+          <div className="space-y-4">
+            <Skeleton className="h-56 w-full" />
+            <Skeleton className="h-44 w-full" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -654,332 +680,630 @@ export function StudyBuddyPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
-          <GraduationCap className="size-3.5" /> Study Buddy
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-          ISA-style mock tests
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          A 40-mark ISA built from the Anki/CSV decks you imported into Study,
-          optionally mixed with the portal's structured MCQ sets, or an
-          AI-authored mock paper imported from an isa_papers.json bundle.
-          Sixteen 1-mark MCQs, four 2-mark MCQs and four 4-mark long answers,
-          with a timer, automatic MCQ grading and model answers for the long
-          answers.
-        </p>
+        <Link
+          to="/study"
+          className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3" aria-hidden="true" /> Study
+        </Link>
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-3 sm:items-center">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[30px]">
+              ISA-style mock tests
+            </h1>
+            <p className="mt-1 max-w-2xl text-[13px] leading-5 text-muted">
+              A 40-mark ISA built from your decks or AI papers — timed or
+              practice.
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-lime/30 bg-lime/10 px-3 py-1 text-[11px] font-medium text-lime">
+            {pattern?.total_marks ?? 40} marks ·{" "}
+            {pattern?.duration_minutes ?? 60} min
+          </span>
+        </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-wider text-dim">Total</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-ink">
-            {pattern?.total_marks ?? 40}{" "}
-            <span className="text-xs text-dim">marks</span>
+      <div className="grid grid-cols-3 divide-x divide-line/70 overflow-hidden rounded-2xl border border-line bg-surface lg:hidden">
+        <div className="min-w-0 px-3 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-dim">
+            Total
           </p>
-          <p className="mt-1 text-[11px] text-muted">
-            {pattern?.duration_minutes ?? 60} minutes, ISA pattern
+          <p className="mt-1 flex items-baseline gap-1 font-mono text-xl font-semibold text-ink">
+            {pattern?.total_marks ?? 40}
+            <span className="text-[10px] font-normal text-dim">marks</span>
           </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-wider text-dim">MCQs</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-lime">
+        </div>
+        <div className="min-w-0 px-3 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-dim">
+            MCQs
+          </p>
+          <p className="mt-1 flex items-baseline gap-1.5 font-mono text-xl font-semibold text-lime">
             {pattern?.mcq.total ?? 24}
+            <span className="text-[10px] font-normal text-dim">60%</span>
           </p>
-          <p className="mt-1 text-[11px] text-muted">
-            {pattern?.mcq.one_mark.count ?? 16} × 1 mark +{" "}
-            {pattern?.mcq.two_mark.count ?? 4} × 2 marks · 60%
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-wider text-dim">
+        </div>
+        <div className="min-w-0 px-3 py-3">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-dim">
             Long answers
           </p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-sky">
-            {pattern?.theory.total ?? 16}
+          <p className="mt-1 flex items-baseline gap-1.5 font-mono text-xl font-semibold text-sky">
+            {pattern?.theory.count ?? 4}
+            <span className="text-[10px] font-normal text-dim">40%</span>
           </p>
-          <p className="mt-1 text-[11px] text-muted">
-            {pattern?.theory.count ?? 4} × {pattern?.theory.marks ?? 4} marks · 40%
-          </p>
-        </Card>
+        </div>
       </div>
 
-      {paperError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
-          {paperError}
-        </div>
-      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
+          {paperError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+            >
+              {paperError}
+            </div>
+          ) : null}
 
-      <Card>
-        <CardHeader
-          title="Build a paper"
-          subtitle="Pick a subject and ISA, then build from your decks or choose an imported AI mock paper."
-          icon={<BookOpenCheck className="size-4" />}
-        />
-        {subjects.length === 0 ? (
-          <EmptyState
-            title="No cards or mock papers yet"
-            body="Import Anki/CSV decks or an AI ISA bundle in Study first — deck cards and AI-authored mock papers both feed Study Buddy."
-            action={
-              <Link to="/study">
-                <Button>Open Study</Button>
-              </Link>
-            }
-          />
-        ) : (
-          <div className="space-y-4 p-4">
-            <div>
-              <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
-                Subject
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {subjects.map((item) => {
-                  const active =
-                    subject?.subject_id === item.subject_id &&
-                    subject?.subject_code === item.subject_code;
-                  return (
-                    <button
-                      key={`${item.subject_id}-${item.subject_code}`}
-                      type="button"
-                      onClick={() => {
-                        setSubject(item);
-                        setSelectedPaperId(null);
-                      }}
-                      className={cx(
-                        "rounded-xl border px-3 py-2.5 text-left transition",
-                        active
-                          ? "border-lime/50 bg-lime/10"
-                          : "border-line/70 bg-surface hover:bg-elevated",
-                      )}
-                      aria-pressed={active}
-                    >
-                      <p className="truncate text-sm font-medium text-ink">
-                        {item.subject_title || item.subject_code || "Untitled subject"}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-dim">
-                        {item.decks
-                          ? `${item.subject_code || "Manual"} · ${
-                              item.mcq_cards
-                            } MCQs · ${item.theory_cards} theory cards${
-                              item.paper_count
-                                ? ` · ${item.paper_count} AI paper${
-                                    item.paper_count === 1 ? "" : "s"
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-lime/20 bg-lime/10 text-lime">
+                  <BookOpenCheck className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-semibold leading-tight text-ink">
+                    Build a paper
+                  </h2>
+                  <p className="mt-1 break-words text-xs leading-relaxed text-muted">
+                    Pick a subject and ISA, then build from your decks or choose
+                    an AI mock paper.
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 pt-1 text-[11px] text-dim">
+                3 quick steps
+              </span>
+            </div>
+
+            {subjects.length === 0 ? (
+              <EmptyState
+                title="No cards or mock papers yet"
+                body="Import Anki/CSV decks or an AI bundle in Study first — or generate mock ISA papers only as isa_papers.json and import that."
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link to="/study">
+                      <Button>Open Study</Button>
+                    </Link>
+                    <Link to="/study/anki-prompt?mode=papers">
+                      <Button variant="secondary">
+                        <Sparkles className="size-3.5" aria-hidden="true" /> Mock
+                        ISA papers only
+                      </Button>
+                    </Link>
+                  </div>
+                }
+              />
+            ) : (
+              <div className="space-y-5 p-4 sm:p-5">
+                <div>
+                  <StepHeading step={1} label="Subject" />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {subjects.map((item, index) => {
+                      const active =
+                        subject?.subject_id === item.subject_id &&
+                        subject?.subject_code === item.subject_code;
+                      const spanLast =
+                        subjects.length % 2 === 1 &&
+                        index === subjects.length - 1
+                          ? "sm:col-span-2"
+                          : "";
+                      return (
+                        <button
+                          key={`${item.subject_id}-${item.subject_code}`}
+                          type="button"
+                          onClick={() => {
+                            setSubject(item);
+                            setSelectedPaperId(null);
+                          }}
+                          className={cx(
+                            "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
+                            spanLast,
+                            active
+                              ? "border-lime/50 bg-lime/10"
+                              : "border-line/70 bg-surface hover:bg-elevated",
+                          )}
+                          aria-pressed={active}
+                        >
+                          <span
+                            className={cx(
+                              "flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated",
+                              active ? "text-lime" : "text-muted",
+                            )}
+                          >
+                            <Layers className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium text-ink">
+                              {item.subject_title ||
+                                item.subject_code ||
+                                "Untitled subject"}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[11px] text-dim">
+                              {item.decks
+                                ? `${item.subject_code || "Manual"} · ${
+                                    item.mcq_cards
+                                  } MCQs · ${item.theory_cards} theory cards${
+                                    item.paper_count
+                                      ? ` · ${item.paper_count} AI paper${
+                                          item.paper_count === 1 ? "" : "s"
+                                        }`
+                                      : ""
                                   }`
-                                : ""
-                            }`
-                          : item.paper_count
-                            ? `${
-                                item.subject_code || "Manual"
-                              } · ${item.paper_count} AI mock paper${
-                                item.paper_count === 1 ? "" : "s"
-                              }`
-                            : `${item.subject_code || "Manual"} · 0 cards`}
+                                : item.paper_count
+                                  ? `${
+                                      item.subject_code || "Manual"
+                                    } · ${item.paper_count} AI mock paper${
+                                      item.paper_count === 1 ? "" : "s"
+                                    }`
+                                  : `${item.subject_code || "Manual"} · 0 cards`}
+                            </span>
+                          </span>
+                          {active ? (
+                            <Check
+                              className="size-4 shrink-0 text-lime"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <StepHeading step={2} label="ISA & Mode" />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="mb-1.5 text-[10px] font-medium text-dim">
+                        ISA
                       </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
-                  ISA
-                </p>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ISA">
-                  {([1, 2] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isa === value}
-                      onClick={() => {
-                        setIsa(value);
-                        setSelectedPaperId(null);
-                      }}
-                      className={cx(
-                        "rounded-xl border px-3 py-2 text-left text-xs transition",
-                        isa === value
-                          ? "border-sky/50 bg-sky/10 text-ink"
-                          : "border-line/70 text-muted hover:bg-elevated",
-                      )}
-                    >
-                      <span className="font-semibold">ISA {value}</span>
-                      <span className="ml-1 text-dim">
-                        {value === 1 ? "Units 1–2" : "Units 3–4"}
-                      </span>
-                    </button>
-                  ))}
+                      <div
+                        className="grid grid-cols-2 gap-2"
+                        role="radiogroup"
+                        aria-label="ISA"
+                      >
+                        {([1, 2] as const).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={isa === value}
+                            onClick={() => {
+                              setIsa(value);
+                              setSelectedPaperId(null);
+                            }}
+                            className={cx(
+                              "rounded-xl border px-3 py-2.5 text-left text-xs transition",
+                              isa === value
+                                ? "border-sky/50 bg-sky/10 text-ink"
+                                : "border-line/70 text-muted hover:bg-elevated",
+                            )}
+                          >
+                            <span className="block font-semibold">
+                              ISA {value}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-dim">
+                              {value === 1 ? "Units 1–2" : "Units 3–4"}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="mb-1.5 text-[10px] font-medium text-dim">
+                        Mode
+                      </p>
+                      <div
+                        className="grid grid-cols-2 gap-2"
+                        role="radiogroup"
+                        aria-label="Mode"
+                      >
+                        {(
+                          [
+                            ["mock", "Mock ISA", "60-minute timer"],
+                            ["practice", "Practice", "Instant feedback"],
+                          ] as const
+                        ).map(([value, label, hint]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={mode === value}
+                            onClick={() => setMode(value)}
+                            className={cx(
+                              "rounded-xl border px-3 py-2.5 text-left text-xs transition",
+                              mode === value
+                                ? "border-lime/50 bg-lime/10 text-ink"
+                                : "border-line/70 text-muted hover:bg-elevated",
+                            )}
+                          >
+                            <span className="block font-semibold">
+                              {label}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-dim">
+                              {hint}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
-                  Mode
-                </p>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Mode">
-                  {(
-                    [
-                      ["mock", "Mock ISA", "60-minute timer"],
-                      ["practice", "Practice", "Instant feedback"],
-                    ] as const
-                  ).map(([value, label, hint]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={mode === value}
-                      onClick={() => setMode(value)}
-                      className={cx(
-                        "rounded-xl border px-3 py-2 text-left text-xs transition",
-                        mode === value
-                          ? "border-lime/50 bg-lime/10 text-ink"
-                          : "border-line/70 text-muted hover:bg-elevated",
-                      )}
-                    >
-                      <span className="font-semibold">{label}</span>
-                      <span className="ml-1 text-dim">{hint}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
 
-            {subject && subjectPapers.length ? (
-              <div>
-                <p className="mb-2 text-[11px] uppercase tracking-wider text-dim">
-                  Paper source
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPaperId(null)}
-                    aria-pressed={selectedPaperId === null}
-                    className={cx(
-                      "rounded-xl border px-3 py-2.5 text-left transition",
-                      selectedPaperId === null
-                        ? "border-lime/50 bg-lime/10"
-                        : "border-line/70 bg-surface hover:bg-elevated",
-                    )}
-                  >
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <Layers className="size-3.5 text-lime" /> Build from my
-                      decks
-                    </span>
-                    <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
-                      {subject.mcq_cards} MCQs · {subject.theory_cards} theory
-                      cards
-                      {includePortal ? " · portal MCQs optional" : ""}
-                    </span>
-                  </button>
-                  {subjectPapers.map((item) => {
-                    const selected = selectedPaperId === item.id;
-                    return (
+                <div>
+                  <StepHeading step={3} label="Paper source" />
+                  {!subject ? (
+                    <p className="rounded-xl border border-dashed border-line px-3 py-3 text-[11px] text-dim">
+                      Pick a subject above to choose a paper source.
+                    </p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <button
-                        key={item.id}
                         type="button"
-                        onClick={() => setSelectedPaperId(item.id)}
-                        aria-pressed={selected}
+                        onClick={() => setSelectedPaperId(null)}
+                        aria-pressed={selectedPaperId === null}
                         className={cx(
-                          "rounded-xl border px-3 py-2.5 text-left transition",
-                          selected
-                            ? "border-sky/50 bg-sky/10"
+                          "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
+                          selectedPaperId === null
+                            ? "border-lime/50 bg-lime/10"
                             : "border-line/70 bg-surface hover:bg-elevated",
                         )}
                       >
-                        <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                          <Sparkles className="size-3.5 shrink-0 text-sky" />
-                          <span className="min-w-0 truncate">{item.title}</span>
+                        <span
+                          className={cx(
+                            "flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated",
+                            selectedPaperId === null ? "text-lime" : "text-muted",
+                          )}
+                        >
+                          <Layers className="size-4" aria-hidden="true" />
                         </span>
-                        <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
-                          Set {item.set} · ISA {item.isa} · {item.question_count}{" "}
-                          questions · {item.total_marks} marks ·{" "}
-                          {item.duration_minutes} min
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-ink">
+                            Build from my decks
+                          </span>
+                          <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                            {subject.mcq_cards} MCQs · {subject.theory_cards}{" "}
+                            theory cards
+                            {includePortal ? " · portal MCQs optional" : ""}
+                          </span>
                         </span>
+                        {selectedPaperId === null ? (
+                          <Check
+                            className="size-4 shrink-0 text-lime"
+                            aria-hidden="true"
+                          />
+                        ) : null}
                       </button>
-                    );
-                  })}
+
+                      {subjectPapers.length ? (
+                        subjectPapers.map((item) => {
+                          const selected = selectedPaperId === item.id;
+                          const baseTitle = item.title || "AI mock paper";
+                          const title = /(^|\s)set\s/i.test(baseTitle)
+                            ? baseTitle
+                            : `${baseTitle} · Set ${item.set}`;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setSelectedPaperId(item.id)}
+                              aria-pressed={selected}
+                              className={cx(
+                                "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
+                                selected
+                                  ? "border-sky/50 bg-sky/10"
+                                  : "border-line/70 bg-surface hover:bg-elevated",
+                              )}
+                            >
+                              <span
+                                className={cx(
+                                  "flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated",
+                                  selected ? "text-sky" : "text-muted",
+                                )}
+                              >
+                                <Sparkles
+                                  className="size-4"
+                                  aria-hidden="true"
+                                />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-semibold text-ink">
+                                  {title}
+                                </span>
+                                <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                                  Set {item.set} · ISA {item.isa} ·{" "}
+                                  {item.question_count} questions ·{" "}
+                                  {item.total_marks} marks ·{" "}
+                                  {item.duration_minutes} min
+                                </span>
+                              </span>
+                              {selected ? (
+                                <Check
+                                  className="size-4 shrink-0 text-sky"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="flex items-center gap-3 rounded-xl border border-dashed border-line bg-surface px-3 py-2.5 text-left">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-sky">
+                            <Sparkles className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-semibold text-ink">
+                              AI mock paper
+                            </span>
+                            <span className="mt-0.5 block text-[10px] leading-relaxed text-dim">
+                              None imported for this subject yet — add an
+                              isa_papers.json bundle in Study.
+                            </span>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {subject && subjectPapers.length ? (
+                    <p className="mt-1.5 text-[10px] leading-relaxed text-dim">
+                      Imported AI mock papers sit beside the deck-generated
+                      paper. They include explanations for MCQs and model
+                      answers for long questions.
+                    </p>
+                  ) : null}
                 </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-dim">
-                  Imported AI mock papers sit beside the deck-generated paper.
-                  They include explanations for MCQs and model answers for long
-                  questions.
+
+                {subject ? (
+                  <p className="text-[11px] leading-relaxed text-dim">
+                    {selectedPaperId !== null
+                      ? "This AI mock paper is complete: 16 × 1-mark MCQs, 4 × 2-mark MCQs and 4 × 4-mark long answers, for 40 marks in 60 minutes. Portal MCQs are not mixed into imported papers."
+                      : subject.ready
+                        ? "Enough deck material is available. Portal MCQs can add more Section A/B questions if available."
+                        : `Your decks have ${subject.mcq_cards} MCQ and ${subject.theory_cards} theory cards. Add a deck or keep portal MCQs enabled if a paper is short.${
+                            subjectPapers.length
+                              ? " You can also pick an imported AI mock paper above."
+                              : ""
+                          }`}
+                  </p>
+                ) : null}
+
+                {selectedPaperId === null ? (
+                  <div className="rounded-xl border border-line/60 bg-surface px-1">
+                    <Toggle
+                      checked={includePortal}
+                      onChange={setIncludePortal}
+                      label="Add portal MCQ sets"
+                      description="Fetch the structured MCQ sets for the selected ISA units and mix them with your imported decks. Your decks still supply the long answers."
+                    />
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link to="/study">
+                    <Button variant="secondary">
+                      <Layers className="size-3.5" aria-hidden="true" /> Import
+                      or manage decks
+                    </Button>
+                  </Link>
+                  <Button
+                    onClick={() => void generate()}
+                    loading={generating}
+                    disabled={!subject}
+                  >
+                    {selectedPaperId !== null
+                      ? "Start mock paper"
+                      : "Generate paper"}{" "}
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+                <p className="text-[10px] leading-relaxed text-dim">
+                  Import an Anki .apkg, CSV/TSV deck or a combined AI bundle ZIP
+                  (cards.csv + media/ + isa_papers.json) in Study. A standalone
+                  isa_papers.json also imports; mock papers are then selectable
+                  here.{" "}
+                  <Link
+                    to="/study/anki-prompt?mode=papers"
+                    className="text-sky hover:underline"
+                  >
+                    Create mock ISA papers only
+                  </Link>
                 </p>
               </div>
-            ) : null}
+            )}
+          </Card>
+        </div>
 
-            {subject ? (
-              <p className="text-[11px] leading-relaxed text-dim">
-                {selectedPaperId !== null
-                  ? "This AI mock paper is complete: 16 × 1-mark MCQs, 4 × 2-mark MCQs and 4 × 4-mark long answers, for 40 marks in 60 minutes. Portal MCQs are not mixed into imported papers."
-                  : subject.ready
-                    ? "Enough deck material is available. Portal MCQs can add more Section A/B questions if available."
-                    : `Your decks have ${subject.mcq_cards} MCQ and ${subject.theory_cards} theory cards. Add a deck or keep portal MCQs enabled if a paper is short.${
-                        subjectPapers.length
-                          ? " You can also pick an imported AI mock paper above."
-                          : ""
-                      }`}
-              </p>
-            ) : null}
-
-            {selectedPaperId === null ? (
-              <Toggle
-                checked={includePortal}
-                onChange={setIncludePortal}
-                label="Add portal MCQ sets"
-                description="Fetch the structured MCQ sets for the selected ISA units and mix them with your imported decks. Your decks still supply the long answers."
-              />
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Link to="/study">
-                <Button variant="secondary">
-                  <Layers className="size-3.5" /> Import or manage decks
-                </Button>
-              </Link>
-              <Button onClick={() => void generate()} loading={generating} disabled={!subject}>
-                {selectedPaperId !== null ? "Start mock paper" : "Generate paper"}{" "}
-                <ArrowRight className="size-3.5" />
-              </Button>
+        <aside className="min-w-0 space-y-4">
+          <Card className="overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-line/70 px-4 py-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-sky/20 bg-sky/10 text-sky">
+                <FileText className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold leading-tight text-ink">
+                  ISA blueprint
+                </h2>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {pattern?.total_marks ?? 40} marks ·{" "}
+                  {pattern?.duration_minutes ?? 60} minutes
+                </p>
+              </div>
             </div>
-            <p className="text-[10px] leading-relaxed text-dim">
-              Import an Anki .apkg, CSV/TSV deck or a combined AI bundle ZIP
-              (cards.csv + media/ + isa_papers.json) in Study. A standalone
-              isa_papers.json also imports; mock papers are then selectable here.
-            </p>
-          </div>
-        )}
-      </Card>
-
-      {attempts.length ? (
-        <Card>
-          <CardHeader
-            title="Recent attempts"
-            subtitle="Saved on this device"
-            icon={<Layers className="size-4" />}
-          />
-          <div className="divide-y divide-line/60">
-            {attempts.map((attempt) => (
+            <div className="space-y-4 p-4">
               <div
-                key={`${attempt.at}-${attempt.isa}`}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs"
+                className="flex h-1.5 gap-1 overflow-hidden rounded-full"
+                aria-hidden="true"
               >
+                <span
+                  className="h-full rounded-full bg-lime"
+                  style={{
+                    flexGrow: pattern?.mcq.one_mark.total ?? 16,
+                    flexBasis: 0,
+                  }}
+                />
+                <span
+                  className="h-full rounded-full bg-sky"
+                  style={{
+                    flexGrow: pattern?.mcq.two_mark.total ?? 8,
+                    flexBasis: 0,
+                  }}
+                />
+                <span
+                  className="h-full rounded-full bg-amber"
+                  style={{
+                    flexGrow: pattern?.theory.total ?? 16,
+                    flexBasis: 0,
+                  }}
+                />
+              </div>
+              <ul className="space-y-3">
+                <li className="flex items-start gap-2.5">
+                  <span
+                    className="mt-1 size-1.5 shrink-0 rounded-full bg-lime"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-ink">
+                      <span className="sm:hidden">A · 1-mark MCQs</span>
+                      <span className="hidden sm:inline">
+                        Section A · 1-mark MCQs
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-dim">
+                      {pattern?.mcq.one_mark.count ?? 16} questions × 1 mark
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-lime">
+                    {pattern?.mcq.one_mark.total ?? 16} marks
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span
+                    className="mt-1 size-1.5 shrink-0 rounded-full bg-sky"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-ink">
+                      <span className="sm:hidden">B · 2-mark MCQs</span>
+                      <span className="hidden sm:inline">
+                        Section B · 2-mark MCQs
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-dim">
+                      {pattern?.mcq.two_mark.count ?? 4} questions × 2 marks
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-sky">
+                    {pattern?.mcq.two_mark.total ?? 8} marks
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span
+                    className="mt-1 size-1.5 shrink-0 rounded-full bg-amber"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-ink">
+                      <span className="sm:hidden">C · Long answers</span>
+                      <span className="hidden sm:inline">
+                        Section C · Long answers
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-dim">
+                      {pattern?.theory.count ?? 4} questions ×{" "}
+                      {pattern?.theory.marks ?? 4} marks
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-amber">
+                    {pattern?.theory.total ?? 16} marks
+                  </span>
+                </li>
+              </ul>
+              <p className="border-t border-line/60 pt-3 text-[11px] leading-relaxed text-dim">
+                MCQs auto-grade; long answers use a model-answer keyword check
+                with self-scoring. Pass line is 40%.
+              </p>
+            </div>
+          </Card>
+
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/70 px-4 py-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-muted">
+                  <Layers className="size-4" aria-hidden="true" />
+                </span>
                 <div className="min-w-0">
-                  <p className="truncate text-ink">
-                    {attempt.subject} · ISA {attempt.isa}
-                  </p>
-                  <p className="text-[10px] text-dim">
-                    {new Date(attempt.at).toLocaleDateString("en-IN")} ·{" "}
-                    {attempt.mode === "mock" ? "Mock" : "Practice"}
+                  <h2 className="text-[15px] font-semibold leading-tight text-ink">
+                    Recent attempts
+                  </h2>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    Saved on this device
                   </p>
                 </div>
-                <span className="font-mono font-semibold text-ink">
-                  {attempt.score}/{attempt.total}
-                </span>
               </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
+              <Badge tone="muted" className="shrink-0">
+                {attempts.length} saved
+              </Badge>
+            </div>
+            {attempts.length ? (
+              <div className="divide-y divide-line/60">
+                {attempts.map((attempt) => {
+                  const ratio =
+                    attempt.total > 0 ? attempt.score / attempt.total : 0;
+                  return (
+                    <div
+                      key={`${attempt.at}-${attempt.isa}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {attempt.subject} · ISA {attempt.isa}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-dim">
+                          {formatAttemptDate(attempt.at)} ·{" "}
+                          {attempt.mode === "mock"
+                            ? `Mock ISA · ${pattern?.duration_minutes ?? 60} min`
+                            : "Practice"}
+                        </p>
+                      </div>
+                      <span
+                        className={cx(
+                          "shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold",
+                          ratio >= 0.75
+                            ? "border-lime/30 bg-lime/10 text-lime"
+                            : ratio >= 0.5
+                              ? "border-amber/30 bg-amber/10 text-amber"
+                              : "border-danger/30 bg-danger/10 text-danger",
+                        )}
+                      >
+                        {attempt.score}/{attempt.total}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="px-4 py-5 text-xs leading-relaxed text-muted">
+                No attempts yet. Generate a paper to see your scores here.
+              </p>
+            )}
+          </Card>
+        </aside>
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-dim">
+        Your imported decks and AI mock papers stay private to your account.
+      </p>
     </div>
   );
 }

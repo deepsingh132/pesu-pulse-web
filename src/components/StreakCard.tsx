@@ -289,8 +289,8 @@ export function StreakCard({ className = "" }: { className?: string }) {
       </div>
 
       <div className="mt-2 grid grid-cols-7 gap-y-1 text-center">
-        {"SMTWTFS".split("").map((day, index) => (
-          <span key={`${day}-${index}`} className="text-[9px] font-medium text-dim">
+        {"SMTWTFS".split("").map((day) => (
+          <span key={day} className="text-[9px] font-medium text-dim">
             {day}
           </span>
         ))}

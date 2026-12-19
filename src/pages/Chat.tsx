@@ -3,30 +3,35 @@ import {
   BellRing,
   Check,
   CheckCheck,
+  ChevronRight,
   Clock3,
   Flag,
   Inbox,
+  Info,
   Loader2,
+  MessageCircle,
   MessageCirclePlus,
+  MoreHorizontal,
   Palette,
   Search,
   Send,
   ShieldCheck,
   ShieldOff,
   Trash2,
+  TriangleAlert,
   UserX,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
   ErrorState,
   Modal,
+  ModalButton,
   Skeleton,
 } from "../components/ui";
 import {
@@ -34,7 +39,9 @@ import {
   ChatGifButton,
   isDirectGifUrl,
 } from "../components/ChatGif";
+import { ChatText } from "../components/ChatText";
 import { ChatEmojiPicker } from "../components/EmojiPicker";
+import { FormattedChatInput } from "../components/FormattedChatInput";
 import {
   ChatWallpaper,
   DEFAULT_CHAT_WALLPAPER,
@@ -295,21 +302,75 @@ function MessageTicks({
   );
 }
 
-function Avatar({ photo, name }: { photo: string | null; name: string }) {
+type AvatarTone = "default" | "section" | "amber" | "sky" | "muted";
+type TagTone = "lime" | "amber" | "sky" | "danger" | "muted";
+
+function sectionAvatarLabel(title: string): string {
+  const match = title.match(/\b(\d+[A-Za-z])\b/);
+  if (match) return match[1].toUpperCase();
+  return initials(title.replace(/section room/gi, "").trim() || title);
+}
+
+function threadAvatar(thread: ChatThread): {
+  label: string;
+  tone: AvatarTone;
+} {
+  if (thread.kind === "section") {
+    return { label: sectionAvatarLabel(thread.title), tone: "section" };
+  }
+  if (thread.request_status === "pending" && !thread.requested_by_me) {
+    return { label: initials(thread.title), tone: "amber" };
+  }
+  if (thread.blocked_by_me) {
+    return { label: initials(thread.title), tone: "muted" };
+  }
+  return { label: initials(thread.title), tone: "default" };
+}
+
+function Avatar({
+  photo,
+  name,
+  label,
+  tone = "default",
+  size = "md",
+}: {
+  photo: string | null;
+  name: string;
+  label?: string;
+  tone?: AvatarTone;
+  size?: "sm" | "md";
+}) {
   const [broken, setBroken] = useState(false);
+  const dims = size === "sm" ? "size-8 text-[10px]" : "size-9 text-[11px]";
   if (photo && !broken) {
     return (
       <img
         src={photo}
         alt=""
         onError={() => setBroken(true)}
-        className="size-9 shrink-0 rounded-full object-cover"
+        className={cx(
+          "shrink-0 rounded-full border border-line object-cover",
+          dims,
+        )}
       />
     );
   }
+  const tones: Record<AvatarTone, string> = {
+    default: "bg-elevated text-sky",
+    section: "bg-lime/15 text-lime",
+    amber: "bg-amber/15 text-amber",
+    sky: "bg-sky/15 text-sky",
+    muted: "bg-elevated text-muted",
+  };
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-elevated text-[11px] font-semibold text-ink">
-      {initials(name)}
+    <span
+      className={cx(
+        "flex shrink-0 items-center justify-center rounded-full font-semibold",
+        dims,
+        tones[tone],
+      )}
+    >
+      {label ?? initials(name)}
     </span>
   );
 }
@@ -322,38 +383,201 @@ function MessageAvatar({ photo, name }: { photo: string | null; name: string }) 
         src={photo}
         alt=""
         onError={() => setBroken(true)}
-        className="size-6 shrink-0 rounded-full object-cover"
+        className="size-6 shrink-0 rounded-full border border-line object-cover"
       />
     );
   }
   return (
-    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-[9px] font-semibold text-ink">
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-[9px] font-semibold text-sky">
       {initials(name)}
     </span>
   );
 }
 
-function ChatText({ body, mine }: { body: string; mine: boolean }) {
-  const parts = body.split(/(https?:\/\/[^\s]+)/g);
+function Tag({
+  tone,
+  children,
+  className,
+}: {
+  tone: TagTone;
+  children: ReactNode;
+  className?: string;
+}) {
+  const tones: Record<TagTone, string> = {
+    lime: "bg-lime/15 text-lime",
+    amber: "bg-amber/15 text-amber",
+    sky: "bg-sky/15 text-sky",
+    danger: "bg-danger/15 text-danger",
+    muted: "bg-elevated text-muted",
+  };
   return (
-    <p className="whitespace-pre-wrap break-words text-sm">
-      {parts.map((part, index) =>
-        /^https?:\/\//.test(part) ? (
-          <a
-            key={`${index}-${part}`}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={mine ? "underline text-on-primary" : "text-sky underline"}
-          >
-            {part}
-          </a>
-        ) : (
-          part
-        ),
+    <span
+      className={cx(
+        "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[9px] font-semibold leading-none",
+        tones[tone],
+        className,
       )}
-    </p>
+    >
+      {children}
+    </span>
   );
+}
+
+function HeaderAction({
+  icon,
+  label,
+  onClick,
+  primary,
+  className,
+  title,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  primary?: boolean;
+  className?: string;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className={cx(
+        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[11px] transition",
+        primary
+          ? "h-9 bg-lime font-semibold text-on-primary hover:bg-primary-hover md:h-8"
+          : "h-8 border border-line bg-elevated font-medium text-ink hover:bg-elevated/70",
+        className,
+      )}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function toDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const date = new Date(dateOnly || hasZone ? trimmed : `${trimmed}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function shortAgo(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - date.getTime()) / 60_000),
+  );
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days}d`;
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function elapsedAgo(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "just now";
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - date.getTime()) / 60_000),
+  );
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function messageClock(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function messagePreviewStamp(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  const today = new Date();
+  const day =
+    date.toDateString() === today.toDateString()
+      ? "Today"
+      : date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return `${day} · ${messageClock(iso)}`;
+}
+
+function dayKey(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function dayLabel(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  const today = new Date();
+  const todayStart = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  ).getTime();
+  const dayStart = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+  const diff = Math.round((todayStart - dayStart) / 86_400_000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+const AUTHOR_TONES = ["text-sky", "text-amber", "text-lime"];
+
+function authorNameTone(name: string): string {
+  let hash = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+  }
+  return AUTHOR_TONES[hash % AUTHOR_TONES.length];
+}
+
+function conversationStatusLine(thread: ChatThread): string {
+  const base = thread.subtitle?.trim();
+  if (thread.kind === "section") return base || "Everyone in your division";
+  if (thread.request_status === "pending") {
+    const label = thread.requested_by_me
+      ? "Request sent"
+      : thread.can_accept
+        ? "Course-mate"
+        : "Request pending";
+    return base ? `${base} · ${label}` : label;
+  }
+  if (thread.blocked_by_me) return base ? `${base} · Blocked` : "Blocked";
+  if (thread.online) return base ? `${base} · online` : "online";
+  if (thread.last_seen_at) {
+    const seen = relativeTime(thread.last_seen_at);
+    return base ? `${base} · last seen ${seen}` : `last seen ${seen}`;
+  }
+  return base || "Direct message";
 }
 
 export function ChatPage() {
@@ -381,6 +605,9 @@ export function ChatPage() {
   const [flashId, setFlashId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ChatMessage | null>(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [reporting, setReporting] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [savingWallpaper, setSavingWallpaper] = useState(false);
@@ -394,18 +621,25 @@ export function ChatPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [listTab, setListTab] = useState<"chats" | "requests">("chats");
   const [blockedOpen, setBlockedOpen] = useState(false);
-  const [requestBusy, setRequestBusy] = useState<"accept" | "decline" | null>(
-    null,
-  );
+  const [requestBusy, setRequestBusy] = useState<{
+    id: number;
+    action: "accept" | "decline" | "cancel";
+  } | null>(null);
   const [blockBusy, setBlockBusy] = useState(false);
   const { data: wallpaperData, setData: setWallpaperData } =
     useApi<ChatWallpaperConfig>("/chat/wallpaper");
   const wallpaper = wallpaperData ?? DEFAULT_CHAT_WALLPAPER;
-  const [declineConfirm, setDeclineConfirm] = useState(false);
+  const [declineTarget, setDeclineTarget] = useState<ChatThread | null>(null);
   const [blockConfirm, setBlockConfirm] = useState<{
     thread: ChatThread;
     blocking: boolean;
   } | null>(null);
+  const [messageSearchOpen, setMessageSearchOpen] = useState(false);
+  const [messageQuery, setMessageQuery] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { data: blockedData, refetch: refetchBlocks } = useApi<{
+    users: BlockedUser[];
+  }>(listTab === "requests" ? "/chat/blocks" : null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lastIdRef = useRef(0);
@@ -413,7 +647,33 @@ export function ChatPage() {
   useEffect(() => {
     setReplyTo(null);
     setDeleteTarget(null);
+    setMessageSearchOpen(false);
+    setMessageQuery("");
+    setMoreOpen(false);
   }, [activeId]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("[data-chat-more-menu]")
+      ) {
+        return;
+      }
+      setMoreOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -466,6 +726,7 @@ export function ChatPage() {
   );
   const visibleThreads = listTab === "requests" ? requests : chats;
   const active = threads.find((thread) => thread.id === activeId) ?? null;
+  // Tolerate a web build reaching an older backend during a rolling deploy.
   const activeCanSend = active ? active.can_send !== false : false;
   const prefetchKey = chats
     .slice(0, CHAT_PREFETCH_COUNT)
@@ -498,6 +759,12 @@ export function ChatPage() {
   useEffect(() => {
     if (active?.request_status === "pending") setListTab("requests");
   }, [active?.id, active?.request_status]);
+
+  useEffect(() => {
+    if (listTab === "requests" && activeId === null && requests.length > 0) {
+      setActiveId(requests[0].id);
+    }
+  }, [listTab, activeId, requests]);
 
   // Warm the top conversations so switching between them is instant.
   useEffect(() => {
@@ -580,6 +847,7 @@ export function ChatPage() {
   useEffect(() => {
     const container = messagesRef.current;
     if (!container) return;
+    if (messageSearchOpen && messageQuery.trim()) return;
     const frame = window.requestAnimationFrame(() => {
       container.scrollTo({
         top: container.scrollHeight,
@@ -587,7 +855,7 @@ export function ChatPage() {
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [activeId, messages, mobileOpen]);
+  }, [activeId, messages, mobileOpen, messageSearchOpen, messageQuery]);
 
   // Poll messages for the open conversation. Prefetched snapshots render
   // immediately, then a quiet background pull catches up new messages/ticks.
@@ -694,11 +962,12 @@ export function ChatPage() {
     }
   }
 
-  async function acceptRequest() {
-    if (!active) return;
-    setRequestBusy("accept");
+  async function acceptRequest(target?: ChatThread | null) {
+    const thread = target ?? active;
+    if (!thread) return;
+    setRequestBusy({ id: thread.id, action: "accept" });
     try {
-      await api.post(`/chat/threads/${active.id}/accept`);
+      await api.post(`/chat/threads/${thread.id}/accept`);
       await refetchThreads(true);
       setListTab("chats");
       toast.push("Chat request accepted", "success");
@@ -713,18 +982,37 @@ export function ChatPage() {
   }
 
   async function performDecline() {
-    if (!active) return;
-    setRequestBusy("decline");
+    const thread = declineTarget ?? active;
+    if (!thread) return;
+    setRequestBusy({ id: thread.id, action: "decline" });
     try {
-      await api.post(`/chat/threads/${active.id}/decline`);
-      setDeclineConfirm(false);
-      setActiveId(null);
-      setMobileOpen(false);
+      await api.post(`/chat/threads/${thread.id}/decline`);
+      setDeclineTarget(null);
+      if (activeId === thread.id) {
+        setActiveId(null);
+        setMobileOpen(false);
+      }
       await refetchThreads(true);
       toast.push("Chat request declined", "success");
     } catch (err) {
       toast.push(
         err instanceof ApiError ? err.message : "Could not decline the request",
+        "error",
+      );
+    } finally {
+      setRequestBusy(null);
+    }
+  }
+
+  async function cancelRequest(thread: ChatThread) {
+    setRequestBusy({ id: thread.id, action: "cancel" });
+    try {
+      await api.post(`/chat/threads/${thread.id}/decline`);
+      await refetchThreads(true);
+      toast.push("Chat request cancelled", "success");
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not cancel the request",
         "error",
       );
     } finally {
@@ -757,6 +1045,7 @@ export function ChatPage() {
       }
       setBlockConfirm(null);
       await refetchThreads(true);
+      void refetchBlocks(true);
       toast.push(blocking ? "Student blocked" : "Student unblocked", "success");
     } catch (err) {
       toast.push(
@@ -799,16 +1088,15 @@ export function ChatPage() {
     );
   }
 
-  async function reportMessage(message: ChatMessage) {
-    const reason = window.prompt(
-      "Why are you reporting this message? Moderators will review it.",
-      "Harassment or spam",
-    );
-    if (reason === null) return;
+  async function submitReport() {
+    if (!reportTarget || reporting) return;
+    const reason = reportReason.trim();
+    if (!reason) return;
+    setReporting(true);
     try {
       const result = await api.post<{ already_reported: boolean }>(
-        `/chat/messages/${message.id}/report`,
-        { reason: reason.trim() },
+        `/chat/messages/${reportTarget.id}/report`,
+        { reason },
       );
       toast.push(
         result.already_reported
@@ -816,11 +1104,15 @@ export function ChatPage() {
           : "Report sent to moderators.",
         "success",
       );
+      setReportTarget(null);
+      setReportReason("");
     } catch (err) {
       toast.push(
         err instanceof ApiError ? err.message : "Could not report message",
         "error",
       );
+    } finally {
+      setReporting(false);
     }
   }
 
@@ -966,13 +1258,236 @@ export function ChatPage() {
 
   const sectionRoom = useMemo(() => threads.find((t) => t.kind === "section"), [threads]);
 
+  function selectListTab(tab: "chats" | "requests") {
+    setListTab(tab);
+    if (tab === "requests" && requests.length > 0) {
+      if (!active || active.request_status !== "pending") {
+        setActiveId(requests[0].id);
+      }
+    } else if (tab === "chats" && chats.length > 0) {
+      if (!active || (active.kind === "dm" && active.request_status === "pending")) {
+        setActiveId(chats[0].id);
+      }
+    }
+  }
+
+  const searchTerm = messageQuery.trim().toLowerCase();
+  const filteredMessages = searchTerm
+    ? displayedMessages.filter((message) => {
+        const haystack = `${message.author_name} ${
+          message.deleted ? "this message was deleted" : message.body
+        }`.toLowerCase();
+        return haystack.includes(searchTerm);
+      })
+    : displayedMessages;
+  const activeAvatar = active ? threadAvatar(active) : null;
+  const sectionLabel =
+    active?.kind === "section"
+      ? active.title
+          .replace(/\s*·\s*Section room$/i, "")
+          .replace(/\s+room$/i, "")
+          .trim() || active.title
+      : active?.title ?? "";
+  const incomingRequests = requests.filter((thread) => !thread.requested_by_me);
+  const sentRequests = requests.filter((thread) => thread.requested_by_me);
+  const blockedCount = blockedData?.users?.length ?? 0;
+  const requestBusyOn = (
+    threadId: number,
+    action: "accept" | "decline" | "cancel",
+  ) => requestBusy?.id === threadId && requestBusy.action === action;
+
+  const renderConversationHeader = (mobile: boolean) => {
+    if (!active || !activeAvatar) return null;
+    const iconButton =
+      "flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface text-muted transition hover:bg-elevated hover:text-ink disabled:opacity-50";
+    const badge =
+      active.kind === "section" ? (
+        <Tag tone="lime" className="uppercase md:normal-case">
+          section
+        </Tag>
+      ) : active.request_status === "pending" ? (
+        <Tag
+          tone={active.requested_by_me ? "sky" : "amber"}
+          className="uppercase md:normal-case"
+        >
+          {active.requested_by_me ? "sent" : "request"}
+        </Tag>
+      ) : active.blocked_by_me ? (
+        <Tag tone="danger" className="uppercase md:normal-case">
+          blocked
+        </Tag>
+      ) : null;
+    const actions = (
+      <div
+        className="relative flex shrink-0 items-center gap-1.5"
+        data-chat-more-menu
+      >
+        {active.kind === "section" ? (
+          <>
+            {!mobile ? (
+              <button
+                type="button"
+                onClick={() => setMessageSearchOpen((value) => !value)}
+                aria-label="Search in conversation"
+                title="Search messages"
+                className={cx(
+                  iconButton,
+                  messageSearchOpen && "border-lime/40 bg-lime/10 text-lime",
+                )}
+              >
+                <Search className="size-4" aria-hidden="true" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setMoreOpen((value) => !value)}
+              aria-label="Conversation options"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              title="More options"
+              className={iconButton}
+            >
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </button>
+            {moreOpen ? (
+              <div
+                role="menu"
+                aria-label="Conversation options"
+                className="absolute right-0 top-full z-40 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-xl"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setMessageSearchOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
+                >
+                  <Search className="size-3.5" aria-hidden="true" />
+                  Search messages
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setWallpaperOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
+                >
+                  <Palette className="size-3.5" aria-hidden="true" />
+                  Wallpaper
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setBlockedOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
+                >
+                  <UserX className="size-3.5" aria-hidden="true" />
+                  Blocked students
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void toggleBlock()}
+            disabled={blockBusy}
+            title={
+              active.blocked_by_me
+                ? `Unblock ${active.title}`
+                : `Block ${active.title}`
+            }
+            aria-label={
+              active.blocked_by_me
+                ? `Unblock ${active.title}`
+                : `Block ${active.title}`
+            }
+            className={cx(
+              iconButton,
+              active.blocked_by_me && "text-danger hover:text-danger",
+            )}
+          >
+            {active.blocked_by_me ? (
+              <ShieldCheck className="size-4" aria-hidden="true" />
+            ) : (
+              <ShieldOff className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </div>
+    );
+
+    if (mobile) {
+      return (
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Back to conversations"
+            className={iconButton}
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </button>
+          <Avatar
+            photo={active.photo}
+            name={active.title}
+            label={activeAvatar.label}
+            tone={activeAvatar.tone}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-[13px] font-semibold leading-4 text-ink">
+                {active.title}
+              </span>
+              {badge}
+            </p>
+            <p className="mt-0.5 truncate text-[10px] text-dim">
+              {conversationStatusLine(active)}
+            </p>
+          </div>
+          {actions}
+        </div>
+      );
+    }
+
+    return (
+      <div className="hidden shrink-0 items-center gap-3 border-b border-line/70 px-4 py-3 md:flex">
+        <Avatar
+          photo={active.photo}
+          name={active.title}
+          label={activeAvatar.label}
+          tone={activeAvatar.tone}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold leading-4 text-ink">
+              {active.title}
+            </span>
+            {badge}
+          </p>
+          <p className="mt-0.5 truncate text-[10px] text-dim">
+            {conversationStatusLine(active)}
+          </p>
+        </div>
+        {actions}
+      </div>
+    );
+  };
+
   return (
     <div
       className={cx(
         "flex min-h-0 flex-col overflow-hidden",
         embedded
           ? "h-[calc(100dvh-8rem)] gap-3"
-          : "h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] gap-2 md:h-[calc(100dvh-13.5rem)] md:gap-4 lg:h-[calc(100dvh-6.5rem)]",
+          : "h-[calc(100dvh-8.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] gap-2.5 max-md:-mt-3 md:h-[calc(100dvh-13.5rem)] md:gap-3.5 lg:h-[calc(100dvh-4.25rem)] lg:-mb-9",
       )}
     >
       {embedded ? (
@@ -984,48 +1499,89 @@ export function ChatPage() {
           Back to section
         </Link>
       ) : null}
+
       <header
         className={cx(
-          "shrink-0 flex-col gap-2 md:flex md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-3",
-          mobileOpen ? "hidden" : "flex",
+          "shrink-0 flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between md:gap-3",
+          mobileOpen || listTab === "requests" ? "hidden md:flex" : "flex",
         )}
       >
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight max-md:sr-only">
-            Chat
-          </h1>
-          <p className="mt-1 hidden text-sm text-muted md:block">
-            Your section room, opted-in course-mates and direct messages. New DMs
-            start with a chat request, and you can block anyone from messaging you.
-          </p>
+        <div className="flex min-w-0 items-start justify-between gap-3 md:flex-1 md:items-center">
+          <div className="min-w-0">
+            <h1 className="text-[26px] font-semibold leading-7 tracking-tight text-ink">
+              Chat
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              <span className="md:hidden">
+                Section room, course-mates and DMs — private to your account.
+              </span>
+              <span className="hidden md:inline">
+                Section room, course-mates and direct messages — private to your
+                account.
+              </span>
+            </p>
+          </div>
+          <HeaderAction
+            primary
+            className="md:hidden"
+            icon={<MessageCirclePlus className="size-4" aria-hidden="true" />}
+            label="New message"
+            onClick={() => setPickerOpen(true)}
+          />
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
-          {notifyPermission === "default" ? (
-            <Button variant="ghost" size="sm" onClick={() => void enableAlerts()}>
-              <BellRing className="size-3.5" />
-              Enable alerts
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setBlockedOpen(true)}
-          >
-            <UserX className="size-3.5" />
-            Blocked
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+        <div className="flex flex-wrap items-center gap-2 md:hidden">
+          <HeaderAction
+            icon={<BellRing className="size-3.5" aria-hidden="true" />}
+            label="Alerts"
+            title={
+              notifyPermission === "granted"
+                ? "Message notifications are enabled"
+                : notifyPermission === "denied"
+                  ? "Notifications are blocked in your browser settings"
+                  : "Enable message notifications"
+            }
+            onClick={() => void enableAlerts()}
+          />
+          <HeaderAction
+            icon={<Palette className="size-3.5" aria-hidden="true" />}
+            label="Wallpaper"
             onClick={() => setWallpaperOpen(true)}
-          >
-            <Palette className="size-3.5" />
-            Wallpaper
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
-            <MessageCirclePlus className="size-3.5" />
-            New message
-          </Button>
+          />
+          <HeaderAction
+            icon={<UserX className="size-3.5" aria-hidden="true" />}
+            label="Blocked"
+            onClick={() => setBlockedOpen(true)}
+          />
+        </div>
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <HeaderAction
+            icon={<BellRing className="size-3.5" aria-hidden="true" />}
+            label="Alerts"
+            title={
+              notifyPermission === "granted"
+                ? "Message notifications are enabled"
+                : notifyPermission === "denied"
+                  ? "Notifications are blocked in your browser settings"
+                  : "Enable message notifications"
+            }
+            onClick={() => void enableAlerts()}
+          />
+          <HeaderAction
+            icon={<Palette className="size-3.5" aria-hidden="true" />}
+            label="Wallpaper"
+            onClick={() => setWallpaperOpen(true)}
+          />
+          <HeaderAction
+            icon={<UserX className="size-3.5" aria-hidden="true" />}
+            label="Blocked"
+            onClick={() => setBlockedOpen(true)}
+          />
+          <HeaderAction
+            primary
+            icon={<MessageCirclePlus className="size-3.5" aria-hidden="true" />}
+            label="New message"
+            onClick={() => setPickerOpen(true)}
+          />
         </div>
       </header>
 
@@ -1039,566 +1595,963 @@ export function ChatPage() {
         </Card>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 gap-0 md:gap-4 md:grid-cols-[280px_1fr]">
+      {/* Mobile requests screen */}
+      <div
+        className={cx(
+          "min-h-0 flex-1 overflow-y-auto md:hidden",
+          listTab === "requests" && !mobileOpen ? "block" : "hidden",
+        )}
+      >
+        <div className="flex flex-col gap-3 pb-2">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-1">
+              <button
+                type="button"
+                onClick={() => selectListTab("chats")}
+                aria-label="Back to chats"
+                className="-ml-1 mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-elevated hover:text-ink"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-[26px] font-semibold leading-7 tracking-tight text-ink">
+                  Requests
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  People who want to message you — accept to reply, or decline to
+                  remove.
+                </p>
+              </div>
+            </div>
+            {requests.length > 0 ? (
+              <span className="mt-1 shrink-0 rounded-full bg-amber/15 px-2.5 py-1 text-[10px] font-semibold leading-none text-amber">
+                {requests.length} pending
+              </span>
+            ) : null}
+          </div>
+
+          {loading && !data ? (
+            <>
+              <Skeleton className="h-48 w-full rounded-2xl" />
+              <Skeleton className="h-36 w-full rounded-2xl" />
+            </>
+          ) : requests.length === 0 ? (
+            <Card>
+              <EmptyState
+                title="No chat requests"
+                body="When someone new wants to message you, their request appears here."
+              />
+            </Card>
+          ) : (
+            <>
+              {incomingRequests.map((thread) => {
+                const avatar = threadAvatar(thread);
+                return (
+                  <Card key={thread.id} className="rounded-2xl p-0">
+                    <div className="p-4">
+                      <div className="flex items-start gap-3">
+                        <Avatar
+                          photo={thread.photo}
+                          name={thread.title}
+                          label={avatar.label}
+                          tone={avatar.tone}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold leading-4 text-ink">
+                            {thread.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-dim">
+                            {thread.subtitle ? `${thread.subtitle} · ` : ""}
+                            Wants to message you
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-[10px] text-dim">
+                          {shortAgo(thread.last_message_at)}
+                        </span>
+                      </div>
+                      <div className="mt-3 rounded-xl border border-line/70 bg-elevated px-3 py-2.5">
+                        <p className="whitespace-pre-wrap break-words text-[12px] leading-relaxed text-ink">
+                          {thread.last_message || "No introductory message yet."}
+                        </p>
+                        <p className="mt-1.5 text-[9px] text-dim">
+                          Introductory message
+                          {thread.last_message_at
+                            ? ` · ${messageClock(thread.last_message_at)}`
+                            : ""}
+                        </p>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setDeclineTarget(thread)}
+                          loading={requestBusyOn(thread.id, "decline")}
+                        >
+                          <X className="size-3.5" aria-hidden="true" />
+                          Decline
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => void acceptRequest(thread)}
+                          loading={requestBusyOn(thread.id, "accept")}
+                        >
+                          <Check className="size-3.5" aria-hidden="true" />
+                          Accept
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+
+              {sentRequests.map((thread) => {
+                const avatar = threadAvatar(thread);
+                const firstName = thread.title.split(" ")[0] || "them";
+                const subtitle = [
+                  thread.subtitle,
+                  thread.last_message_at
+                    ? `Request sent ${elapsedAgo(thread.last_message_at)}`
+                    : "Request sent",
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <Card key={thread.id} className="rounded-2xl p-0">
+                    <div className="p-4">
+                      <div className="flex items-start gap-3">
+                        <Avatar
+                          photo={thread.photo}
+                          name={thread.title}
+                          label={avatar.label}
+                          tone={avatar.tone}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[13px] font-semibold leading-4 text-ink">
+                              {thread.title}
+                            </span>
+                            <Tag tone="sky" className="normal-case">
+                              sent
+                            </Tag>
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-dim">
+                            {subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      {thread.last_message ? (
+                        <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                          {thread.last_message}
+                        </p>
+                      ) : null}
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[10px] text-dim">
+                          Waiting for {firstName} to accept
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void cancelRequest(thread)}
+                          loading={requestBusyOn(thread.id, "cancel")}
+                        >
+                          Cancel request
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setBlockedOpen(true)}
+            className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left transition hover:bg-elevated/40"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-elevated text-muted">
+              <ShieldOff className="size-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold leading-4 text-ink">
+                Blocked students
+              </span>
+              <span className="mt-0.5 block text-[10px] text-dim">
+                {blockedData
+                  ? blockedCount === 0
+                    ? "No one is blocked"
+                    : `${blockedCount} ${
+                        blockedCount === 1 ? "student can't" : "students can't"
+                      } message you`
+                  : "Manage blocked students"}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-dim" aria-hidden="true" />
+          </button>
+
+          <p className="px-0.5 text-[10px] leading-relaxed text-dim">
+            Requests expire after you decline. You can start a new conversation
+            later.
+          </p>
+        </div>
+      </div>
+
+      <div
+        className={cx(
+          "min-h-0 flex-1 grid-cols-1 gap-4 md:grid md:grid-cols-[270px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)]",
+          mobileOpen || listTab !== "requests" ? "grid" : "hidden",
+        )}
+      >
         {/* thread list */}
-        <Card
+        <div
           className={cx(
-            "flex h-full min-h-0 flex-col overflow-hidden p-0",
+            "flex min-h-0 flex-col gap-2",
             mobileOpen ? "hidden md:flex" : "flex",
           )}
         >
-          <div
-            role="tablist"
-            aria-label="Conversation lists"
-            className="flex shrink-0 gap-1 border-b border-line/60 p-2"
-          >
-            {(
-              [
-                ["chats", "Chats", chats.length],
-                ["requests", "Requests", requests.length],
-              ] as const
-            ).map(([key, label, count]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={listTab === key}
-                onClick={() => setListTab(key)}
-                className={cx(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition",
-                  listTab === key
-                    ? "bg-elevated text-ink"
-                    : "text-dim hover:text-ink",
-                )}
-              >
-                {key === "requests" ? (
-                  <Inbox className="size-3.5" />
-                ) : (
-                  <MessageCirclePlus className="size-3.5" />
-                )}
-                {label}
-                {count > 0 ? (
-                  <span
-                    className={cx(
-                      "min-w-4 rounded-full px-1 text-[9px] font-bold leading-4",
-                      key === "requests"
-                        ? "bg-amber text-surface"
-                        : "bg-lime text-on-primary",
-                    )}
-                  >
-                    {count}
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-          <div
-            aria-label="Conversations"
-            className="min-h-0 flex-1 overflow-y-auto"
-          >
-          {loading && !data ? (
-            <div className="space-y-2 p-3">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-            </div>
-          ) : visibleThreads.length === 0 ? (
-            <EmptyState
-              title={
-                listTab === "requests"
-                  ? "No chat requests"
-                  : "No conversations yet"
-              }
-              body={
-                listTab === "requests"
-                  ? "When someone new wants to message you, their request appears here."
-                  : "Link your PESU account to get your section room, or start a direct message."
-              }
-            />
-          ) : (
-            <div className="divide-y divide-line/60">
-              {visibleThreads.map((thread) => (
+          <Card className="flex min-h-0 flex-col overflow-hidden rounded-2xl p-0 md:flex-1">
+            <div
+              role="tablist"
+              aria-label="Conversation lists"
+              className="flex shrink-0 items-center gap-1 border-b border-line/60 p-2.5"
+            >
+              {(
+                [
+                  ["chats", "Chats", chats.length],
+                  ["requests", "Requests", requests.length],
+                ] as const
+              ).map(([key, label, count]) => (
                 <button
-                  key={thread.id}
+                  key={key}
                   type="button"
-                  onClick={() => {
-                    setActiveId(thread.id);
-                    setMobileOpen(true);
-                  }}
+                  role="tab"
+                  aria-selected={listTab === key}
+                  onClick={() => selectListTab(key)}
                   className={cx(
-                    "flex w-full items-center gap-3 px-3 py-3 text-left transition",
-                    thread.id === activeId ? "bg-elevated" : "hover:bg-elevated/60",
+                    "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-2 py-2 text-xs font-medium transition",
+                    listTab === key
+                      ? "border-line/60 bg-elevated text-ink"
+                      : "border-transparent text-muted hover:text-ink",
                   )}
                 >
-                  <Avatar photo={thread.photo} name={thread.title} />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-medium text-ink">
-                        {thread.title}
-                      </span>
-                      {thread.kind === "section" ? (
-                        <span className="rounded bg-lime/15 px-1 text-[9px] uppercase tracking-wider text-lime">
-                          room
-                        </span>
-                      ) : thread.request_status === "pending" ? (
-                        <span
-                          className={cx(
-                            "rounded px-1 text-[9px] uppercase tracking-wider",
-                            thread.requested_by_me
-                              ? "bg-sky/15 text-sky"
-                              : "bg-amber/15 text-amber",
-                          )}
-                        >
-                          {thread.requested_by_me ? "sent" : "request"}
-                        </span>
-                      ) : thread.blocked_by_me ? (
-                        <span className="rounded bg-danger/15 px-1 text-[9px] uppercase tracking-wider text-danger">
-                          blocked
-                        </span>
-                      ) : thread.online ? (
-                        <span
-                          role="img"
-                          aria-label="Online"
-                          title="Online"
-                          className="size-1.5 rounded-full bg-lime"
-                        />
-                      ) : null}
-                    </p>
-                    <p className="truncate text-[11px] text-dim">
-                      {thread.request_status === "pending"
-                        ? thread.requested_by_me
-                          ? `Request sent${
-                              thread.last_message
-                                ? ` · ${thread.last_message}`
-                                : ""
-                            }`
-                          : `Wants to message you${
-                              thread.last_message
-                                ? ` · ${thread.last_message}`
-                                : ""
-                            }`
-                        : thread.blocked_by_me
-                          ? "Blocked · open to unblock"
-                          : thread.last_message ||
-                            thread.subtitle ||
-                            "No messages yet"}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[9px] text-dim">
-                      {relativeTime(thread.last_message_at)}
-                    </p>
-                    {thread.unread > 0 ? (
-                      <span className="mt-1 inline-flex min-w-4 justify-center rounded-full bg-lime px-1 text-[9px] font-bold text-on-primary">
-                        {thread.unread}
-                      </span>
-                    ) : null}
-                  </div>
+                  {key === "requests" ? (
+                    <Inbox className="size-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <MessageCircle
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="truncate">{label}</span>
+                  {count > 0 ? (
+                    <span
+                      className={cx(
+                        "inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
+                        key === "requests"
+                          ? "bg-amber/15 text-amber"
+                          : "bg-lime text-on-primary",
+                      )}
+                    >
+                      {count}
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
-          )}
-          </div>
-        </Card>
+            <div
+              aria-label="Conversations"
+              className="min-h-0 overflow-y-auto md:flex-1"
+            >
+              {loading && !data ? (
+                <div className="space-y-2 p-3">
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              ) : visibleThreads.length === 0 ? (
+                <EmptyState
+                  title={
+                    listTab === "requests"
+                      ? "No chat requests"
+                      : "No conversations yet"
+                  }
+                  body={
+                    listTab === "requests"
+                      ? "When someone new wants to message you, their request appears here."
+                      : "Link your PESU account to get your section room, or start a direct message."
+                  }
+                />
+              ) : (
+                <div className="divide-y divide-line/50">
+                  {visibleThreads.map((thread) => {
+                    const avatar = threadAvatar(thread);
+                    return (
+                      <button
+                        key={thread.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveId(thread.id);
+                          setMobileOpen(true);
+                        }}
+                        className={cx(
+                          "flex w-full items-center gap-3 px-4 py-3.5 text-left transition",
+                          thread.id === activeId
+                            ? "bg-elevated"
+                            : "hover:bg-elevated/40",
+                        )}
+                      >
+                        <Avatar
+                          photo={thread.photo}
+                          name={thread.title}
+                          label={avatar.label}
+                          tone={avatar.tone}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[13px] font-semibold leading-4 text-ink">
+                              {thread.title}
+                            </span>
+                            {thread.kind === "section" ? (
+                              <Tag
+                                tone="lime"
+                                className="uppercase tracking-[0.06em]"
+                              >
+                                room
+                              </Tag>
+                            ) : thread.request_status === "pending" ? (
+                              <Tag
+                                tone={
+                                  thread.requested_by_me ? "sky" : "amber"
+                                }
+                                className="uppercase tracking-[0.06em]"
+                              >
+                                {thread.requested_by_me ? "sent" : "request"}
+                              </Tag>
+                            ) : thread.blocked_by_me ? (
+                              <Tag
+                                tone="danger"
+                                className="uppercase tracking-[0.06em]"
+                              >
+                                blocked
+                              </Tag>
+                            ) : thread.online ? (
+                              <span
+                                role="img"
+                                aria-label="Online"
+                                title="Online"
+                                className="size-1.5 shrink-0 rounded-full bg-lime"
+                              />
+                            ) : null}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-muted">
+                            {thread.request_status === "pending"
+                              ? thread.requested_by_me
+                                ? `Request sent${
+                                    thread.last_message
+                                      ? ` · ${thread.last_message}`
+                                      : ""
+                                  }`
+                                : `Wants to message you${
+                                    thread.last_message
+                                      ? ` · ${thread.last_message}`
+                                      : ""
+                                  }`
+                              : thread.blocked_by_me
+                                ? "Blocked · open to unblock"
+                                : thread.last_message ||
+                                  thread.subtitle ||
+                                  "No messages yet"}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                          <span className="text-[9px] leading-none text-dim">
+                            {shortAgo(thread.last_message_at)}
+                          </span>
+                          {thread.unread > 0 ? (
+                            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-lime px-1 text-[9px] font-bold leading-none text-on-primary">
+                              {thread.unread}
+                            </span>
+                          ) : null}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="hidden shrink-0 items-center gap-2 border-t border-line/60 px-4 py-3 text-[10px] text-dim md:flex">
+              <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              New DMs start as requests
+            </div>
+          </Card>
+          <p className="shrink-0 px-0.5 text-[10px] leading-relaxed text-dim md:hidden">
+            New DMs start as requests. Block anyone from the header above.
+          </p>
+        </div>
 
         {/* conversation */}
-        <Card
+        <div
           className={cx(
-            "flex h-full min-h-0 flex-col overflow-hidden p-0",
+            "flex min-h-0 flex-col gap-2",
             mobileOpen ? "flex" : "hidden md:flex",
           )}
         >
           {active ? (
-            <>
-              <div className="flex shrink-0 items-center gap-2 border-b border-line/70 px-3 py-2.5">
-                <button
-                  type="button"
-                  className="rounded-lg p-1 text-muted md:hidden"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Back to conversations"
-                >
-                  <ArrowLeft className="size-4" />
-                </button>
-                <Avatar photo={active.photo} name={active.title} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{active.title}</p>
-                  <p className="truncate text-[10px] text-dim">
-                    {active.kind === "section"
-                      ? active.subtitle
-                      : active.request_status === "pending"
-                        ? active.can_accept
-                          ? "Wants to message you"
-                          : "Chat request pending"
-                        : active.blocked_by_me
-                          ? "Blocked"
-                          : active.online
-                            ? "online"
-                            : active.last_seen_at
-                              ? `last seen ${relativeTime(active.last_seen_at)}`
-                              : "Direct message"}
-                  </p>
-                </div>
-                {active.kind === "section" ? (
-                  <Badge tone="lime">section</Badge>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void toggleBlock()}
-                    disabled={blockBusy}
-                    title={
-                      active.blocked_by_me
-                        ? `Unblock ${active.title}`
-                        : `Block ${active.title}`
-                    }
-                    aria-label={
-                      active.blocked_by_me
-                        ? `Unblock ${active.title}`
-                        : `Block ${active.title}`
-                    }
-                    className={cx(
-                      "flex items-center gap-1 rounded-lg p-1.5 text-[10px] transition disabled:opacity-50",
-                      active.blocked_by_me
-                        ? "text-danger hover:bg-danger/10"
-                        : "text-muted hover:bg-elevated hover:text-ink",
-                    )}
-                  >
-                    {active.blocked_by_me ? (
-                      <ShieldCheck className="size-4" />
-                    ) : (
-                      <ShieldOff className="size-4" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {active.blocked_by_me ? "Unblock" : "Block"}
-                    </span>
-                  </button>
-                )}
-              </div>
+            <div className="flex shrink-0 items-center md:hidden">
+              {renderConversationHeader(true)}
+            </div>
+          ) : null}
 
-              {active.request_status === "pending" ? (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-amber/20 bg-amber/[0.06] px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">
-                      {active.can_accept
-                        ? `${active.title} wants to message you`
-                        : activeCanSend
-                          ? "Start the chat request"
-                          : "Chat request sent"}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                      {active.can_accept
-                        ? "Accept to reply, or decline to remove this request."
-                        : activeCanSend
-                          ? "Write your first message. They will see it as a chat request."
-                          : `You can reply once ${active.title} accepts.`}
-                    </p>
-                  </div>
-                  {active.can_accept ? (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => void acceptRequest()}
-                        loading={requestBusy === "accept"}
-                      >
-                        <Check className="size-3.5" />
-                        Accept
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setDeclineConfirm(true)}
-                        loading={requestBusy === "decline"}
-                      >
-                        <X className="size-3.5" />
-                        Decline
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : active.blocked_by_me ? (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-danger/20 bg-danger/[0.06] px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">
-                      You blocked {active.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                      They can no longer message you. Unblock to chat again.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => void toggleBlock()}
-                    loading={blockBusy}
-                  >
-                    <ShieldCheck className="size-3.5" />
-                    Unblock
-                  </Button>
-                </div>
-              ) : null}
+          <Card className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl p-0">
+            {active ? (
+              <>
+                {renderConversationHeader(false)}
 
-              <div className="relative min-h-0 flex-1 overflow-hidden">
-                <ChatWallpaper wallpaper={wallpaper} />
-                <div
-                  ref={messagesRef}
-                  aria-label="Messages"
-                  className="relative z-10 h-full space-y-2 overflow-y-auto px-4 py-4"
-                >
-                {messagesInitialLoading ? (
-                  <div
-                    role="status"
-                    aria-label="Loading messages"
-                    className="flex h-full items-center justify-center py-10"
-                  >
-                    <Loader2
-                      className="size-5 animate-spin text-lime"
+                {active.request_status === "pending" ? (
+                  <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-amber/20 bg-amber/[0.06] px-4 py-2.5 sm:flex-nowrap">
+                    <Inbox
+                      className="size-4 shrink-0 text-amber"
                       aria-hidden="true"
                     />
-                    <span className="sr-only">Loading messages…</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold leading-4 text-ink">
+                        {active.can_accept
+                          ? `${active.title} wants to message you`
+                          : activeCanSend
+                            ? "Start the chat request"
+                            : "Chat request sent"}
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-relaxed text-muted">
+                        {active.can_accept
+                          ? "Accept to reply, or decline to remove this request."
+                          : activeCanSend
+                            ? "Write your first message. They will see it as a chat request."
+                            : `You can reply once ${active.title} accepts.`}
+                      </p>
+                    </div>
+                    {active.can_accept ? (
+                      <div className="flex w-full items-center gap-2 sm:w-auto">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="flex-1 sm:flex-none"
+                          onClick={() => setDeclineTarget(active)}
+                          loading={requestBusyOn(active.id, "decline")}
+                        >
+                          <X className="size-3.5" aria-hidden="true" />
+                          Decline
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="flex-1 sm:flex-none"
+                          onClick={() => void acceptRequest(active)}
+                          loading={requestBusyOn(active.id, "accept")}
+                        >
+                          <Check className="size-3.5" aria-hidden="true" />
+                          Accept
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
-                ) : displayedMessages.length === 0 ? (
-                  <p className="py-10 text-center text-xs text-dim">
-                    No messages yet. Say hi.
-                  </p>
-                ) : (
-                  displayedMessages.map((message) => (
-                    <div
-                      key={message.id}
-                      id={`chat-message-${message.id}`}
-                      className={cx(
-                        "flex items-end gap-2",
-                        message.is_mine ? "justify-end" : "justify-start",
-                      )}
+                ) : active.blocked_by_me ? (
+                  <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-danger/20 bg-danger/[0.06] px-4 py-2.5 sm:flex-nowrap">
+                    <ShieldOff
+                      className="size-4 shrink-0 text-danger"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold leading-4 text-ink">
+                        You blocked {active.title}
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-relaxed text-muted">
+                        They can no longer message you. Unblock to chat again.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void toggleBlock()}
+                      loading={blockBusy}
                     >
-                      {!message.is_mine && active.kind === "section" ? (
-                        <MessageAvatar
-                          photo={message.author_photo ?? null}
-                          name={message.author_name}
+                      <ShieldCheck className="size-3.5" aria-hidden="true" />
+                      Unblock
+                    </Button>
+                  </div>
+                ) : null}
+
+                {messageSearchOpen ? (
+                  <div className="flex shrink-0 items-center gap-2 border-b border-line/70 bg-surface px-3 py-2 sm:px-4">
+                    <div className="relative min-w-0 flex-1">
+                      <Search
+                        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-dim"
+                        aria-hidden="true"
+                      />
+                      <input
+                        autoFocus
+                        value={messageQuery}
+                        onChange={(event) => setMessageQuery(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            event.preventDefault();
+                            setMessageSearchOpen(false);
+                            setMessageQuery("");
+                          }
+                        }}
+                        aria-label="Search messages"
+                        placeholder="Search messages"
+                        className="w-full rounded-lg border border-line bg-elevated py-1.5 pl-8 pr-3 text-xs text-ink outline-none placeholder:text-dim focus:border-lime/50"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMessageSearchOpen(false);
+                        setMessageQuery("");
+                      }}
+                      aria-label="Close message search"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-elevated hover:text-ink"
+                    >
+                      <X className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="relative min-h-0 flex-1 overflow-hidden">
+                  <ChatWallpaper wallpaper={wallpaper} />
+                  <div
+                    ref={messagesRef}
+                    aria-label="Messages"
+                    className="relative z-10 h-full overflow-y-auto px-3 py-2.5 sm:px-4 sm:py-4"
+                  >
+                    {messagesInitialLoading ? (
+                      <div
+                        role="status"
+                        aria-label="Loading messages"
+                        className="flex h-full items-center justify-center py-10"
+                      >
+                        <Loader2
+                          className="size-5 animate-spin text-lime"
+                          aria-hidden="true"
                         />
-                      ) : null}
-                      <div className="group relative max-w-[78%]">
-                        {activeCanSend && !message.deleted ? (
-                          <ReplyHoverButton
-                            mine={message.is_mine}
-                            label={`Reply to ${
-                              message.is_mine
-                                ? "your message"
-                                : message.author_name
-                            }`}
-                            onClick={() => startReply(message)}
+                        <span className="sr-only">Loading messages…</span>
+                      </div>
+                    ) : displayedMessages.length === 0 ? (
+                      <p className="py-10 text-center text-xs text-dim">
+                        No messages yet. Say hi.
+                      </p>
+                    ) : filteredMessages.length === 0 ? (
+                      <p className="py-10 text-center text-xs text-dim">
+                        No messages match that search.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {filteredMessages.map((message, index) => {
+                          const previous =
+                            index > 0 ? filteredMessages[index - 1] : null;
+                          const key = dayKey(message.created_at);
+                          const showDay =
+                            key !== "" &&
+                            key !== dayKey(previous?.created_at);
+                          return (
+                            <div key={message.id} className="space-y-2">
+                              {showDay ? (
+                                <div className="flex justify-center">
+                                  <span className="rounded-full bg-elevated px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">
+                                    {dayLabel(message.created_at)}
+                                  </span>
+                                </div>
+                              ) : null}
+                              <div
+                                id={`chat-message-${message.id}`}
+                                className={cx(
+                                  "flex items-end gap-2",
+                                  message.is_mine
+                                    ? "justify-end"
+                                    : "justify-start",
+                                )}
+                              >
+                                {!message.is_mine ? (
+                                  <MessageAvatar
+                                    photo={
+                                      message.author_photo ??
+                                      (active.kind === "dm"
+                                        ? active.photo
+                                        : null)
+                                    }
+                                    name={message.author_name}
+                                  />
+                                ) : null}
+                                <div className="group relative min-w-0 max-w-[min(78%,360px)]">
+                                  {activeCanSend && !message.deleted ? (
+                                    <ReplyHoverButton
+                                      mine={message.is_mine}
+                                      label={`Reply to ${
+                                        message.is_mine
+                                          ? "your message"
+                                          : message.author_name
+                                      }`}
+                                      onClick={() => startReply(message)}
+                                    />
+                                  ) : null}
+                                  <SwipeToReply
+                                    onReply={() => startReply(message)}
+                                    disabled={!activeCanSend || message.deleted}
+                                  >
+                                    <div
+                                      className={cx(
+                                        "rounded-2xl px-3 py-2 transition-shadow md:px-3.5 md:py-2.5",
+                                        message.is_mine
+                                          ? "rounded-br-md bg-lime text-on-primary"
+                                          : "rounded-bl-md border border-line/70 bg-elevated text-ink",
+                                        flashId === message.id &&
+                                          "ring-2 ring-sky/60 ring-offset-2 ring-offset-base",
+                                      )}
+                                    >
+                                      {message.reply_to ? (
+                                        <QuotedChatReply
+                                          reply={message.reply_to}
+                                          mine={message.is_mine}
+                                          onJump={() =>
+                                            jumpToMessage(message.reply_to!.id)
+                                          }
+                                        />
+                                      ) : null}
+                                      {!message.is_mine ? (
+                                        <p
+                                          className={cx(
+                                            "mb-0.5 text-[10px] font-semibold leading-4 md:text-[11px]",
+                                            authorNameTone(message.author_name),
+                                          )}
+                                        >
+                                          {message.author_name}
+                                        </p>
+                                      ) : null}
+                                      {message.deleted ? (
+                                        <p className="text-[12px] italic leading-relaxed text-current/65 md:text-[13px]">
+                                          This message was deleted
+                                        </p>
+                                      ) : message.kind === "gif" ? (
+                                        <ChatGif url={message.body} />
+                                      ) : (
+                                        <ChatText
+                                          body={message.body}
+                                          mine={message.is_mine}
+                                          className="text-[12px] leading-[1.4] md:text-[13px] md:leading-[1.45]"
+                                        />
+                                      )}
+                                      <p
+                                        className={cx(
+                                          "mt-1 flex items-center justify-end gap-1 text-[8px] leading-none md:text-[9px]",
+                                          message.is_mine
+                                            ? "text-on-primary/65"
+                                            : "text-dim",
+                                        )}
+                                      >
+                                        <span>
+                                          {message.created_at
+                                            ? messageClock(message.created_at)
+                                            : ""}
+                                        </span>
+                                        <MessageTicks
+                                          message={message}
+                                          section={active.kind === "section"}
+                                        />
+                                        {canDeleteMessage(message) ||
+                                        (!message.is_mine &&
+                                          !message.deleted &&
+                                          message.id > 0) ? (
+                                          <span className="chat-message-inline-actions items-center gap-1">
+                                            {canDeleteMessage(message) ? (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setDeleteTarget(message)
+                                                }
+                                                aria-label="Delete message"
+                                                title="Delete message"
+                                                className={cx(
+                                                  "chat-inline-action flex size-5 items-center justify-center rounded-full transition active:bg-black/10",
+                                                  message.is_mine
+                                                    ? "text-on-primary/65"
+                                                    : "text-dim hover:bg-elevated hover:text-danger",
+                                                )}
+                                              >
+                                                <Trash2
+                                                  className="size-3"
+                                                  aria-hidden="true"
+                                                />
+                                              </button>
+                                            ) : null}
+                                            {!message.is_mine &&
+                                            !message.deleted &&
+                                            message.id > 0 ? (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setReportReason("");
+                                                  setReportTarget(message);
+                                                }}
+                                                aria-label="Report message"
+                                                title="Report message to moderators"
+                                                className="chat-inline-action flex size-5 items-center justify-center rounded-full text-dim transition hover:bg-elevated hover:text-amber active:bg-elevated"
+                                              >
+                                                <Flag
+                                                  className="size-3"
+                                                  aria-hidden="true"
+                                                />
+                                              </button>
+                                            ) : null}
+                                          </span>
+                                        ) : null}
+                                      </p>
+                                    </div>
+                                  </SwipeToReply>
+                                  {canDeleteMessage(message) ||
+                                  (!message.is_mine &&
+                                    !message.deleted &&
+                                    message.id > 0) ? (
+                                    <div className="chat-message-rail absolute right-1.5 top-1.5 z-10 items-center gap-0.5 rounded-full border border-line/60 bg-surface/95 p-0.5 text-muted opacity-0 shadow-sm transition focus-within:opacity-100 group-hover:opacity-100">
+                                      {canDeleteMessage(message) ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setDeleteTarget(message)
+                                          }
+                                          aria-label="Delete message"
+                                          title="Delete message"
+                                          className={cx(
+                                            "flex size-5 items-center justify-center rounded-full transition",
+                                            message.is_mine
+                                              ? "text-muted hover:bg-elevated hover:text-danger"
+                                              : "text-muted hover:bg-elevated hover:text-danger",
+                                          )}
+                                        >
+                                          <Trash2
+                                            className="size-3"
+                                            aria-hidden="true"
+                                          />
+                                        </button>
+                                      ) : null}
+                                      {!message.is_mine &&
+                                      !message.deleted &&
+                                      message.id > 0 ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setReportReason("");
+                                            setReportTarget(message);
+                                          }}
+                                          aria-label="Report message"
+                                          title="Report message to moderators"
+                                          className="flex size-5 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-amber"
+                                        >
+                                          <Flag
+                                            className="size-3"
+                                            aria-hidden="true"
+                                          />
+                                        </button>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!messagesInitialLoading &&
+                    active.request_status === "pending" &&
+                    !searchTerm ? (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-line/70 bg-surface/70 px-3 py-2 text-[10px] leading-relaxed text-muted">
+                        <ShieldCheck
+                          className="size-3.5 shrink-0 text-dim"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          Only one introductory message is allowed until{" "}
+                          {active.can_accept ? "you accept" : "they accept"} the
+                          request.
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+
+                {displayedTyping.length > 0 ? (
+                  <p className="flex shrink-0 items-center gap-1.5 px-4 pb-2 text-[10px] font-medium text-lime">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-lime"
+                      aria-hidden="true"
+                    />
+                    {displayedTyping.join(", ")}{" "}
+                    {displayedTyping.length === 1 ? "is" : "are"} typing…
+                  </p>
+                ) : null}
+
+                {activeCanSend ? (
+                  <div className="shrink-0 border-t border-line/70">
+                    {isChatMuted ? (
+                      <p className="px-4 py-3 text-center text-[11px] leading-relaxed text-amber">
+                        Chat access is muted until{" "}
+                        {mutedUntil
+                          ? mutedUntil.toLocaleString()
+                          : "later"}
+                        {user?.chat_mute_reason
+                          ? ` · ${user.chat_mute_reason}`
+                          : ""}
+                        .
+                      </p>
+                    ) : (
+                      <>
+                        {replyTo ? (
+                          <ReplyComposerBar
+                            reply={replyTo}
+                            onCancel={() => {
+                              setReplyTo(null);
+                              window.requestAnimationFrame(() =>
+                                textareaRef.current?.focus(),
+                              );
+                            }}
                           />
                         ) : null}
-                        <SwipeToReply
-                          onReply={() => startReply(message)}
-                          disabled={!activeCanSend || message.deleted}
+                        <form
+                          className="flex items-end gap-2 p-2.5 sm:p-3"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            void send();
+                          }}
                         >
-                          <div
-                            className={cx(
-                              "rounded-2xl px-3.5 py-2 transition-shadow",
-                              message.is_mine
-                                ? "rounded-br-md bg-lime text-on-primary"
-                                : "rounded-bl-md border border-line bg-elevated text-ink",
-                              flashId === message.id &&
-                                "ring-2 ring-sky/60 ring-offset-2 ring-offset-base",
-                            )}
-                          >
-                            {message.reply_to ? (
-                              <QuotedChatReply
-                                reply={message.reply_to}
-                                mine={message.is_mine}
-                                onJump={() =>
-                                  jumpToMessage(message.reply_to!.id)
-                                }
-                              />
-                            ) : null}
-                            {!message.is_mine && active.kind === "section" ? (
-                              <p className="mb-0.5 text-[10px] font-semibold text-lime">
-                                {message.author_name}
-                              </p>
-                            ) : null}
-                            {message.deleted ? (
-                              <p className="text-sm italic text-current/65">
-                                This message was deleted
-                              </p>
-                            ) : message.kind === "gif" ? (
-                              <ChatGif url={message.body} />
-                            ) : (
-                              <ChatText body={message.body} mine={message.is_mine} />
-                            )}
-                            <p
-                              className={cx(
-                                "mt-0.5 flex items-center justify-end gap-1 text-[9px]",
-                                message.is_mine
-                                  ? "text-on-primary/60"
-                                  : "text-dim",
-                              )}
-                            >
-                              <span>
-                                {message.created_at
-                                  ? new Date(message.created_at).toLocaleTimeString(
-                                      "en-IN",
-                                      {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                      },
-                                    )
-                                  : ""}
-                              </span>
-                              <MessageTicks
-                                message={message}
-                                section={active.kind === "section"}
-                              />
-                              {canDeleteMessage(message) ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteTarget(message)}
-                                  aria-label="Delete message"
-                                  title="Delete message"
-                                  className={cx(
-                                    "ml-0.5 flex size-6 items-center justify-center rounded transition",
-                                    message.is_mine
-                                      ? "text-on-primary/55 hover:bg-black/10 hover:text-on-primary"
-                                      : "text-dim hover:bg-elevated hover:text-danger",
-                                  )}
-                                >
-                                  <Trash2 className="size-3" aria-hidden="true" />
-                                </button>
-                              ) : null}
-                              {!message.is_mine && !message.deleted && message.id > 0 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void reportMessage(message)}
-                                  aria-label="Report message"
-                                  title="Report message to moderators"
-                                  className="ml-0.5 flex size-6 items-center justify-center rounded text-dim transition hover:bg-elevated hover:text-amber"
-                                >
-                                  <Flag className="size-3" aria-hidden="true" />
-                                </button>
-                              ) : null}
-                            </p>
+                          <div className="shrink-0 [&>div>button]:flex [&>div>button]:size-9 [&>div>button]:min-h-0 [&>div>button]:min-w-0 [&>div>button]:items-center [&>div>button]:justify-center [&>div>button]:rounded-[10px] [&>div>button]:border [&>div>button]:border-line/80 [&>div>button]:bg-elevated/40 [&>div>button]:p-0 [&>div>button]:text-muted">
+                            <ChatEmojiPicker
+                              value={draft}
+                              onChange={setDraft}
+                              textareaRef={textareaRef}
+                            />
                           </div>
-                        </SwipeToReply>
-                      </div>
-                    </div>
-                  ))
+                          <div className="shrink-0 [&>button]:flex [&>button]:size-9 [&>button]:min-h-0 [&>button]:min-w-0 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-[10px] [&>button]:border [&>button]:border-line/80 [&>button]:bg-elevated/40 [&>button]:p-0 [&>button]:text-muted">
+                            <ChatGifButton
+                              onSend={sendGif}
+                              disabled={sending}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1 [&>div]:min-h-9 [&>div]:rounded-[10px] [&>div]:border-line/80 [&>div>div]:py-2 [&>div>div]:text-[13px]! [&>div>div>span]:text-[13px]! [&_textarea]:min-h-9 [&_textarea]:py-2 [&_textarea]:text-[13px]!">
+                            <FormattedChatInput
+                              textareaRef={textareaRef}
+                              value={draft}
+                              onValueChange={(value) => {
+                                setDraft(value);
+                                if (
+                                  value.trim() &&
+                                  activeId !== null &&
+                                  !isChatMuted &&
+                                  Date.now() - lastTypingSent.current > 3000
+                                ) {
+                                  lastTypingSent.current = Date.now();
+                                  void api
+                                    .post(`/chat/threads/${activeId}/typing`)
+                                    .catch(() => undefined);
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === "Escape" && replyTo) {
+                                  event.preventDefault();
+                                  setReplyTo(null);
+                                  return;
+                                }
+                                if (event.key === "Enter" && !event.shiftKey) {
+                                  event.preventDefault();
+                                  void send();
+                                }
+                              }}
+                              placeholder={`Message ${active.title}…`}
+                              ariaLabel={`Message ${active.title}`}
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={sending || !draft.trim()}
+                            aria-label="Send message"
+                            title="Send message"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {sending ? (
+                              <Loader2
+                                className="size-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Send
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        </form>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center justify-center gap-1.5 border-t border-line/70 px-4 py-3 text-center text-[10px] leading-relaxed text-muted">
+                    <ShieldCheck
+                      className="size-3.5 shrink-0 text-dim"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {active.blocked_by_me
+                        ? "Unblock this student to send messages."
+                        : active.request_status === "pending"
+                          ? active.can_accept
+                            ? "Accept the chat request to reply."
+                            : "Waiting for them to accept your chat request."
+                          : "You can't send messages in this conversation."}
+                    </span>
+                  </div>
                 )}
-                </div>
-              </div>
+              </>
+            ) : (
+              <EmptyState
+                title="Pick a conversation"
+                body={
+                  sectionRoom
+                    ? "Start with your section room on the left."
+                    : "Link your PESU account to unlock the section room."
+                }
+              />
+            )}
+          </Card>
 
-              {displayedTyping.length > 0 ? (
-                <p className="shrink-0 px-4 pb-1 text-[11px] text-lime">
-                  {displayedTyping.join(", ")} {displayedTyping.length === 1 ? "is" : "are"} typing…
-                </p>
-              ) : null}
-
-              {activeCanSend ? (
-                <div className="shrink-0 border-t border-line/70">
-                  {isChatMuted ? (
-                    <p className="px-4 py-3 text-center text-[11px] leading-relaxed text-amber">
-                      Chat access is muted until{" "}
-                      {mutedUntil ? mutedUntil.toLocaleString() : "later"}
-                      {user?.chat_mute_reason
-                        ? ` · ${user.chat_mute_reason}`
-                        : ""}
-                      .
-                    </p>
-                  ) : (
-                  <>
-                  {replyTo ? (
-                    <ReplyComposerBar
-                      reply={replyTo}
-                      onCancel={() => {
-                        setReplyTo(null);
-                        window.requestAnimationFrame(() =>
-                          textareaRef.current?.focus(),
-                        );
-                      }}
-                    />
-                  ) : null}
-                  <form
-                    className="flex items-end gap-2 p-3"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void send();
-                    }}
-                  >
-                    <ChatEmojiPicker
-                      value={draft}
-                      onChange={setDraft}
-                      textareaRef={textareaRef}
-                    />
-                    <ChatGifButton
-                      onSend={sendGif}
-                      disabled={sending}
-                    />
-                    <textarea
-                      ref={textareaRef}
-                      aria-label={`Message ${active.title}`}
-                      value={draft}
-                      onChange={(event) => {
-                        setDraft(event.target.value);
-                        if (
-                          event.target.value.trim() &&
-                          activeId !== null &&
-                          !isChatMuted &&
-                          Date.now() - lastTypingSent.current > 3000
-                        ) {
-                          lastTypingSent.current = Date.now();
-                          void api
-                            .post(`/chat/threads/${activeId}/typing`)
-                            .catch(() => undefined);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape" && replyTo) {
-                          event.preventDefault();
-                          setReplyTo(null);
-                          return;
-                        }
-                        if (event.key === "Enter" && !event.shiftKey) {
-                          event.preventDefault();
-                          void send();
-                        }
-                      }}
-                      rows={1}
-                      maxLength={2000}
-                      placeholder={`Message ${active.title}…`}
-                      className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink placeholder:text-dim focus:outline-none focus:ring-1 focus:ring-lime/40"
-                    />
-                    <Button type="submit" loading={sending} disabled={!draft.trim()}>
-                      <Send className="size-3.5" />
-                    </Button>
-                  </form>
-                  </>
-                  )}
-                </div>
-              ) : (
-                <p className="shrink-0 border-t border-line/70 px-4 py-3 text-center text-[11px] text-dim">
-                  {active.blocked_by_me
-                    ? "Unblock this student to send messages."
-                    : active.request_status === "pending"
-                      ? active.can_accept
-                        ? "Accept the chat request to reply."
-                        : "Waiting for them to accept your chat request."
-                      : "You can't send messages in this conversation."}
-                </p>
-              )}
-            </>
-          ) : (
-            <EmptyState
-              title="Pick a conversation"
-              body={
-                sectionRoom
-                  ? "Start with your section room on the left."
-                  : "Link your PESU account to unlock the section room."
-              }
-            />
-          )}
-        </Card>
+          {active ? (
+            <p className="shrink-0 px-0.5 text-[10px] leading-relaxed text-dim md:hidden">
+              {active.kind === "section"
+                ? `Section room messages are visible to everyone in ${sectionLabel}.`
+                : active.blocked_by_me
+                  ? "Unblock this student to send messages again."
+                  : active.request_status === "pending"
+                    ? active.can_accept
+                      ? "Accept the chat request to reply."
+                      : "Waiting for them to accept your chat request."
+                    : "Direct messages are private to you and this student."}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <p className="hidden shrink-0 text-[11px] leading-relaxed text-dim md:block">
-        Demo conversations live only in this browser tab and reset when you reload.
-        New direct messages need acceptance in the full product; blocking applies to
-        direct messages and can be changed in Settings → Chat.
+      <p className="hidden shrink-0 px-0.5 text-[10px] leading-relaxed text-dim md:block">
+        {listTab === "requests" ? (
+          "Requests contain one introductory message. Accept to reply, or decline to remove it from your list."
+        ) : (
+          <>
+            Messages are visible only to people in the conversation. Manage who
+            can DM you in{" "}
+            <Link
+              to="/settings#chat"
+              className="text-muted underline decoration-line underline-offset-2 transition hover:text-ink"
+            >
+              Settings → Chat
+            </Link>
+            .
+          </>
+        )}
       </p>
 
       <NewChatModal
@@ -1614,12 +2567,12 @@ export function ChatPage() {
       />
 
       <Modal
-        open={declineConfirm}
+        open={Boolean(declineTarget)}
         onClose={() => {
-          if (requestBusy !== "decline") setDeclineConfirm(false);
+          if (requestBusy?.action !== "decline") setDeclineTarget(null);
         }}
         title="Decline this chat request?"
-        subtitle={`${active?.title ?? "This student"} will not be able to message you unless they start a new request.`}
+        subtitle={`${declineTarget?.title ?? "This student"} will not be able to message you unless they start a new request.`}
       >
         <p className="text-sm text-muted">
           The request and its introductory message will disappear from your
@@ -1628,15 +2581,20 @@ export function ChatPage() {
         <div className="mt-4 flex justify-end gap-2">
           <Button
             variant="ghost"
-            onClick={() => setDeclineConfirm(false)}
-            disabled={requestBusy === "decline"}
+            onClick={() => setDeclineTarget(null)}
+            disabled={requestBusy?.action === "decline"}
           >
             Cancel
           </Button>
           <Button
             variant="danger"
             onClick={() => void performDecline()}
-            loading={requestBusy === "decline"}
+            loading={
+              Boolean(declineTarget) &&
+              requestBusy !== null &&
+              requestBusy.id === declineTarget?.id &&
+              requestBusy.action === "decline"
+            }
           >
             <X className="size-3.5" />
             Decline
@@ -1649,7 +2607,9 @@ export function ChatPage() {
         onClose={() => {
           if (!blockBusy) setBlockConfirm(null);
         }}
-        title={blockConfirm?.blocking ? "Block this student?" : "Unblock this student?"}
+        title={
+          blockConfirm?.blocking ? "Block this student?" : "Unblock this student?"
+        }
         subtitle={
           blockConfirm?.blocking
             ? "They won't be able to message you or send a new chat request."
@@ -1687,7 +2647,10 @@ export function ChatPage() {
       <BlockedUsersModal
         open={blockedOpen}
         onClose={() => setBlockedOpen(false)}
-        onChanged={() => void refetchThreads(true)}
+        onChanged={() => {
+          void refetchThreads(true);
+          void refetchBlocks(true);
+        }}
       />
       <ChatWallpaperSettings
         open={wallpaperOpen}
@@ -1703,27 +2666,132 @@ export function ChatPage() {
         }}
         title="Delete this message?"
         subtitle="This removes the message for everyone in the conversation."
+        icon={Trash2}
+        tone="danger"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deletingMessage}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="danger"
+              onClick={() => void removeMessage()}
+              loading={deletingMessage}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" /> Delete
+            </ModalButton>
+          </>
+        }
       >
-        <p className="text-sm text-muted">
-          You can delete your own messages for up to 24 hours after sending
-          them. This action cannot be undone.
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setDeleteTarget(null)}
-            disabled={deletingMessage}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => void removeMessage()}
-            loading={deletingMessage}
-          >
-            <Trash2 className="size-3.5" /> Delete
-          </Button>
-        </div>
+        {deleteTarget ? (
+          <div className="flex flex-col gap-2.5">
+            <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+              <p className="flex items-center gap-1.5 text-[10px] leading-3">
+                <span className="font-semibold text-lime">You</span>
+                <span className="text-dim">
+                  {messagePreviewStamp(deleteTarget.created_at)}
+                </span>
+              </p>
+              <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[12px] leading-5 text-ink">
+                {deleteTarget.kind === "gif" ? "GIF" : deleteTarget.body}
+              </p>
+            </div>
+            <div className="flex items-start gap-2 rounded-[10px] border border-amber/25 bg-amber/[0.05] px-3 py-2.5">
+              <TriangleAlert
+                className="mt-px size-3.5 shrink-0 text-amber"
+                aria-hidden="true"
+              />
+              <p className="text-[11px] leading-[1.45] text-muted">
+                You can delete your own messages for up to 24 hours after
+                sending them. This action cannot be undone.
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(reportTarget)}
+        onClose={() => {
+          if (!reporting) {
+            setReportTarget(null);
+            setReportReason("");
+          }
+        }}
+        title="Report this message"
+        subtitle="Moderators will review it before taking action."
+        icon={Flag}
+        tone="amber"
+        footer={
+          <>
+            <ModalButton
+              variant="ghost"
+              onClick={() => {
+                setReportTarget(null);
+                setReportReason("");
+              }}
+              disabled={reporting}
+            >
+              Cancel
+            </ModalButton>
+            <ModalButton
+              variant="primary"
+              onClick={() => void submitReport()}
+              loading={reporting}
+              disabled={!reportReason.trim() || reportReason.trim().length < 3}
+            >
+              <Flag className="size-3.5" aria-hidden="true" /> Report message
+            </ModalButton>
+          </>
+        }
+      >
+        {reportTarget ? (
+          <div className="flex flex-col gap-2.5">
+            <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+              <p className="flex flex-wrap items-center gap-1.5 text-[10px] leading-3">
+                <span className="font-semibold text-sky">
+                  {reportTarget.author_name}
+                </span>
+                <span className="text-dim">
+                  {messagePreviewStamp(reportTarget.created_at)}
+                </span>
+              </p>
+              <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[12px] leading-5 text-ink">
+                {reportTarget.kind === "gif"
+                  ? "GIF"
+                  : reportTarget.body}
+              </p>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] leading-4 text-muted">Reason</span>
+              <textarea
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value)}
+                rows={3}
+                maxLength={240}
+                placeholder="Tell moderators why this message should be reviewed…"
+                className="min-h-[82px] w-full resize-none rounded-[8px] border border-line bg-elevated px-3 py-2 text-[12px] leading-5 text-ink outline-none placeholder:text-dim focus:border-lime/50"
+              />
+            </label>
+            <p className="text-[10px] leading-[14px] text-dim">
+              Required for moderators to review. Reports stay confidential.
+            </p>
+            <div className="flex items-start gap-2 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+              <Info
+                className="mt-px size-3.5 shrink-0 text-dim"
+                aria-hidden="true"
+              />
+              <p className="text-[10px] leading-[1.45] text-muted">
+                Moderators see the message, the reason and your account. They
+                do not reveal who reported it to the sender.
+              </p>
+            </div>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );
@@ -1794,43 +2862,69 @@ function NewChatModal({
       .toLowerCase()
       .includes(search);
   });
+  const sectionCount = (sectionApi.data?.members ?? []).filter(
+    (member) => !member.is_self,
+  ).length;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="New message"
-      subtitle="Your section and opted-in course-mates"
+      subtitle="Your section and course-mates"
     >
-      <div className="mb-3 inline-flex rounded-xl border border-line bg-surface p-1">
-        {(
-          [
-            ["section", "My section"],
-            ["course", "My course"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => {
-              setTab(key);
-              setQuery("");
-            }}
-            className={`min-h-10 rounded-lg px-3 text-xs font-medium transition ${
-              tab === key
-                ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Message directory"
+          className="grid w-full grid-cols-2 rounded-xl border border-line bg-surface p-1 sm:inline-grid sm:w-auto"
+        >
+          {(
+            [
+              ["section", "My section"],
+              ["course", "My course"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => {
+                setTab(key);
+                setQuery("");
+              }}
+              className={cx(
+                "min-h-9 rounded-lg px-4 text-xs font-medium transition sm:min-w-[116px]",
+                tab === key
+                  ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+                  : "text-muted hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="hidden shrink-0 text-[10px] text-dim sm:block">
+          {tab === "section"
+            ? sectionApi.data
+              ? `${sectionApi.data.section?.class_name || sectionApi.data.section?.label || "Your section"} · ${sectionCount} ${
+                  sectionCount === 1 ? "classmate" : "classmates"
+                }`
+              : ""
+            : courseApi.data
+              ? `${courseApi.data.course || "Your course"} · ${people.length} ${
+                  people.length === 1 ? "person" : "people"
+                }`
+              : ""}
+        </p>
       </div>
 
       <div className="relative mb-2">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-dim" />
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-dim"
+          aria-hidden="true"
+        />
         <input
           aria-label={
             tab === "section"
@@ -1839,53 +2933,86 @@ function NewChatModal({
           }
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={tab === "section" ? "Search your section" : "Search name, SRN or section"}
-          className="w-full rounded-lg border border-line bg-elevated py-2 pl-8 pr-3 text-sm text-ink outline-none placeholder:text-dim focus:border-lime/60"
+          placeholder={
+            tab === "section"
+              ? "Search your section"
+              : "Search name, SRN or section"
+          }
+          className="w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-3 text-[13px] text-ink outline-none placeholder:text-dim focus:border-lime/50 focus:ring-2 focus:ring-lime/10"
         />
       </div>
 
       {tab === "section" ? (
         sectionApi.loading && !sectionApi.data ? (
           <div className="space-y-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
           </div>
         ) : members.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">
+          <p className="py-6 text-center text-xs text-muted">
             {search
               ? "No one in your section matches that search."
               : "No classmates to message yet. Invite someone to PESU Pulse first."}
           </p>
         ) : (
-          <div className="-mx-2 max-h-[22rem] overflow-y-auto">
+          <div className="-mx-1 max-h-[22rem] overflow-y-auto px-1">
             {members.map((member) => (
               <button
                 key={member.id}
                 type="button"
                 disabled={busy !== null || member.can_message === false}
                 onClick={() => void start(member.id)}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-elevated disabled:opacity-60"
+                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-elevated/60 disabled:opacity-60"
               >
-                <Avatar photo={member.photo} name={member.name} />
+                <Avatar
+                  photo={member.photo}
+                  name={member.name}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-ink">{member.name}</p>
-                  <p className="truncate text-[11px] text-dim">{member.srn ?? ""}</p>
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[13px] font-medium leading-4 text-ink">
+                      {member.name}
+                    </span>
+                    {member.online ? (
+                      <span
+                        role="img"
+                        aria-label="Online"
+                        title="Online"
+                        className="size-1.5 shrink-0 rounded-full bg-lime"
+                      />
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10px] text-dim">
+                    {member.srn ?? ""}
+                  </p>
                 </div>
                 {busy === member.id ? (
-                  <span className="text-[10px] text-dim">opening…</span>
+                  <span className="shrink-0 text-[10px] text-dim">
+                    Opening…
+                  </span>
                 ) : member.blocked_by_me ? (
-                  <span className="text-[10px] text-danger">blocked</span>
+                  <span className="shrink-0 text-[10px] font-medium text-danger">
+                    blocked
+                  </span>
                 ) : member.blocked ? (
-                  <span className="text-[10px] text-dim">unavailable</span>
-                ) : null}
+                  <span className="shrink-0 text-[10px] text-dim">
+                    unavailable
+                  </span>
+                ) : (
+                  <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-sky/25 bg-sky/10 px-2.5 text-[10px] font-semibold text-sky">
+                    <MessageCircle className="size-3" aria-hidden="true" />
+                    Message
+                  </span>
+                )}
               </button>
             ))}
           </div>
         )
       ) : courseApi.loading && !courseApi.data ? (
         <div className="space-y-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
         </div>
       ) : courseApi.data?.eligible === false ? (
         <div className="rounded-xl border border-line bg-elevated/40 p-4">
@@ -1898,7 +3025,7 @@ function NewChatModal({
           </Link>
         </div>
       ) : people.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">
+        <p className="py-6 text-center text-xs text-muted">
           {courseApi.data?.reason ??
             "No one from other sections has opted in yet."}
         </p>
@@ -1907,19 +3034,21 @@ function NewChatModal({
           <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-dim">
             {courseApi.data?.course || "Your course"} · other sections
           </p>
-          <div className="-mx-2 max-h-[22rem] overflow-y-auto">
+          <div className="-mx-1 max-h-[22rem] overflow-y-auto px-1">
             {people.map((person) => (
               <button
                 key={person.id}
                 type="button"
                 disabled={busy !== null || person.can_message === false}
                 onClick={() => void start(person.id, person.thread_id)}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-elevated disabled:opacity-60"
+                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-elevated/60 disabled:opacity-60"
               >
-                <Avatar photo={person.photo} name={person.name} />
+                <Avatar photo={person.photo} name={person.name} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-sm text-ink">
-                    <span className="truncate">{person.name}</span>
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[13px] font-medium leading-4 text-ink">
+                      {person.name}
+                    </span>
                     {person.online ? (
                       <span
                         role="img"
@@ -1929,28 +3058,40 @@ function NewChatModal({
                       />
                     ) : null}
                   </p>
-                  <p className="truncate text-[11px] text-dim">
+                  <p className="mt-0.5 truncate text-[10px] text-dim">
                     {person.srn} · Section {person.section}
                   </p>
                 </div>
                 {busy === person.id ? (
-                  <span className="text-[10px] text-dim">opening…</span>
+                  <span className="shrink-0 text-[10px] text-dim">
+                    Opening…
+                  </span>
                 ) : person.blocked ? (
-                  <span className="text-[10px] text-danger">blocked</span>
-                ) : person.thread_id ? (
-                  <span className="text-[10px] text-lime">Open</span>
+                  <span className="shrink-0 text-[10px] font-medium text-danger">
+                    blocked
+                  </span>
                 ) : (
-                  <span className="text-[10px] text-dim">request</span>
+                  <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-sky/25 bg-sky/10 px-2.5 text-[10px] font-semibold text-sky">
+                    <MessageCircle className="size-3" aria-hidden="true" />
+                    Message
+                  </span>
                 )}
               </button>
             ))}
           </div>
           <p className="mt-2 text-[10px] leading-relaxed text-dim">
-            Only students who chose “My course” or “Anyone” in Settings → Chat
-            appear here.
+            Course-mates who allow course DMs (on by default) or chose “Anyone”
+            in Settings → Chat appear here.
           </p>
         </>
       )}
+
+      <div className="mt-3 flex items-center gap-2 border-t border-line/60 pt-3 text-[10px] leading-relaxed text-dim">
+        <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>
+          Direct messages start as a request. They can reply after accepting.
+        </span>
+      </div>
     </Modal>
   );
 }
@@ -1994,42 +3135,71 @@ function BlockedUsersModal({
       onClose={onClose}
       title="Blocked students"
       subtitle="Blocked students can't message you or send new chat requests."
+      icon={UserX}
+      tone="danger"
+      footer={
+        <ModalButton variant="secondary" onClick={onClose}>
+          Close
+        </ModalButton>
+      }
     >
       {loading && !data ? (
         <div className="space-y-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-[52px] w-full" />
+          <Skeleton className="h-[52px] w-full" />
         </div>
       ) : users.length === 0 ? (
         <EmptyState
+          icon={<UserX className="size-4" />}
           title="No blocked students"
           body="Use the shield button in a direct message to block someone."
         />
       ) : (
-        <div className="-mx-2 max-h-[24rem] overflow-y-auto">
-          {users.map((user) => (
-            <div
-              key={user.id}
-              className="flex items-center gap-3 rounded-lg px-2 py-2"
-            >
-              <Avatar photo={user.photo} name={user.name} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-ink">{user.name}</p>
-                <p className="truncate text-[11px] text-dim">
-                  {user.srn || "Blocked"}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void unblock(user)}
-                loading={busy === user.id}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex max-h-[250px] flex-col gap-1.5 overflow-y-auto pr-0.5">
+            {users.map((user) => (
+              <div
+                key={user.id}
+                className="flex items-center gap-2.5 rounded-[10px] border border-line bg-elevated px-3 py-2"
               >
-                <ShieldCheck className="size-3.5" />
-                Unblock
-              </Button>
-            </div>
-          ))}
+                <Avatar photo={user.photo} name={user.name} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-medium leading-4 text-ink">
+                    {user.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim">
+                    {user.srn || "PESU student"}
+                    {user.blocked_at
+                      ? ` · Blocked ${relativeTime(user.blocked_at)}`
+                      : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void unblock(user)}
+                  disabled={busy !== null}
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[8px] border border-line bg-surface px-2.5 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover disabled:opacity-50"
+                >
+                  {busy === user.id ? (
+                    <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="size-3" aria-hidden="true" />
+                  )}
+                  Unblock
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-start gap-2 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+            <UserX
+              className="mt-px size-3.5 shrink-0 text-dim"
+              aria-hidden="true"
+            />
+            <p className="text-[10px] leading-[1.45] text-muted">
+              Blocked students can&apos;t message you or send new requests.
+              Unblock them anytime from here.
+            </p>
+          </div>
         </div>
       )}
     </Modal>

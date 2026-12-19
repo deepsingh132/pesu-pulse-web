@@ -6,12 +6,10 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./context/Auth";
 import { ToastProvider } from "./context/Toast";
-import { installDemoApi } from "./demo/mockApi";
 import { applyA11yPreferences } from "./lib/a11y";
 import "./index.css";
 
 applyA11yPreferences();
-installDemoApi();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -15,8 +15,13 @@ interface WsTicket {
 }
 
 /**
- * Optional realtime transport. When no backend is connected, it reports
- * offline and lets pages use their polling fallbacks.
+ * Connect to the chat/duel WebSocket with a short-lived ticket.
+ * Uses the direct API host from the ticket response; same-origin is only a
+ * fallback for older servers that omit the direct URLs. Vercel/Cloudflare
+ * frontends do not proxy WebSocket upgrades, so probing same-origin only
+ * produced a failed WS request in the console.
+ * Returns whether a socket is currently connected; callers keep a polling
+ * fallback when it is false.
  */
 export function useRealtime(
   kind: "chat" | "duels",
@@ -28,10 +33,6 @@ export function useRealtime(
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (import.meta.env.VITE_DEMO_MODE !== "false") {
-      setConnected(false);
-      return;
-    }
     let disposed = false;
     let socket: WebSocket | undefined;
     let retryTimer: number | undefined;

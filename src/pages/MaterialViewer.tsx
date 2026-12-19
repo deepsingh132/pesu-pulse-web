@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FileText,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -502,6 +503,16 @@ export function MaterialViewerPage() {
   }
 
   const progress = pages ? Math.min(100, (current / pages) * 100) : 0;
+  const aiHref = useMemo(() => {
+    if (!href) return "/ai-tutor";
+    const docId = new URL(href, window.location.origin).pathname.split("/").pop() || "";
+    const query = new URLSearchParams({
+      doc_id: docId,
+      page: String(current),
+      title,
+    });
+    return `/ai-tutor?${query.toString()}`;
+  }, [href, current, title]);
   const downloadHref = useMemo(() => {
     if (!href) return "";
     return `${href}${href.includes("?") ? "&" : "?"}download=1`;
@@ -551,6 +562,14 @@ export function MaterialViewerPage() {
         >
           <ExternalLink className="size-4" aria-hidden="true" />
         </a>
+        <Link
+          to={aiHref}
+          className="tap-target flex items-center justify-center rounded-full border border-sky/40 bg-sky/10 text-sky transition hover:bg-sky/15"
+          aria-label="Ask AI about this page"
+          title="Ask AI about this page"
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+        </Link>
         <a
           href={downloadHref}
           className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
