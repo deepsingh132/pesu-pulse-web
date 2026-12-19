@@ -8,6 +8,16 @@ This repository is the **public frontend source of truth** for the private PESU 
 >
 > **License:** Source-available, not OSI open-source. Reading, local evaluation and frontend contributions are allowed; commercial reuse, hosted clones and public deployments are not. See [`LICENSE.md`](LICENSE.md).
 
+## Screenshots
+
+UI of the PESU Pulse web frontend in this repository (fictional demo account):
+
+| Today dashboard | Attendance |
+| --- | --- |
+| <img src="docs/screenshots/today-dashboard.png" alt="Today dashboard with attendance summary, exam countdown, study streak and updates" width="100%"> | <img src="docs/screenshots/attendance.png" alt="Attendance page with overall percentage and subject-wise breakdown" width="100%"> |
+| **Study (dark theme)** | **Exam mode** |
+| <img src="docs/screenshots/study-dark.png" alt="Study page in dark theme with deck import, Study Buddy, exam paper vault and Pulse Duel" width="100%"> | <img src="docs/screenshots/exam-mode.png" alt="Exam mode with countdown, schedule, seating and syllabus checklist" width="100%"> |
+
 ## How contributions reach production
 
 1. Open issues/PRs in this public repository. Frontend contributions are welcome, and issues use the provided issue forms.
