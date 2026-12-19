@@ -259,6 +259,11 @@ export interface AdminAnalytics {
   active_users: number;
   dau: number;
   dau_pct: number;
+  mau: number;
+  mau_pct: number;
+  stickiness_pct: number;
+  dau_avg_7: number;
+  dau_avg_30: number;
   dau_series: AdminAnalyticsPoint[];
   streak_distribution: { label: string; count: number }[];
   goals: {

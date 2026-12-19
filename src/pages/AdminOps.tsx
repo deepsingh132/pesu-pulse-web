@@ -31,17 +31,23 @@ import {
   CardHeader,
   Modal,
   ModalButton,
-  ProgressBar,
   Skeleton,
   Toggle,
   cx,
 } from "../components/ui";
 import { AdminMfaGate } from "../components/AdminMfaGate";
+import {
+  DauBarChart,
+  ProgressRing,
+  RangeToggle,
+  StudyActivityChart,
+  type AnalyticsRange,
+} from "../components/AnalyticsCharts";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { can } from "../lib/permissions";
-import { relativeTime, shortDate } from "../lib/format";
+import { relativeTime } from "../lib/format";
 import type {
   AdminAbuseFlag,
   AdminAbusePayload,
@@ -115,12 +121,14 @@ function MetricCard({
   hint,
   icon,
   tone = "lime",
+  action,
 }: {
   label: string;
   value: string | number;
   hint: string;
   icon: React.ReactNode;
   tone?: "lime" | "sky" | "amber" | "danger";
+  action?: React.ReactNode;
 }) {
   const color = {
     lime: "text-lime border-lime/25 bg-lime/5",
@@ -130,43 +138,51 @@ function MetricCard({
   }[tone];
   return (
     <Card className="p-4">
-      <span
-        className={cx(
-          "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]",
-          color,
-        )}
-      >
-        {icon}
-        {label}
-      </span>
+      <div className="flex items-start justify-between gap-2">
+        <span
+          className={cx(
+            "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em]",
+            color,
+          )}
+        >
+          {icon}
+          {label}
+        </span>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
       <p className="mt-2 font-mono text-2xl font-semibold text-ink">{value}</p>
       <p className="mt-0.5 text-[10px] leading-relaxed text-dim">{hint}</p>
     </Card>
   );
 }
 
-function Sparkline({ points }: { points: AdminAnalytics["dau_series"] }) {
-  const max = Math.max(1, ...points.map((point) => point.dau));
+function PulseStat({
+  label,
+  value,
+  detail,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  detail: string;
+  icon: React.ReactNode;
+  tone: "lime" | "sky" | "amber" | "danger";
+}) {
+  const color = {
+    lime: "text-lime border-lime/25 bg-lime/5",
+    sky: "text-sky border-sky/25 bg-sky/5",
+    amber: "text-amber border-amber/25 bg-amber/5",
+    danger: "text-danger border-danger/25 bg-danger/5",
+  }[tone];
   return (
-    <div>
-      <div className="flex h-32 items-end gap-1">
-        {points.map((point) => (
-          <div
-            key={point.date}
-            title={`${shortDate(point.date)} · ${point.dau} active · ${point.reviews} reviews`}
-            className="group flex h-full min-w-0 flex-1 items-end"
-          >
-            <div
-              className="w-full rounded-t bg-gradient-to-t from-lime/30 to-lime transition group-hover:brightness-125"
-              style={{ height: `${Math.max(4, (point.dau / max) * 100)}%` }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 flex justify-between text-[9px] text-dim">
-        <span>{shortDate(points[0]?.date ?? "")}</span>
-        <span>{shortDate(points[points.length - 1]?.date ?? "")}</span>
-      </div>
+    <div className={cx("rounded-xl border p-3", color)}>
+      <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.12em]">
+        {icon}
+        {label}
+      </span>
+      <p className="mt-1.5 font-mono text-xl font-semibold text-ink">{value}</p>
+      <p className="text-[10px] leading-snug text-dim">{detail}</p>
     </div>
   );
 }
@@ -864,7 +880,7 @@ export function AdminOpsPage() {
   const canChat = can(user, "moderation.chat");
   const canClubs = can(user, "clubs.moderate");
   const analytics = useApi<AdminAnalytics>(
-    securityReady && canAnalytics ? "/admin/analytics?days=14" : null,
+    securityReady && canAnalytics ? "/admin/analytics?days=30" : null,
   );
   const features = useApi<AdminFeaturesPayload>(
     securityReady && canFeatures ? "/admin/features" : null,
@@ -879,6 +895,7 @@ export function AdminOpsPage() {
     securityReady && canRecalc ? "/admin/overview" : null,
   );
   const [busy, setBusy] = useState<string | null>(null);
+  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>(7);
   const [editing, setEditing] = useState<{
     kind: "badge" | "challenge";
     item: AdminCatalogBadge | AdminCatalogChallenge;
@@ -1021,6 +1038,14 @@ export function AdminOpsPage() {
   const maxStreak = data
     ? Math.max(1, ...data.streak_distribution.map((bucket) => bucket.count))
     : 1;
+  const trendPoints = data
+    ? data.dau_series.slice(-analyticsRange)
+    : [];
+  const averageDau = data
+    ? analyticsRange === 7
+      ? data.dau_avg_7
+      : data.dau_avg_30
+    : 0;
 
   return (
     <div className="space-y-5">
@@ -1060,148 +1085,205 @@ export function AdminOpsPage() {
 
       {data ? (
         <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricCard
-          label="DAU"
-          value={data.dau}
-          hint={`${data.dau_pct}% of ${data.active_users} active students`}
-          icon={<Users className="size-3" />}
-        />
-        <MetricCard
-          label="Daily goal"
-          value={`${data.goals.daily.pct}%`}
-          hint={`${data.goals.daily.met} of ${data.goals.daily.active} active today`}
-          icon={<Target className="size-3" />}
-          tone="amber"
-        />
-        <MetricCard
-          label="Challenges"
-          value={`${data.challenges.participation_pct}%`}
-          hint={`${data.challenges.participants} participants this week`}
-          icon={<Trophy className="size-3" />}
-          tone="sky"
-        />
-        <MetricCard
-          label="Leaderboards"
-          value={`${data.leaderboards.pct}%`}
-          hint={`${data.leaderboards.opted_in} opted in · ${data.leaderboards.alias_count} aliases`}
-          icon={<BarChart3 className="size-3" />}
-          tone="danger"
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-        <Card>
-          <CardHeader
-            title="Daily active students"
-            subtitle="Distinct students with a login or study activity in the platform timezone."
-            icon={<Gauge className="size-4" />}
-            action={<Badge tone="lime">{data.days} days</Badge>}
-          />
-          <div className="p-5">
-            <Sparkline points={data.dau_series} />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <MetricCard
+              label="DAU"
+              value={data.dau}
+              hint={`${data.dau_pct}% of ${data.active_users} active students today`}
+              icon={<Users className="size-3" />}
+            />
+            <MetricCard
+              label="MAU"
+              value={data.mau}
+              hint={`${data.mau_pct}% of active students · rolling 30 days`}
+              icon={<Clock3 className="size-3" />}
+              tone="sky"
+            />
+            <MetricCard
+              label="Avg DAU"
+              value={averageDau.toFixed(1)}
+              hint={`Rolling ${analyticsRange}-day daily average`}
+              icon={<Gauge className="size-3" />}
+              tone="amber"
+              action={
+                <RangeToggle
+                  value={analyticsRange}
+                  onChange={setAnalyticsRange}
+                  label="Average DAU window"
+                />
+              }
+            />
+            <MetricCard
+              label="Daily goal"
+              value={`${data.goals.daily.pct}%`}
+              hint={`${data.goals.daily.met} of ${data.goals.daily.active} active today`}
+              icon={<Target className="size-3" />}
+              tone="amber"
+            />
+            <MetricCard
+              label="Challenges"
+              value={`${data.challenges.participation_pct}%`}
+              hint={`${data.challenges.participants} participants this week`}
+              icon={<Trophy className="size-3" />}
+              tone="sky"
+            />
+            <MetricCard
+              label="Leaderboards"
+              value={`${data.leaderboards.pct}%`}
+              hint={`${data.leaderboards.opted_in} opted in · ${data.leaderboards.alias_count} aliases`}
+              icon={<BarChart3 className="size-3" />}
+              tone="danger"
+            />
           </div>
-        </Card>
-        <Card>
-          <CardHeader
-            title="Streak distribution"
-            subtitle="Current study streak across active students."
-            icon={<Zap className="size-4" />}
-          />
-          <div className="space-y-2 p-5">
-            {data.streak_distribution.map((bucket) => (
-              <div key={bucket.label} className="flex items-center gap-2">
-                <span className="w-10 text-right text-[10px] text-dim">
-                  {bucket.label}
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-line/60">
-                  <div
-                    className="h-full rounded-full bg-lime"
-                    style={{
-                      width: `${Math.max(
-                        2,
-                        (bucket.count / maxStreak) * 100,
-                      )}%`,
-                    }}
+
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_0.6fr]">
+            <Card>
+              <CardHeader
+                title="Daily active students"
+                subtitle={`Distinct active students per day for the last ${analyticsRange} days (${data.timezone}). Select a bar for exact daily detail.`}
+                icon={<Gauge className="size-4" />}
+                action={
+                  <RangeToggle
+                    value={analyticsRange}
+                    onChange={setAnalyticsRange}
+                    label="Daily active chart window"
                   />
-                </div>
-                <span className="w-8 text-right font-mono text-[10px] text-muted">
-                  {bucket.count}
-                </span>
+                }
+              />
+              <div className="p-5">
+                <DauBarChart points={trendPoints} />
               </div>
-            ))}
+            </Card>
+            <Card>
+              <CardHeader
+                title="Streak distribution"
+                subtitle="Current study streak across active students."
+                icon={<Zap className="size-4" />}
+              />
+              <div className="space-y-3 p-5">
+                {data.streak_distribution.map((bucket) => {
+                  const share = data.active_users
+                    ? Math.round((bucket.count / data.active_users) * 100)
+                    : 0;
+                  return (
+                    <div key={bucket.label} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="text-muted">
+                          {bucket.label} day streak
+                        </span>
+                        <span className="font-mono text-ink">
+                          {bucket.count}{" "}
+                          <span className="text-dim">· {share}%</span>
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-line/60">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-lime/55 to-lime"
+                          style={{
+                            width: `${Math.max(
+                              bucket.count ? 3 : 0,
+                              (bucket.count / maxStreak) * 100,
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
           </div>
-        </Card>
-      </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
-            Weekly goal
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-sky">
-            {data.goals.weekly.pct}%
-          </p>
-          <p className="mt-0.5 text-[10px] text-dim">
-            {data.goals.weekly.met} of {data.goals.weekly.active} students with
-            activity
-          </p>
-          <ProgressBar
-            value={data.goals.weekly.pct}
-            label="Weekly goal completion"
-            className="mt-3"
-            color="var(--color-sky)"
-          />
-          <p className="mt-2 text-[10px] text-dim">
-            Target: {data.goals.weekly.target_reviews} reviews this week.
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
-            Challenge participation
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-lime">
-            {data.challenges.participants}
-          </p>
-          <p className="mt-0.5 text-[10px] text-dim">
-            {data.challenges.completed} completed · {data.challenges.claimed}{" "}
-            claimed
-          </p>
-          <ProgressBar
-            value={data.challenges.participation_pct}
-            label="Challenge participation"
-            className="mt-3"
-          />
-          <p className="mt-2 text-[10px] text-dim">
-            {data.challenges.participation_pct}% of active students this week.
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
-            Phase activity
-          </p>
-          <div className="mt-2 space-y-1.5 text-[11px] text-muted">
-            <p className="flex items-center justify-between gap-2">
-              <span>Chests this week</span>
-              <strong className="text-ink">{data.rewards.chests_this_week}</strong>
-            </p>
-            <p className="flex items-center justify-between gap-2">
-              <span>Freeze tokens outstanding</span>
-              <strong className="text-ink">
-                {data.rewards.freeze_tokens_outstanding}
-              </strong>
-            </p>
-            <p className="flex items-center justify-between gap-2">
-              <span>Duel matches this week</span>
-              <strong className="text-ink">{data.duels.matches_this_week}</strong>
-            </p>
-            <p className="flex items-center justify-between gap-2">
-              <span>Open abuse signals</span>
-              <strong className="text-amber">{data.abuse.open_flags}</strong>
-            </p>
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_0.6fr]">
+            <Card>
+              <CardHeader
+                title="Reviews & daily goals"
+                subtitle={`Flashcard reviews and students hitting their daily goal over the last ${analyticsRange} days.`}
+                icon={<BarChart3 className="size-4" />}
+                action={<Badge tone="sky">{analyticsRange} days</Badge>}
+              />
+              <div className="p-5">
+                <StudyActivityChart points={trendPoints} />
+              </div>
+            </Card>
+            <Card>
+              <CardHeader
+                title="Platform pulses"
+                subtitle="This week's gamification and moderation activity."
+                icon={<Zap className="size-4" />}
+              />
+              <div className="grid grid-cols-2 gap-2 p-4">
+                <PulseStat
+                  label="Chests"
+                  value={data.rewards.chests_this_week}
+                  detail="awarded this week"
+                  icon={<Trophy className="size-3" />}
+                  tone="lime"
+                />
+                <PulseStat
+                  label="Freezes"
+                  value={data.rewards.freeze_tokens_outstanding}
+                  detail="tokens outstanding"
+                  icon={<Zap className="size-3" />}
+                  tone="sky"
+                />
+                <PulseStat
+                  label="Duels"
+                  value={data.duels.matches_this_week}
+                  detail="matches this week"
+                  icon={<MessageSquare className="size-3" />}
+                  tone="amber"
+                />
+                <PulseStat
+                  label="Open flags"
+                  value={data.abuse.open_flags}
+                  detail="abuse signals"
+                  icon={<ShieldAlert className="size-3" />}
+                  tone="danger"
+                />
+              </div>
+            </Card>
           </div>
-        </Card>
-      </div>
+
+          <Card>
+            <CardHeader
+              title="Engagement & adoption"
+              subtitle="Ring gauges over the current active student base. Select any chart bar to inspect that day."
+              icon={<Target className="size-4" />}
+            />
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 p-5 sm:grid-cols-3 xl:grid-cols-5">
+              <ProgressRing
+                value={data.stickiness_pct}
+                label="DAU / MAU"
+                detail={`${data.dau} of ${data.mau} monthly active today`}
+                color="var(--color-lime)"
+              />
+              <ProgressRing
+                value={data.goals.daily.pct}
+                label="Daily goal"
+                detail={`${data.goals.daily.met} of ${data.goals.daily.active} active today`}
+                color="var(--color-amber)"
+              />
+              <ProgressRing
+                value={data.goals.weekly.pct}
+                label="Weekly goal"
+                detail={`${data.goals.weekly.met} of ${data.goals.weekly.active} this week · target ${data.goals.weekly.target_reviews}`}
+                color="var(--color-sky)"
+              />
+              <ProgressRing
+                value={data.challenges.participation_pct}
+                label="Challenges"
+                detail={`${data.challenges.participants} joined · ${data.challenges.completed} completed · ${data.challenges.claimed} claimed`}
+                color="var(--color-lime)"
+              />
+              <ProgressRing
+                value={data.leaderboards.pct}
+                label="Leaderboards"
+                detail={`${data.leaderboards.opted_in} opted in · ${data.leaderboards.alias_count} aliases`}
+                color="var(--color-amber)"
+              />
+            </div>
+          </Card>
         </>
       ) : canAnalytics && analytics.error ? (
         <Card className="p-6">
