@@ -533,7 +533,7 @@ export function StudyBuddyPage() {
                       : "Your decks"
                   }`}
               {paper.source_counts.portal_mcqs
-                ? ` · ${paper.source_counts.portal_mcqs} portal MCQs`
+                ? ` · ${paper.source_counts.portal_mcqs} course MCQs`
                 : ""}
             </p>
           </div>
@@ -1187,7 +1187,7 @@ export function StudyBuddyPage() {
                     {selectedPaperId !== null
                       ? "This AI mock paper is complete: 16 × 1-mark MCQs, 4 × 2-mark MCQs and 4 × 4-mark long answers, for 40 marks in 60 minutes. Portal MCQs are not mixed into imported papers."
                       : subject.ready
-                        ? "Enough deck material is available. Portal MCQs can add more Section A/B questions if available."
+                        ? "Enough deck material is available. Course MCQs can add more Section A/B questions if available."
                         : `Your decks have ${subject.mcq_cards} MCQ and ${subject.theory_cards} theory cards. Add a deck or keep portal MCQs enabled if a paper is short.${
                             subjectPapers.length
                               ? " You can also pick an imported AI mock paper above."
@@ -1201,8 +1201,8 @@ export function StudyBuddyPage() {
                     <Toggle
                       checked={includePortal}
                       onChange={setIncludePortal}
-                      label="Add portal MCQ sets"
-                      description="Fetch the structured MCQ sets for the selected ISA units and mix them with your imported decks. Your decks still supply the long answers."
+                      label="Include course MCQs"
+                      description="Sync the structured PESU Academy MCQ sets for the selected ISA units, mix them into the paper and save them as a playable deck in Pulse Duel. Your decks still supply the long answers."
                     />
                   </div>
                 ) : null}

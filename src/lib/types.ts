@@ -1575,6 +1575,8 @@ export interface StudyBuddySource {
   deck_title: string;
   kind: string;
   source_ref: string;
+  origin?: string;
+  portal?: boolean;
 }
 
 export interface StudyBuddyMcq {
@@ -1617,6 +1619,7 @@ export interface StudyBuddyPaper {
     mcq_cards: number;
     theory_cards: number;
     portal_mcqs?: number;
+    portal_mcqs_available?: number;
     free_mcq_marks?: number;
     ai_paper?: number;
   };
@@ -2119,14 +2122,35 @@ export interface DuelListPayload {
 export interface DuelDeck {
   id: number;
   title: string;
+  subject_id?: number;
   subject_code: string;
   subject_title: string;
+  source?: string;
+  is_portal?: boolean;
   active_count: number;
   is_mine: boolean;
   author_name: string;
   share_scope: string;
   playable: boolean;
   reason: string;
+}
+
+export interface PortalMcqDeckResult {
+  deck: {
+    id: number;
+    title: string;
+    subject_id: number;
+    subject_code: string;
+    subject_title: string;
+    active_count: number;
+    source: string;
+    is_portal: boolean;
+  } | null;
+  questions: number;
+  created: number;
+  updated: number;
+  removed: number;
+  warning: string;
 }
 
 export interface DuelDecksPayload {

@@ -736,10 +736,10 @@ export function AnkiPromptPage() {
                   cards.csv
                 </p>
                 <p className="mt-1.5 font-mono text-[10px] leading-4 text-muted">
-                  Front, Back, Tags, Media
+                  Front, Back, Distractors, Tags, Media
                 </p>
                 <p className="mt-1 text-[10px] leading-4 text-dim">
-                  Quote fields with commas/quotes; tags are space-separated. Use{" "}
+                  Quote fields with commas/quotes; tags are space-separated. Distractors = 3 same-topic wrong options separated by ||. Use{" "}
                   <span className="font-mono">&lt;br&gt;</span> for breaks and{" "}
                   <span className="font-mono">[media]</span> for assets.
                 </p>
@@ -773,7 +773,7 @@ export function AnkiPromptPage() {
                   cards.csv
                 </span>
                 <p className="text-[10px] leading-4 text-dim">
-                  Front, Back, Tags, Media · use{" "}
+                  Front, Back, Distractors, Tags, Media · use{" "}
                   <span className="font-mono">&lt;br&gt;</span> for breaks and{" "}
                   <span className="font-mono">[media]</span> for assets
                 </p>

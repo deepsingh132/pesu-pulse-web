@@ -75,7 +75,7 @@ CARD RULES
 - Never claim a card is an actual exam question.
 - Use only the attached files. Do not browse the web or rely on outside facts.
 - If sources conflict, prefer SYLLABUS.md or the latest/most specific slide and note the conflict in the Back.
-- For Anki cards tagged 1mark and 2mark, write the question so it can be answered without options. Do not add multiple-choice distractors to those cards. If the source is an MCQ set, you may keep its options on the Front and put "Correct: ..." on the Back. (Mock ISA paper MCQs must have four options; see below.)
+- For cards tagged type::1mark and type::2mark, Back must be ONLY the correct answer option (concise; no "Correct:" prefix and no other options). Fill the Distractors column with exactly three wrong options separated by '||'. For cards tagged type::long leave Distractors blank. If the source is an MCQ set, keep its correct option grounded and upgrade weak distractors using the distractor rules below.
 - Use plain text plus <br> for line breaks and [media] as the media placeholder. Do not use scripts, tables or complex HTML.
 - If the sources cannot support the requested card count, make fewer accurate cards and say so. Never pad the deck with invented facts.
 
@@ -91,8 +91,10 @@ Fixed pattern for EVERY paper:
 
 Correct answers vs distractors
 - Ground every correct answer, explanation, model answer and keyword in the attached course material. Each question must include unit, topic and a short source hint (class/file/page or slide). Never invent facts for a correct answer or model answer. If a fact is missing from the material, choose another question or mark it [verify] in the coverage report.
-- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the same unit.
-- All four options must be distinct, grammatically parallel and similar in length and specificity. Do not use joke options, obvious extremes, "All of the above", "None of the above", or giveaways that make the correct option visibly longer or more technical.
+- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the SAME unit/topic.
+- **No keyword-match giveaway:** Cover the question stem and compare the four options. The correct option must NOT be the only option that contains words or key terms from the question. All distractors must use the same topic vocabulary, grammatical form and approximate length as the correct option; never use random facts, definitions, formulas or terms from another topic or unit.
+- **Plausibility test:** All four options must look like plausible answers to the same question to a half-prepared student; only correctness may distinguish them. Reject and rewrite any item where a distractor is obviously unrelated, where the correct option is noticeably longer or more technical, or where a student can pick the answer only by matching a keyword.
+- All four options must be distinct and specific. Do not use joke options, obvious extremes, "All of the above", "None of the above", or filler such as "Not enough information".
 - Do not let answer letters pattern: shuffle the correct answer across indices 0-3 and keep an approximately balanced spread across A, B, C and D (about 5 correct answers per index per paper).
 - For every MCQ include a 1-3 sentence explanation: why the correct option is right (source-grounded) and why the most tempting distractor is wrong. Naming the misconception behind a distractor is allowed because distractors may be invented.
 - 1-mark MCQs test direct recall, definitions or one-step reasoning. 2-mark MCQs test comparison, application, tracing or a short calculation/decision. Long answers require a structured 4-mark response (definition, 3-5 key points, example/application); include a model_answer of 120-220 words and 3-6 keywords for self-assessment.
@@ -213,9 +215,14 @@ Preferred delivery: ONE combined ZIP per subject/ISA containing:
 - isa_papers.json at the ZIP root
 One combined ZIP is recommended because the deck and mock papers stay matched to the same subject, ISA and units, and I only import one file. Do not create separate ZIPs unless I explicitly ask for papers alone. If you cannot create files, return cards.csv and isa_papers.json as separate fenced code blocks labelled csv and json (Pulse can import isa_papers.json on its own too), but do not omit isa_papers.json when mock papers were requested.
 
-CSV header: Front,Back,Tags,Media
+CSV header: Front,Back,Distractors,Tags,Media
 
 The Media cell contains the relative file name, for example media/unit1-graph.svg, or is blank for a text-only card. No external URLs in Media.
+
+Distractors rule for cards.csv:
+- For 'type::1mark' and 'type::2mark' rows: Back is the correct option; Distractors lists exactly 3 wrong options separated by '||', for example 'Wrong near-miss A||Wrong near-miss B||Wrong near-miss C'. Never include the correct answer in Distractors and never use "All/None of the above".
+- For 'type::long' rows: leave Distractors blank.
+- Apply the same strict distractor quality rules as mock ISA papers: every distractor must be a plausible same-unit/same-topic misconception, with similar length, grammar and specificity, and the correct option must NOT be the only option containing question keywords.
 
 CSV rules:
 - UTF-8 and RFC 4180. Quote every field containing a comma, quote or newline. Escape internal double quotes by doubling them.
@@ -228,15 +235,16 @@ CSV rules:
   The unit::<n> number must match the unit number in SYLLABUS.md, not a renumbered folder.
   Add media::image or media::audio to media-card tags.
 - Front: one clear question. For long cards, phrase it as a 4-mark exam question.
-- Back: the answer in short structured lines. For long cards include a definition, 3-5 key points, one example/application and the marking keywords. For 1-mark cards use 1-2 sentences; for 2-mark cards use 2-4 points; for long cards use 120-220 words.
-- End each Back with a source hint when possible, for example "Source: Class 4, slide 12".
+- Back: for type::1mark and type::2mark cards this is the concise correct answer option (no "Correct:" prefix), followed by a source hint when possible, e.g. 'Correct option text<br>Source: Class 4, slide 12'. For type::long cards include a definition, 3-5 key points, one example/application and the marking keywords (120-220 words).
+- Distractors (for type::1mark/2mark only): three same-topic, plausible wrong options separated by '||'; do not add source hints or letters inside Distractors.
+- Source hint: end 1mark/2mark Back and long Back with a source hint when possible, for example "Source: Class 4, slide 12".
 - Do not add a Deck column.
 
 DELIVERY
 - If the output is too long, finish a complete file/set batch and say "Reply continue for the next batch." Do not repeat the header in the middle of a file and never truncate a paper mid-set. Do not drop a requested mock paper without telling me.
 - After the bundle, give a short coverage report: card counts by unit/type, every SYLLABUS.md topic covered, and any topics that could not be covered. Also list gaps or uncertainties.
 - Add a media audit: list each media file, its type, the card it belongs to, and its source page. List any media skipped because of size or missing source material.
-- Add a mock-paper audit: for each set (${setsLabel}), confirm 16 × 1-mark MCQs, 4 × 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, and any question marked [verify].
+- Add a mock-paper audit: for each set (${setsLabel}), confirm 16 × 1-mark MCQs, 4 × 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, any question marked [verify], and confirm every MCQ passed the distractor plausibility/keyword-giveaway check.
 - If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
 `;
 }
@@ -304,8 +312,10 @@ Fixed pattern for EVERY paper:
 
 CORRECT ANSWERS AND DISTRACTORS
 - Ground every correct answer, explanation, model answer and keyword in the attached course material. Each question must include unit, topic and a short source hint (class/file/page or slide). Never invent facts for a correct answer or model answer. If a fact is missing from the material, choose another question or mark it [verify] in the coverage report.
-- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the same unit.
-- All four options must be distinct, grammatically parallel and similar in length and specificity. Do not use joke options, obvious extremes, "All of the above", "None of the above", or giveaways that make the correct option visibly longer or more technical.
+- You MAY invent the three wrong options (distractors). Make them realistic and tempting to a student who only half-knows the topic: near-miss definitions, swapped terms, wrong boundary or order of steps, off-by-one numeric values, a plausible-looking but wrong formula, a common misconception, or a closely related concept from the SAME unit/topic.
+- **No keyword-match giveaway:** Cover the question stem and compare the four options. The correct option must NOT be the only option that contains words or key terms from the question. All distractors must use the same topic vocabulary, grammatical form and approximate length as the correct option; never use random facts, definitions, formulas or terms from another topic or unit.
+- **Plausibility test:** All four options must look like plausible answers to the same question to a half-prepared student; only correctness may distinguish them. Reject and rewrite any item where a distractor is obviously unrelated, where the correct option is noticeably longer or more technical, or where a student can pick the answer only by matching a keyword.
+- All four options must be distinct and specific. Do not use joke options, obvious extremes, "All of the above", "None of the above", or filler such as "Not enough information".
 - Do not let answer letters pattern: shuffle the correct answer across indices 0-3 and keep an approximately balanced spread across A, B, C and D (about 5 correct answers per index per paper).
 - For every MCQ include a 1-3 sentence explanation: why the correct option is right (source-grounded) and why the most tempting distractor is wrong. Naming the misconception behind a distractor is allowed because distractors may be invented.
 - 1-mark MCQs test direct recall, definitions or one-step reasoning. 2-mark MCQs test comparison, application, tracing or a short calculation/decision. Long answers require a structured 4-mark response (definition, 3-5 key points, example/application); include a model_answer of 120-220 words and 3-6 keywords for self-assessment.
@@ -380,7 +390,7 @@ OUTPUT AND DELIVERY
 - If you can create files, deliver ONE file named isa_papers.json containing only this JSON.
 - Otherwise return exactly one fenced code block labelled json containing the complete isa_papers.json and no prose inside the block. Do not return multiple JSON blocks or an Anki deck.
 - Never truncate a paper mid-set. If the response is too long, finish complete papers in valid JSON and say which requested sets are still missing so I can reply continue.
-- After the JSON, give a short audit report: for each set (${setsLabel}), confirm 16 x 1-mark MCQs, 4 x 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, any question marked [verify], and any missing/unreadable source topics.
+- After the JSON, give a short audit report: for each set (${setsLabel}), confirm 16 x 1-mark MCQs, 4 x 2-mark MCQs, 4 long answers, 40 marks and 60 minutes; list unit coverage, the answer_index spread, any question marked [verify], any distractor that failed the keyword-giveaway/plausibility test, and any missing/unreadable source topics.
 - If I ask for multiple subjects, do them one subject/ISA at a time and confirm the subject and ISA before starting.
 `;
 }

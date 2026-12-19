@@ -11,6 +11,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Swords,
   Timer,
   Trophy,
@@ -52,6 +53,7 @@ import type {
   DuelReactionEvent,
   DuelState,
   DuelSummary,
+  PortalMcqDeckResult,
   SectionPayload,
 } from "../lib/types";
 import { useApi } from "../lib/useApi";
@@ -175,7 +177,7 @@ export function DuelsPage() {
   const { data, loading, error, refetch } = useApi<DuelListPayload>("/duels", {
     pollMs: 2500,
   });
-  const { data: deckData } = useApi<DuelDecksPayload>("/duels/decks");
+  const { data: deckData, refetch: refetchDecks } = useApi<DuelDecksPayload>("/duels/decks");
   const { data: sectionData } = useApi<SectionPayload>("/section");
   const [deckId, setDeckId] = useState("");
   const [mode, setMode] = useState<DuelMode>("duel");
@@ -185,6 +187,7 @@ export function DuelsPage() {
   const [opponentIds, setOpponentIds] = useState<number[]>([]);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [syncingCourse, setSyncingCourse] = useState(false);
 
   const decks = deckData?.decks ?? [];
   const playable = decks.filter((deck) => deck.playable);
@@ -250,6 +253,44 @@ export function DuelsPage() {
       toast.push(`${label} copied.`, "success");
     } catch {
       toast.push("Could not copy. Select the code or link manually.", "error");
+    }
+  }
+
+  async function syncCourseMcqs() {
+    if (!selectedDeck || syncingCourse) return;
+    if (!selectedDeck.subject_code && !selectedDeck.subject_id) {
+      toast.push("Pick a deck that has a subject code first.", "error");
+      return;
+    }
+    setSyncingCourse(true);
+    try {
+      const result = await api.post<PortalMcqDeckResult>("/flashcards/portal-mcqs", {
+        subject_id: selectedDeck.subject_id ?? 0,
+        subject_code: selectedDeck.subject_code || "",
+        subject_title: selectedDeck.subject_title || "",
+      });
+      if (!result.deck) {
+        toast.push(
+          result.warning || "No structured course MCQ sets were found for this subject.",
+          "info",
+        );
+        return;
+      }
+      await refetchDecks();
+      setDeckId(String(result.deck.id));
+      toast.push(
+        `${result.deck.title} ready · ${result.questions} course MCQs${
+          result.warning ? ` · ${result.warning}` : ""
+        }`,
+        "success",
+      );
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError ? err.message : "Could not sync course MCQs.",
+        "error",
+      );
+    } finally {
+      setSyncingCourse(false);
     }
   }
 
@@ -623,7 +664,7 @@ export function DuelsPage() {
                 </fieldset>
                 <Field
                   label="Deck"
-                  hint="Only card questions and answers are shared for this match. Correct answers use other card backs as distractors."
+                  hint="Only card questions and answers are shared for this match. Correct answers use imported options or related card answers as distractors."
                 >
                   <select
                     value={deckId}
@@ -638,6 +679,30 @@ export function DuelsPage() {
                     ))}
                   </select>
                 </Field>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/70 bg-elevated/40 px-3 py-2.5">
+                  <p className="min-w-0 flex-1 text-[10px] leading-relaxed text-dim">
+                    {selectedDeck?.is_portal
+                      ? "This synced course MCQ deck uses the structured PESU Academy MCQ sets with vetted four-option questions."
+                      : selectedDeck?.subject_code || selectedDeck?.subject_id
+                        ? "Add the structured PESU Academy MCQ sets for this subject as a playable deck in Pulse Duel."
+                        : "Pick a deck with a subject code to sync its course MCQs."}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={syncingCourse}
+                    disabled={
+                      syncingCourse ||
+                      !selectedDeck ||
+                      Boolean(selectedDeck.is_portal) ||
+                      (!selectedDeck.subject_code && !selectedDeck.subject_id)
+                    }
+                    onClick={() => void syncCourseMcqs()}
+                  >
+                    <Sparkles className="size-3.5" aria-hidden="true" />
+                    {selectedDeck?.is_portal ? "Course MCQs synced" : "Sync course MCQs"}
+                  </Button>
+                </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Questions"
