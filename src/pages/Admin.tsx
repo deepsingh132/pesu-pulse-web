@@ -40,6 +40,7 @@ import { AdminMfaGate } from "../components/AdminMfaGate";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
+import { duelAuditSummary } from "../lib/audit";
 import { can } from "../lib/permissions";
 import {
   clockTime,
@@ -102,6 +103,8 @@ const ACTION_LABEL: Record<string, string> = {
   "gamification.recalculate": "Recalculated student stats",
   "abuse.scan": "Scanned abuse signals",
   "abuse.dismiss": "Dismissed abuse signal",
+  "duel.match.started": "Started Pulse Duel",
+  "duel.match.finished": "Finished Pulse Duel",
 };
 
 const ACTION_TONE: Record<string, "lime" | "amber" | "danger" | "sky" | "muted"> = {
@@ -139,6 +142,8 @@ const ACTION_TONE: Record<string, "lime" | "amber" | "danger" | "sky" | "muted">
   "gamification.recalculate": "sky",
   "abuse.scan": "sky",
   "abuse.dismiss": "muted",
+  "duel.match.started": "sky",
+  "duel.match.finished": "lime",
 };
 
 const INVITE_TONE: Record<string, "lime" | "amber" | "danger" | "muted"> = {
@@ -1229,56 +1234,71 @@ export function AdminPage() {
           </div>
         ) : null}
         <div className="divide-y divide-line/60">
-          {data.audit.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <Badge tone={ACTION_TONE[entry.action] ?? "muted"}>
-                  {ACTION_LABEL[entry.action] ?? entry.action}
-                </Badge>
-                <p className="min-w-0 truncate text-xs text-muted">
-                  {entry.actor_email ?? "system"} → {entry.target_email ?? "—"}
-                </p>
-                {entry.detail.reason ? (
-                  <span className="hidden truncate text-[11px] text-dim sm:inline">
-                    “{String(entry.detail.reason)}”
+          {data.audit.map((entry) => {
+            const duelSummary = duelAuditSummary(entry);
+            return (
+              <div
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Badge tone={ACTION_TONE[entry.action] ?? "muted"}>
+                    {ACTION_LABEL[entry.action] ?? entry.action}
+                  </Badge>
+                  {duelSummary ? (
+                    <p
+                      className="min-w-0 truncate text-xs text-muted"
+                      title={duelSummary}
+                    >
+                      {duelSummary}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="min-w-0 truncate text-xs text-muted">
+                        {entry.actor_email ?? "system"} →{" "}
+                        {entry.target_email ?? "—"}
+                      </p>
+                      {entry.detail.reason ? (
+                        <span className="hidden truncate text-[11px] text-dim sm:inline">
+                          “{String(entry.detail.reason)}”
+                        </span>
+                      ) : null}
+                      {entry.detail.key ? (
+                        <span className="hidden truncate text-[11px] text-dim sm:inline">
+                          · {String(entry.detail.key)}
+                          {entry.action === "feature.update"
+                            ? `: ${String(entry.detail.from)} → ${String(entry.detail.to)}`
+                            : ""}
+                        </span>
+                      ) : null}
+                      {entry.detail.flag_id ? (
+                        <span className="hidden truncate text-[11px] text-dim sm:inline">
+                          · signal #{String(entry.detail.flag_id)}
+                        </span>
+                      ) : null}
+                      {entry.detail.srn ? (
+                        <span className="hidden truncate text-[11px] text-dim sm:inline">
+                          · SRN {String(entry.detail.srn)}
+                          {entry.action === "pesu.relink" &&
+                          entry.detail.srn_changed &&
+                          entry.detail.previous_srn
+                            ? ` (was ${String(entry.detail.previous_srn)})`
+                            : ""}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-3 text-[10px] text-dim">
+                  <span className="font-mono">#{entry.id}</span>
+                  <span className="font-mono">{entry.hash.slice(0, 10)}…</span>
+                  <span>
+                    {shortDate(entry.ts)}, {clockTime(entry.ts)}
                   </span>
-                ) : null}
-                {entry.detail.key ? (
-                  <span className="hidden truncate text-[11px] text-dim sm:inline">
-                    · {String(entry.detail.key)}
-                    {entry.action === "feature.update"
-                      ? `: ${String(entry.detail.from)} → ${String(entry.detail.to)}`
-                      : ""}
-                  </span>
-                ) : null}
-                {entry.detail.flag_id ? (
-                  <span className="hidden truncate text-[11px] text-dim sm:inline">
-                    · signal #{String(entry.detail.flag_id)}
-                  </span>
-                ) : null}
-                {entry.detail.srn ? (
-                  <span className="hidden truncate text-[11px] text-dim sm:inline">
-                    · SRN {String(entry.detail.srn)}
-                    {entry.action === "pesu.relink" &&
-                    entry.detail.srn_changed &&
-                    entry.detail.previous_srn
-                      ? ` (was ${String(entry.detail.previous_srn)})`
-                      : ""}
-                  </span>
-                ) : null}
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-3 text-[10px] text-dim">
-                <span className="font-mono">#{entry.id}</span>
-                <span className="font-mono">{entry.hash.slice(0, 10)}…</span>
-                <span>
-                  {shortDate(entry.ts)}, {clockTime(entry.ts)}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           {!data.audit.length ? (
             <EmptyState title="No audit entries yet" />
           ) : null}

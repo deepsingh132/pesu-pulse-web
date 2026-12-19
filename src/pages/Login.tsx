@@ -13,6 +13,11 @@ import { ThemeToggleButton } from "../components/ThemeToggle";
 import { Button, Field, Input } from "../components/ui";
 import { useAuth } from "../context/Auth";
 import { ApiError } from "../lib/api";
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  normalizeDisplayName,
+  validateDisplayName,
+} from "../lib/registration";
 
 export function LoginPage() {
   const { user, login, register, verifyMfa } = useAuth();
@@ -38,6 +43,14 @@ export function LoginPage() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    const normalizedName = normalizeDisplayName(displayName);
+    if (mode === "register") {
+      const nameError = validateDisplayName(displayName);
+      if (nameError) {
+        setError(nameError);
+        return;
+      }
+    }
     setBusy(true);
     setError(null);
     try {
@@ -52,7 +65,7 @@ export function LoginPage() {
         await register({
           email,
           password,
-          display_name: displayName,
+          display_name: normalizedName,
           invite_code: invite,
         });
       }
@@ -262,12 +275,15 @@ export function LoginPage() {
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "register" ? (
-              <Field label="Your name">
+              <Field label="Your name" hint="Required. Shown on your profile and leaderboards.">
                 <Input
+                  name="name"
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
                   placeholder="Aarav Sharma"
                   autoComplete="name"
+                  maxLength={DISPLAY_NAME_MAX_LENGTH}
+                  required
                 />
               </Field>
             ) : null}
