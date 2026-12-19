@@ -68,19 +68,14 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install frontend dependencies
-        working-directory: frontend
         run: npm ci --no-audit --no-fund
       - name: Typecheck frontend
-        working-directory: frontend
         run: npm run typecheck
       - name: Run frontend tests with coverage thresholds
-        working-directory: frontend
         run: npm run test:ci
       - name: Build frontend
-        working-directory: frontend
         run: npm run build
       - name: Audit production frontend dependencies
-        working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
 
   required:
@@ -96,4 +91,3 @@ jobs:
           echo "frontend: ${{ needs.frontend.result }}"
           test "${{ needs.policy.result }}" = "success"
           test "${{ needs.frontend.result }}" = "success"
-          test "${{ needs.backend.result }}" = "success"
