@@ -25,7 +25,15 @@ import {
   cx,
 } from "../components/ui";
 import { ApiError, api } from "../lib/api";
+import {
+  answeredTheoryCount,
+  applyTheoryGradeResults,
+  buildTheoryGradeRequest,
+  theoryFeedbackMap,
+} from "../lib/theoryGrading";
 import type {
+  StudyBuddyGradeResponse,
+  StudyBuddyGradingStatus,
   StudyBuddyMcq,
   StudyBuddyOverview,
   StudyBuddyPaper,
@@ -234,7 +242,14 @@ export function StudyBuddyPage() {
   const [startedAt, setStartedAt] = useState(0);
   const [remaining, setRemaining] = useState(60 * 60);
   const [attempts, setAttempts] = useState<Attempt[]>(loadAttempts);
+  const [aiGrading, setAiGrading] = useState(false);
+  const [aiGrade, setAiGrade] = useState<StudyBuddyGradeResponse | null>(null);
+  const [aiGradeError, setAiGradeError] = useState<string | null>(null);
+  const [theoryFeedback, setTheoryFeedback] = useState<Record<string, string>>({});
   const savedRef = useRef(false);
+  const gradingStatus = useApi<StudyBuddyGradingStatus>(
+    paper && submitted ? "/study-buddy/grading/status" : null,
+  );
 
   const subjectPapers = useMemo(
     () => (subject?.papers ?? []).filter((item) => item.isa === isa),
@@ -275,6 +290,10 @@ export function StudyBuddyPage() {
   const totalScore = mcqScore + theoryScore;
   const totalMarks = paper?.pattern.total_marks ?? 40;
   const answered = Object.keys(mcqAnswers).length + Object.values(theoryAnswers).filter(Boolean).length;
+  const theoryAnswered = useMemo(
+    () => (paper ? answeredTheoryCount(paper.theory, theoryAnswers) : 0),
+    [paper, theoryAnswers],
+  );
 
   const submit = useCallback(() => {
     if (!paper || submitted) return;
@@ -286,8 +305,37 @@ export function StudyBuddyPage() {
       );
     }
     setTheoryScores((previous) => ({ ...suggested, ...previous }));
+    setAiGrade(null);
+    setAiGradeError(null);
+    setTheoryFeedback({});
     setSubmitted(true);
   }, [paper, submitted, theoryAnswers]);
+
+  async function gradeTheory() {
+    if (!paper || !submitted || aiGrading) return;
+    if (answeredTheoryCount(paper.theory, theoryAnswers) === 0) return;
+    setAiGrading(true);
+    setAiGradeError(null);
+    try {
+      const result = await api.post<StudyBuddyGradeResponse>(
+        "/study-buddy/theory/grade",
+        buildTheoryGradeRequest(paper, theoryAnswers),
+      );
+      setAiGrade(result);
+      setTheoryScores((previous) =>
+        applyTheoryGradeResults(result.results, previous),
+      );
+      setTheoryFeedback(theoryFeedbackMap(result.results));
+    } catch (err) {
+      setAiGradeError(
+        err instanceof ApiError
+          ? err.message
+          : "AI grading busy — self-assess or use your own key.",
+      );
+    } finally {
+      setAiGrading(false);
+    }
+  }
 
   useEffect(() => {
     if (!paper || submitted || mode === "practice") return;
@@ -381,6 +429,9 @@ export function StudyBuddyPage() {
       setTheoryScores({});
       setRevealedTheory({});
       setSubmitted(false);
+      setAiGrade(null);
+      setAiGradeError(null);
+      setTheoryFeedback({});
       setStartedAt(Date.now());
       setRemaining((result.pattern.duration_minutes ?? 60) * 60);
       savedRef.current = false;
@@ -401,6 +452,9 @@ export function StudyBuddyPage() {
     setTheoryScores({});
     setRevealedTheory({});
     setSubmitted(false);
+    setAiGrade(null);
+    setAiGradeError(null);
+    setTheoryFeedback({});
   }
 
   if (loading && !data) {
@@ -437,6 +491,17 @@ export function StudyBuddyPage() {
   if (paper) {
     const oneMarkMcqs = paper.mcq.filter((question) => question.marks === 1);
     const twoMarkMcqs = paper.mcq.filter((question) => question.marks === 2);
+    const grading = gradingStatus.data;
+    const aiConfigured =
+      Boolean(aiGrade) || (grading ? grading.configured : true);
+    const aiByok = aiGrade ? aiGrade.byok : Boolean(grading?.byok);
+    const aiUnlimited = aiGrade
+      ? aiGrade.unlimited
+      : Boolean(grading?.unlimited);
+    const aiRemaining = aiGrade
+      ? aiGrade.remaining
+      : grading?.remaining ?? null;
+    const aiDailyLimit = aiGrade?.daily_limit ?? grading?.daily_limit ?? 4;
     return (
       <div className="space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
@@ -541,10 +606,63 @@ export function StudyBuddyPage() {
               </div>
             </div>
             <p className="mt-3 text-[10px] leading-relaxed text-dim">
-              MCQs are graded automatically. Theory is self-assessed against the
-              model answer, with a keyword-based suggestion — adjust it if your
-              answer covered the idea in different words.
+              MCQs are graded automatically. Theory starts with a self-assessment
+              keyword suggestion; optional AI grading adds per-question marks and
+              feedback that you can still adjust.
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky/25 bg-sky/5 px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-ink">
+                  <Sparkles className="size-3.5 text-sky" aria-hidden="true" />
+                  AI theory grading
+                  {aiGrade?.cached ? (
+                    <Badge tone="muted">Cached · no quota used</Badge>
+                  ) : null}
+                  {aiByok ? <Badge tone="lime">Your key · unlimited</Badge> : null}
+                </p>
+                <p className="mt-1 text-[10px] leading-[14px] text-dim">
+                  {aiGrade
+                    ? `Graded ${aiGrade.graded_count} answered question${
+                        aiGrade.graded_count === 1 ? "" : "s"
+                      }${
+                        aiGrade.skipped_empty
+                          ? ` · ${aiGrade.skipped_empty} empty left for self-assessment`
+                          : ""
+                      }. Feedback appears under each model answer; adjust any self-score if needed.`
+                    : !aiConfigured
+                      ? "AI grading is not configured on this server. Self-assess, or add your own key in Settings → AI Tutor."
+                      : theoryAnswered === 0
+                        ? "Write at least one long answer before submitting to use AI grading. Empty answers stay for self-assessment."
+                        : `Optional: grade ${theoryAnswered} answered question${
+                            theoryAnswered === 1 ? "" : "s"
+                          } against the model answer${
+                            aiUnlimited
+                              ? " using your own key."
+                              : aiRemaining !== null
+                                ? ` · ${aiRemaining} of ${aiDailyLimit} AI-graded papers left today.`
+                                : ". Repeated identical answers reuse the cache."
+                          }`}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={aiGrading}
+                disabled={aiGrading || theoryAnswered === 0 || !aiConfigured}
+                onClick={() => void gradeTheory()}
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                {aiGrade ? "Grade again with AI" : "Grade theory with AI"}
+              </Button>
+            </div>
+            {aiGradeError ? (
+              <p
+                role="alert"
+                className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] text-danger"
+              >
+                {aiGradeError}
+              </p>
+            ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={reset}>
                 Take another paper
@@ -650,6 +768,7 @@ export function StudyBuddyPage() {
                 reveal={Boolean(reveal)}
                 allowReveal={mode === "practice" || submitted}
                 score={theoryScores[question.id]}
+                feedback={theoryFeedback[question.id]}
                 disabled={submitted}
                 onChange={(value) =>
                   setTheoryAnswers((previous) => ({
@@ -1315,6 +1434,7 @@ function TheoryCard({
   reveal,
   allowReveal,
   score,
+  feedback,
   disabled,
   onChange,
   onReveal,
@@ -1326,6 +1446,7 @@ function TheoryCard({
   reveal: boolean;
   allowReveal: boolean;
   score: number | undefined;
+  feedback?: string;
   disabled: boolean;
   onChange: (value: string) => void;
   onReveal: () => void;
@@ -1377,6 +1498,16 @@ function TheoryCard({
             <p className="mt-2 text-[10px] text-dim">
               Key ideas: {question.keywords.join(" · ")}
             </p>
+          ) : null}
+          {feedback ? (
+            <div className="mt-3 rounded-lg border border-sky/30 bg-sky/10 px-3 py-2">
+              <p className="text-[10px] uppercase tracking-wider text-sky">
+                AI feedback
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-ink">
+                {feedback}
+              </p>
+            </div>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[10px] text-dim">Self-score</span>

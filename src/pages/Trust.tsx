@@ -104,8 +104,8 @@ const EGRESS_ROWS: Array<[string, string, string]> = [
   ],
   [
     "AI providers (Gemini, Groq, OpenRouter)",
-    "Only when you opt in: your question, selected PDF/deck excerpts or flashcard drafts, and fixed instructions. BYOK keys go only to your chosen provider.",
-    "AI Tutor answers and optional flashcard review. Never credentials, attendance, chat, profile, email or TOTP.",
+    "Only when you use an AI feature: your AI Tutor question and selected PDF/deck excerpts, flashcard drafts, or your ISA long answers together with the question's model answer and key ideas. BYOK keys go only to your chosen provider.",
+    "AI Tutor answers, optional flashcard review and optional ISA theory grading. Never credentials, attendance, chat, profile, email or TOTP.",
   ],
   [
     "Giphy",
@@ -126,7 +126,8 @@ const RETENTION_ROWS: Array<[string, string]> = [
   ["Sessions", "14 days idle / 30 days absolute (admin sessions shorter); expired or revoked rows are cleaned periodically."],
   ["Sync diagnostic runs", "14 days."],
   ["Orphaned shared PDF text", "30 days without access; extracted text is shared by content hash, PDF bytes are not stored."],
-  ["AI answer cache reuse", "14 days; cache rows are removed with the account."],
+  ["AI answer + ISA grading cache reuse", "14 days for cached AI Tutor answers and cached theory grades (keyed by paper + answers hash); rows are removed with the account."],
+  ["ISA AI grading counters", "Daily per-user paper counts are kept with the account and removed on deletion; cached repeats, empty-only submissions and failed provider calls do not count."],
   ["Automated PostgreSQL backups", "Daily local dump on the database host, 14 days, mode 0600 in a 0700 directory. Not copied off-host or separately encrypted by PESU Pulse."],
   ["Admin audit log", "Append-only; not automatically purged, including after account deletion."],
   ["Decks, uploads, chats, devices, settings", "Until deleted by you or an admin, or removed with the account."],
@@ -163,7 +164,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Does AI see my PESU data?",
-    a: "No PESU credentials, attendance, chat, profile, email or TOTP are sent to AI. Only when you use AI Tutor or optional flashcard review does the backend send your question, selected PDF/deck excerpts or flashcard drafts to Gemini, Groq or OpenRouter.",
+    a: "No PESU credentials, attendance, chat, profile, email or TOTP are sent to AI. Only when you use AI Tutor, optional flashcard review or optional ISA theory grading does the backend send your question, selected PDF/deck excerpts, flashcard drafts, or your answered long answers with the paper's model answer and key ideas to Gemini, Groq or OpenRouter. Empty theory answers are skipped without an AI call.",
   },
   {
     q: "Do you sell my data or run ad trackers?",
@@ -1122,8 +1123,10 @@ export function TrustPage() {
             AI is opt-in. AI Tutor sends your question and a few selected
             PDF-page or deck excerpts (up to eight 1,200-character chunks) to
             the configured provider. Flashcard AI review sends card drafts and
-            selected source text. Attendance, chat, profile, email, TOTP and
-            PESU credentials are not included.
+            selected source text. ISA theory grading runs only when you tap its
+            Grade button and sends only your answered long answers plus the
+            paper's model answer and key ideas. Attendance, chat, profile,
+            email, TOTP and PESU credentials are not included.
           </Callout>
         </section>
 

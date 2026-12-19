@@ -1,6 +1,6 @@
 # PESU Pulse Web
 
-Source-available frontend for **PESU Pulse**: a calmer student dashboard for attendance, timetables, results, exam mode, section chat, flashcards, AI Tutor, E-Clubs and study incentives.
+Source-available frontend for **PESU Pulse**: a calmer student dashboard for attendance, timetables, results, exam mode, section chat, flashcards, AI Tutor, ISA theory AI grading, E-Clubs and study incentives.
 
 This repository is the **public frontend source of truth** for the private PESU Pulse platform. It contains the web/PWA frontend code, frontend tests and UI components only. It does **not** contain the backend, database, credential vault, secret keys, production environment variables, deployment credentials, infrastructure config, real student data or private platform history.
 

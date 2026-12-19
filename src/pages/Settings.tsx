@@ -2120,6 +2120,11 @@ export function SettingsPage() {
                 </div>
               ) : null}
               <p className="text-[10px] leading-[14px] text-dim">
+                The same BYOK key works for optional Study Buddy ISA theory
+                grading. That grading has its own daily paper quota and never
+                consumes AI Tutor questions.
+              </p>
+              <p className="text-[10px] leading-[14px] text-dim">
                 AI answers are grounded in cited pages and may still be wrong.
                 They are never treated as official marks or faculty answers.
               </p>

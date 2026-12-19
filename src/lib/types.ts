@@ -1633,6 +1633,48 @@ export interface StudyBuddyPaper {
 }
 
 
+export interface StudyBuddyGradingStatus {
+  configured: boolean;
+  server_configured: boolean;
+  byok: boolean;
+  daily_limit: number;
+  used_today: number;
+  remaining: number | null;
+  unlimited: boolean;
+  cache_days: number;
+}
+
+export interface StudyBuddyGradeRequest {
+  paper_id?: number;
+  card_ids?: number[];
+  answers: Array<{ question_id: string; answer: string }>;
+}
+
+export interface StudyBuddyTheoryAiResult {
+  id: string;
+  score: number;
+  max_marks: number;
+  feedback: string;
+  graded: boolean;
+  skipped: boolean;
+}
+
+export interface StudyBuddyGradeResponse {
+  results: StudyBuddyTheoryAiResult[];
+  total_score: number;
+  max_marks: number;
+  graded_count: number;
+  skipped_empty: number;
+  cached: boolean;
+  byok: boolean;
+  unlimited: boolean;
+  provider: string;
+  model: string;
+  remaining: number | null;
+  daily_limit: number;
+  message: string;
+}
+
 export interface AiByokKey {
   provider: "gemini" | "groq" | "openrouter";
   hint: string;
