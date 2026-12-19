@@ -71,4 +71,11 @@ describe("AuditPager", () => {
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
+
+  it("supports custom item and empty labels", () => {
+    renderPager({ itemLabel: "accounts", emptyLabel: "No accounts" });
+    expect(
+      screen.getByText("Showing 21–40 of 45 accounts · Page 2 of 3"),
+    ).toBeInTheDocument();
+  });
 });

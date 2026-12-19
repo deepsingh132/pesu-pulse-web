@@ -208,8 +208,7 @@ export interface AdminAuditCheck {
   message: string;
 }
 
-export interface AdminAuditPage {
-  entries: AdminAuditEntry[];
+export interface PaginationMeta {
   total: number;
   limit: number;
   offset: number;
@@ -219,8 +218,16 @@ export interface AdminAuditPage {
   has_previous: boolean;
   next_offset: number | null;
   previous_offset: number | null;
+}
+
+export interface AdminAuditPage extends PaginationMeta {
+  entries: AdminAuditEntry[];
   check: AdminAuditCheck | null;
   own_only: boolean;
+}
+
+export interface AdminUsersPage extends PaginationMeta {
+  users: AdminUser[];
 }
 
 export interface AdminFeatureFlag {
@@ -807,7 +814,7 @@ export interface InviteCode {
   status: InviteStatus;
 }
 
-export interface InvitesPayload {
+export interface InvitesPayload extends PaginationMeta {
   codes: InviteCode[];
   /** The shared code from INVITE_CODE in .env, if configured. */
   legacy_code: string | null;

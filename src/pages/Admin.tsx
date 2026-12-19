@@ -20,7 +20,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import {
@@ -54,6 +54,7 @@ import type {
   AdminAuditPage,
   AdminOverview,
   AdminUser,
+  AdminUsersPage,
   InviteCode,
   InvitesPayload,
   StaffNotice,
@@ -70,6 +71,9 @@ const STATUS_TONE: Record<AccessStatus, "lime" | "amber" | "danger" | "muted"> =
 };
 
 const AUDIT_PAGE_SIZE = 20;
+const ACCOUNTS_PAGE_SIZE = 20;
+const PENDING_PAGE_SIZE = 5;
+const INVITES_PAGE_SIZE = 10;
 
 const ACTION_LABEL: Record<string, string> = {
   "access.request": "Requested access",
@@ -159,12 +163,19 @@ const INVITE_TONE: Record<string, "lime" | "amber" | "danger" | "muted"> = {
 
 function InvitePanel() {
   const toast = useToast();
-  const { data, loading, refetch } = useApi<InvitesPayload>("/admin/invites");
+  const [invitePage, setInvitePage] = useState(1);
+  const { data, error, loading, refetch } = useApi<InvitesPayload>(
+    `/admin/invites?limit=${INVITES_PAGE_SIZE}&page=${invitePage}`,
+  );
   useEffect(() => {
     const onChanged = () => void refetch(true);
     window.addEventListener("pesu:invites-changed", onChanged);
     return () => window.removeEventListener("pesu:invites-changed", onChanged);
   }, [refetch]);
+  useEffect(() => {
+    const pages = data?.pages;
+    if (pages && invitePage > pages) setInvitePage(pages);
+  }, [data?.pages, invitePage]);
   const [label, setLabel] = useState("");
   const [uses, setUses] = useState(1);
   const [days, setDays] = useState(30);
@@ -190,7 +201,11 @@ function InvitePanel() {
       });
       setFresh(created);
       setLabel("");
-      await refetch(true);
+      if (invitePage === 1) {
+        await refetch(true);
+      } else {
+        setInvitePage(1);
+      }
       toast.push("Invite code generated.", "success");
     } catch (err) {
       toast.push(
@@ -311,8 +326,28 @@ function InvitePanel() {
           </div>
         ) : null}
 
+        {error && data ? (
+          <div className="rounded-xl border border-amber/30 bg-amber/10 px-4 py-3 text-xs text-amber">
+            Could not refresh invite codes: {error}
+          </div>
+        ) : null}
         {loading && !data ? (
           <Skeleton className="h-24 w-full" />
+        ) : error && !data ? (
+          <EmptyState
+            icon={<ShieldAlert className="size-4" />}
+            title="Could not load invite codes"
+            body={error}
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void refetch()}
+              >
+                Retry
+              </Button>
+            }
+          />
         ) : codes.length ? (
           <div className="overflow-hidden rounded-xl border border-line">
             <table className="w-full text-left text-xs">
@@ -380,6 +415,24 @@ function InvitePanel() {
           <p className="text-xs text-muted">No codes generated yet.</p>
         )}
       </div>
+      {data && data.total > 0 ? (
+        <AuditPager
+          total={data.total}
+          offset={data.offset}
+          limit={data.limit}
+          page={data.page}
+          pages={data.pages}
+          hasPrevious={data.has_previous}
+          hasMore={data.has_more}
+          loading={loading}
+          itemLabel="invite codes"
+          emptyLabel="No invite codes"
+          onPrevious={() =>
+            setInvitePage((current) => Math.max(1, current - 1))
+          }
+          onNext={() => setInvitePage((current) => current + 1)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -667,6 +720,7 @@ export function AdminPage() {
 
   const [filter, setFilter] = useState<"all" | AccessStatus>("all");
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [dialog, setDialog] = useState<{ user: AdminUser; status: AccessStatus } | null>(
     null,
   );
@@ -680,39 +734,65 @@ export function AdminPage() {
   const [deleteDialog, setDeleteDialog] = useState<AdminUser | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
   const [auditPage, setAuditPage] = useState(1);
+  const [accountsPage, setAccountsPage] = useState(1);
+  const [pendingPage, setPendingPage] = useState(1);
   const auditApi = useApi<AdminAuditPage>(
     securityReady && (canAuditFull || canAuditSelf)
       ? `/admin/audit?limit=${AUDIT_PAGE_SIZE}&page=${auditPage}`
       : null,
     { pollMs: 30_000 },
   );
+  const accountsApi = useApi<AdminUsersPage>(
+    securityReady && canReadUsers
+      ? `/admin/users?limit=${ACCOUNTS_PAGE_SIZE}&page=${accountsPage}${
+          filter !== "all" ? `&status=${filter}` : ""
+        }${debouncedQuery ? `&q=${encodeURIComponent(debouncedQuery)}` : ""}`
+      : null,
+    { pollMs: 30_000 },
+  );
+  const pendingApi = useApi<AdminUsersPage>(
+    securityReady && canReadUsers
+      ? `/admin/users?status=pending&limit=${PENDING_PAGE_SIZE}&page=${pendingPage}`
+      : null,
+    { pollMs: 30_000 },
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    setAccountsPage(1);
+  }, [filter, debouncedQuery]);
 
   useEffect(() => {
     const pages = auditApi.data?.pages;
     if (pages && auditPage > pages) setAuditPage(pages);
   }, [auditPage, auditApi.data?.pages]);
 
-  const pending = useMemo(
-    () => (data?.users ?? []).filter((u) => u.access_status === "pending"),
-    [data],
-  );
+  useEffect(() => {
+    const pages = accountsApi.data?.pages;
+    if (pages && accountsPage > pages) setAccountsPage(pages);
+  }, [accountsPage, accountsApi.data?.pages]);
 
-  const visible = useMemo(() => {
-    const search = query.trim().toLowerCase();
-    return (data?.users ?? []).filter((u) => {
-      if (filter !== "all" && u.access_status !== filter) return false;
-      if (!search) return true;
-      return (
-        u.email.toLowerCase().includes(search) ||
-        u.display_name.toLowerCase().includes(search) ||
-        (u.srn ?? "").toLowerCase().includes(search)
-      );
-    });
-  }, [data, filter, query]);
+  useEffect(() => {
+    const pages = pendingApi.data?.pages;
+    if (pages && pendingPage > pages) setPendingPage(pages);
+  }, [pendingPage, pendingApi.data?.pages]);
+
+  const pending = pendingApi.data?.users ?? [];
+  const pendingTotal = pendingApi.data?.total ?? data?.stats.pending ?? 0;
+  const accounts = accountsApi.data?.users ?? [];
 
   if (!user || !can(user, "staff.access")) return <Navigate to="/" replace />;
   if (!securityReady) {
     return <AdminMfaGate user={user} refresh={refreshUser} />;
+  }
+
+  function selectFilter(next: "all" | AccessStatus) {
+    setFilter(next);
+    setAccountsPage(1);
   }
 
   function openDialog(target: AdminUser, status: AccessStatus) {
@@ -737,8 +817,12 @@ export function AdminPage() {
       );
       setDialog(null);
       setReason("");
-      await refetch(true);
-      await auditApi.refetch(true);
+      await Promise.all([
+        refetch(true),
+        auditApi.refetch(true),
+        accountsApi.refetch(true),
+        pendingApi.refetch(true),
+      ]);
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Action failed", "error");
     } finally {
@@ -767,8 +851,12 @@ export function AdminPage() {
       toast.push(`${target.email} was permanently deleted.`, "success");
       setDeleteDialog(null);
       setDeleteReason("");
-      await refetch(true);
-      await auditApi.refetch(true);
+      await Promise.all([
+        refetch(true),
+        auditApi.refetch(true),
+        accountsApi.refetch(true),
+        pendingApi.refetch(true),
+      ]);
       window.dispatchEvent(new Event("pesu:invites-changed"));
     } catch (err) {
       toast.push(
@@ -814,8 +902,12 @@ export function AdminPage() {
       );
       setRoleDialog(null);
       setRoleReason("");
-      await refetch(true);
-      await auditApi.refetch(true);
+      await Promise.all([
+        refetch(true),
+        auditApi.refetch(true),
+        accountsApi.refetch(true),
+        pendingApi.refetch(true),
+      ]);
       await refreshUser();
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Could not update roles.", "error");
@@ -836,8 +928,7 @@ export function AdminPage() {
           : "Audit chain is broken — investigate immediately",
         check.valid ? "success" : "error",
       );
-      await refetch(true);
-      await auditApi.refetch(true);
+      await Promise.all([refetch(true), auditApi.refetch(true)]);
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Verify failed", "error");
     } finally {
@@ -934,7 +1025,7 @@ export function AdminPage() {
           icon={<Clock3 className="size-4" />}
           tone="amber"
           active={filter === "pending"}
-          onClick={() => setFilter(filter === "pending" ? "all" : "pending")}
+          onClick={() => selectFilter(filter === "pending" ? "all" : "pending")}
         />
         <StatCard
           label="Active"
@@ -942,7 +1033,7 @@ export function AdminPage() {
           icon={<CheckCircle2 className="size-4" />}
           tone="lime"
           active={filter === "active"}
-          onClick={() => setFilter(filter === "active" ? "all" : "active")}
+          onClick={() => selectFilter(filter === "active" ? "all" : "active")}
         />
         <StatCard
           label="Suspended"
@@ -950,7 +1041,7 @@ export function AdminPage() {
           icon={<Ban className="size-4" />}
           tone="danger"
           active={filter === "suspended"}
-          onClick={() => setFilter(filter === "suspended" ? "all" : "suspended")}
+          onClick={() => selectFilter(filter === "suspended" ? "all" : "suspended")}
         />
         <StatCard
           label="Staff"
@@ -958,7 +1049,7 @@ export function AdminPage() {
           icon={<KeyRound className="size-4" />}
           tone="sky"
           active={false}
-          onClick={() => setFilter("all")}
+          onClick={() => selectFilter("all")}
         />
       </div>
 
@@ -968,14 +1059,41 @@ export function AdminPage() {
         <OfficialNoticesPanel canManageOfficial={canManageOfficial} />
       ) : null}
 
-      {canReadUsers && pending.length ? (
+      {canReadUsers && pendingTotal > 0 ? (
         <Card>
           <CardHeader
-            title={`Waiting for you (${pending.length})`}
+            title={`Waiting for you (${pendingTotal})`}
             subtitle="These students can sign in, but every feature API is blocked until you approve."
             icon={<Users className="size-4" />}
           />
-          <div className="divide-y divide-line/60">
+          {pendingApi.error && pendingApi.data ? (
+            <div className="border-b border-amber/30 bg-amber/10 px-5 py-2.5 text-xs text-amber">
+              Could not refresh pending approvals: {pendingApi.error}
+            </div>
+          ) : null}
+          {pendingApi.loading && !pendingApi.data ? (
+            <div className="space-y-2 p-5">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <Skeleton key={index} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : pendingApi.error && !pendingApi.data ? (
+            <EmptyState
+              icon={<ShieldAlert className="size-4" />}
+              title="Could not load pending approvals"
+              body={pendingApi.error}
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void pendingApi.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-line/60">
             {pending.map((candidate) => (
               <div
                 key={candidate.id}
@@ -1037,7 +1155,26 @@ export function AdminPage() {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
+          {pendingApi.data ? (
+            <AuditPager
+              total={pendingApi.data.total}
+              offset={pendingApi.data.offset}
+              limit={pendingApi.data.limit}
+              page={pendingApi.data.page}
+              pages={pendingApi.data.pages}
+              hasPrevious={pendingApi.data.has_previous}
+              hasMore={pendingApi.data.has_more}
+              loading={pendingApi.loading}
+              itemLabel="pending approvals"
+              emptyLabel="No pending approvals"
+              onPrevious={() =>
+                setPendingPage((current) => Math.max(1, current - 1))
+              }
+              onNext={() => setPendingPage((current) => current + 1)}
+            />
+          ) : null}
         </Card>
       ) : null}
 
@@ -1052,14 +1189,43 @@ export function AdminPage() {
               <Search className="pointer-events-none absolute left-2.5 top-2 size-3.5 text-dim" />
               <Input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setAccountsPage(1);
+                }}
                 placeholder="Search email or SRN"
                 className="w-full pl-8 sm:w-52"
               />
             </div>
           }
         />
+        {accountsApi.error && accountsApi.data ? (
+          <div className="border-b border-amber/30 bg-amber/10 px-5 py-2.5 text-xs text-amber">
+            Could not refresh accounts: {accountsApi.error}
+          </div>
+        ) : null}
         <div className="overflow-x-auto">
+          {accountsApi.loading && !accountsApi.data ? (
+            <div className="p-5">
+              <Skeleton className="h-32 w-full" />
+            </div>
+          ) : accountsApi.error && !accountsApi.data ? (
+            <EmptyState
+              icon={<ShieldAlert className="size-4" />}
+              title="Could not load accounts"
+              body={accountsApi.error}
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void accountsApi.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            />
+          ) : (
+            <>
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-line/70 text-left text-[10px] uppercase tracking-wider text-dim">
@@ -1071,7 +1237,7 @@ export function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((account) => {
+              {accounts.map((account) => {
                 const self = account.is_self;
                 return (
                   <tr
@@ -1221,13 +1387,33 @@ export function AdminPage() {
               })}
             </tbody>
           </table>
-          {!visible.length ? (
-            <EmptyState
-              title="No accounts match"
-              body="Clear the search or pick a different status filter."
-            />
-          ) : null}
+              {!accounts.length ? (
+                <EmptyState
+                  title="No accounts match"
+                  body="Clear the search or pick a different status filter."
+                />
+              ) : null}
+            </>
+          )}
         </div>
+        {accountsApi.data && accountsApi.data.total > 0 ? (
+          <AuditPager
+            total={accountsApi.data.total}
+            offset={accountsApi.data.offset}
+            limit={accountsApi.data.limit}
+            page={accountsApi.data.page}
+            pages={accountsApi.data.pages}
+            hasPrevious={accountsApi.data.has_previous}
+            hasMore={accountsApi.data.has_more}
+            loading={accountsApi.loading}
+            itemLabel="accounts"
+            emptyLabel="No accounts"
+            onPrevious={() =>
+              setAccountsPage((current) => Math.max(1, current - 1))
+            }
+            onNext={() => setAccountsPage((current) => current + 1)}
+          />
+        ) : null}
       </Card>
       ) : null}
 

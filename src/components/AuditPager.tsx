@@ -11,6 +11,8 @@ export function AuditPager({
   loading,
   onPrevious,
   onNext,
+  itemLabel = "entries",
+  emptyLabel = "No audit entries",
 }: {
   total: number;
   offset: number;
@@ -22,6 +24,8 @@ export function AuditPager({
   loading: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  itemLabel?: string;
+  emptyLabel?: string;
 }) {
   const from = total ? offset + 1 : 0;
   const to = total ? Math.min(offset + limit, total) : 0;
@@ -29,8 +33,8 @@ export function AuditPager({
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 px-5 py-3">
       <p className="text-[11px] leading-5 text-muted" aria-live="polite">
         {total
-          ? `Showing ${from}–${to} of ${total} entries · Page ${page} of ${pages}`
-          : "No audit entries"}
+          ? `Showing ${from}–${to} of ${total} ${itemLabel} · Page ${page} of ${pages}`
+          : emptyLabel}
       </p>
       <div className="flex items-center gap-2">
         <Button
