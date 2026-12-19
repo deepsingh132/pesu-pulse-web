@@ -201,6 +201,28 @@ export interface AdminAuditEntry {
   hash: string;
 }
 
+export interface AdminAuditCheck {
+  valid: boolean;
+  entries: number;
+  broken_at?: number;
+  message: string;
+}
+
+export interface AdminAuditPage {
+  entries: AdminAuditEntry[];
+  total: number;
+  limit: number;
+  offset: number;
+  page: number;
+  pages: number;
+  has_more: boolean;
+  has_previous: boolean;
+  next_offset: number | null;
+  previous_offset: number | null;
+  check: AdminAuditCheck | null;
+  own_only: boolean;
+}
+
 export interface AdminFeatureFlag {
   key: string;
   phase: number | string;

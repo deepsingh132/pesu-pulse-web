@@ -37,6 +37,7 @@ import {
   cx,
 } from "../components/ui";
 import { AdminMfaGate } from "../components/AdminMfaGate";
+import { AuditPager } from "../components/AuditPager";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
@@ -50,6 +51,7 @@ import {
 } from "../lib/format";
 import type {
   AccessStatus,
+  AdminAuditPage,
   AdminOverview,
   AdminUser,
   InviteCode,
@@ -66,6 +68,8 @@ const STATUS_TONE: Record<AccessStatus, "lime" | "amber" | "danger" | "muted"> =
   suspended: "danger",
   rejected: "danger",
 };
+
+const AUDIT_PAGE_SIZE = 20;
 
 const ACTION_LABEL: Record<string, string> = {
   "access.request": "Requested access",
@@ -642,6 +646,7 @@ export function AdminPage() {
   const canDelete = can(user, "users.delete");
   const canInvite = can(user, "invites.manage");
   const canAuditFull = can(user, "audit.read");
+  const canAuditSelf = can(user, "audit.self");
   const canContentModerate = can(user, "content.moderate");
   const canManageOfficial = can(user, "content.notices.manage");
   const canManageRoles = can(user, "roles.manage");
@@ -674,6 +679,18 @@ export function AdminPage() {
   const [roleReason, setRoleReason] = useState("");
   const [deleteDialog, setDeleteDialog] = useState<AdminUser | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
+  const [auditPage, setAuditPage] = useState(1);
+  const auditApi = useApi<AdminAuditPage>(
+    securityReady && (canAuditFull || canAuditSelf)
+      ? `/admin/audit?limit=${AUDIT_PAGE_SIZE}&page=${auditPage}`
+      : null,
+    { pollMs: 30_000 },
+  );
+
+  useEffect(() => {
+    const pages = auditApi.data?.pages;
+    if (pages && auditPage > pages) setAuditPage(pages);
+  }, [auditPage, auditApi.data?.pages]);
 
   const pending = useMemo(
     () => (data?.users ?? []).filter((u) => u.access_status === "pending"),
@@ -721,6 +738,7 @@ export function AdminPage() {
       setDialog(null);
       setReason("");
       await refetch(true);
+      await auditApi.refetch(true);
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Action failed", "error");
     } finally {
@@ -750,6 +768,7 @@ export function AdminPage() {
       setDeleteDialog(null);
       setDeleteReason("");
       await refetch(true);
+      await auditApi.refetch(true);
       window.dispatchEvent(new Event("pesu:invites-changed"));
     } catch (err) {
       toast.push(
@@ -796,6 +815,7 @@ export function AdminPage() {
       setRoleDialog(null);
       setRoleReason("");
       await refetch(true);
+      await auditApi.refetch(true);
       await refreshUser();
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Could not update roles.", "error");
@@ -817,6 +837,7 @@ export function AdminPage() {
         check.valid ? "success" : "error",
       );
       await refetch(true);
+      await auditApi.refetch(true);
     } catch (err) {
       toast.push(err instanceof ApiError ? err.message : "Verify failed", "error");
     } finally {
@@ -1233,76 +1254,124 @@ export function AdminPage() {
             modified outside the app.
           </div>
         ) : null}
-        <div className="divide-y divide-line/60">
-          {data.audit.map((entry) => {
-            const duelSummary = duelAuditSummary(entry);
-            return (
-              <div
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
+        {auditApi.error && auditApi.data ? (
+          <div className="border-b border-amber/30 bg-amber/10 px-5 py-2.5 text-xs text-amber">
+            Could not refresh the audit trail: {auditApi.error}
+          </div>
+        ) : null}
+        {auditApi.loading && !auditApi.data ? (
+          <div className="space-y-2 p-5">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-9 w-full" />
+            ))}
+          </div>
+        ) : auditApi.error && !auditApi.data ? (
+          <EmptyState
+            icon={<ShieldAlert className="size-4" />}
+            title="Could not load the audit trail"
+            body={auditApi.error}
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void auditApi.refetch()}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Badge tone={ACTION_TONE[entry.action] ?? "muted"}>
-                    {ACTION_LABEL[entry.action] ?? entry.action}
-                  </Badge>
-                  {duelSummary ? (
-                    <p
-                      className="min-w-0 truncate text-xs text-muted"
-                      title={duelSummary}
-                    >
-                      {duelSummary}
-                    </p>
-                  ) : (
-                    <>
-                      <p className="min-w-0 truncate text-xs text-muted">
-                        {entry.actor_email ?? "system"} →{" "}
-                        {entry.target_email ?? "—"}
-                      </p>
-                      {entry.detail.reason ? (
-                        <span className="hidden truncate text-[11px] text-dim sm:inline">
-                          “{String(entry.detail.reason)}”
-                        </span>
-                      ) : null}
-                      {entry.detail.key ? (
-                        <span className="hidden truncate text-[11px] text-dim sm:inline">
-                          · {String(entry.detail.key)}
-                          {entry.action === "feature.update"
-                            ? `: ${String(entry.detail.from)} → ${String(entry.detail.to)}`
-                            : ""}
-                        </span>
-                      ) : null}
-                      {entry.detail.flag_id ? (
-                        <span className="hidden truncate text-[11px] text-dim sm:inline">
-                          · signal #{String(entry.detail.flag_id)}
-                        </span>
-                      ) : null}
-                      {entry.detail.srn ? (
-                        <span className="hidden truncate text-[11px] text-dim sm:inline">
-                          · SRN {String(entry.detail.srn)}
-                          {entry.action === "pesu.relink" &&
-                          entry.detail.srn_changed &&
-                          entry.detail.previous_srn
-                            ? ` (was ${String(entry.detail.previous_srn)})`
-                            : ""}
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-3 text-[10px] text-dim">
-                  <span className="font-mono">#{entry.id}</span>
-                  <span className="font-mono">{entry.hash.slice(0, 10)}…</span>
-                  <span>
-                    {shortDate(entry.ts)}, {clockTime(entry.ts)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-          {!data.audit.length ? (
-            <EmptyState title="No audit entries yet" />
-          ) : null}
-        </div>
+                Retry
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="divide-y divide-line/60">
+              {(auditApi.data?.entries ?? []).map((entry) => {
+                const duelSummary = duelAuditSummary(entry);
+                return (
+                  <div
+                    key={entry.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Badge tone={ACTION_TONE[entry.action] ?? "muted"}>
+                        {ACTION_LABEL[entry.action] ?? entry.action}
+                      </Badge>
+                      {duelSummary ? (
+                        <p
+                          className="min-w-0 truncate text-xs text-muted"
+                          title={duelSummary}
+                        >
+                          {duelSummary}
+                        </p>
+                      ) : (
+                        <>
+                          <p className="min-w-0 truncate text-xs text-muted">
+                            {entry.actor_email ?? "system"} →{" "}
+                            {entry.target_email ?? "—"}
+                          </p>
+                          {entry.detail.reason ? (
+                            <span className="hidden truncate text-[11px] text-dim sm:inline">
+                              “{String(entry.detail.reason)}”
+                            </span>
+                          ) : null}
+                          {entry.detail.key ? (
+                            <span className="hidden truncate text-[11px] text-dim sm:inline">
+                              · {String(entry.detail.key)}
+                              {entry.action === "feature.update"
+                                ? `: ${String(entry.detail.from)} → ${String(entry.detail.to)}`
+                                : ""}
+                            </span>
+                          ) : null}
+                          {entry.detail.flag_id ? (
+                            <span className="hidden truncate text-[11px] text-dim sm:inline">
+                              · signal #{String(entry.detail.flag_id)}
+                            </span>
+                          ) : null}
+                          {entry.detail.srn ? (
+                            <span className="hidden truncate text-[11px] text-dim sm:inline">
+                              · SRN {String(entry.detail.srn)}
+                              {entry.action === "pesu.relink" &&
+                              entry.detail.srn_changed &&
+                              entry.detail.previous_srn
+                                ? ` (was ${String(entry.detail.previous_srn)})`
+                                : ""}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3 text-[10px] text-dim">
+                      <span className="font-mono">#{entry.id}</span>
+                      <span className="font-mono">
+                        {entry.hash.slice(0, 10)}…
+                      </span>
+                      <span>
+                        {shortDate(entry.ts)}, {clockTime(entry.ts)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+              {!(auditApi.data?.entries ?? []).length ? (
+                <EmptyState title="No audit entries yet" />
+              ) : null}
+            </div>
+            {auditApi.data ? (
+              <AuditPager
+                total={auditApi.data.total}
+                offset={auditApi.data.offset}
+                limit={auditApi.data.limit}
+                page={auditApi.data.page}
+                pages={auditApi.data.pages}
+                hasPrevious={auditApi.data.has_previous}
+                hasMore={auditApi.data.has_more}
+                loading={auditApi.loading}
+                onPrevious={() =>
+                  setAuditPage((current) => Math.max(1, current - 1))
+                }
+                onNext={() => setAuditPage((current) => current + 1)}
+              />
+            ) : null}
+          </>
+        )}
       </Card>
 
       <Modal
