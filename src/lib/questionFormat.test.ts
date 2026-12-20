@@ -209,6 +209,122 @@ describe("questionFormat", () => {
     ]);
   });
 
+  it("formats flattened prose code into a readable multiline code block", () => {
+    const parsed = parseQuestion(
+      "What is printed? numbers = [4, 7, 11] target = 10 for number in numbers: if number == target: print('Found') break else: print('Not found')",
+    );
+    expect(parsed.segments).toEqual([
+      { type: "text", text: "What is printed?" },
+      {
+        type: "code",
+        language: "python",
+        code:
+          "numbers = [4, 7, 11]\n" +
+          "target = 10\n" +
+          "for number in numbers:\n" +
+          "    if number == target:\n" +
+          "        print('Found')\n" +
+          "        break\n" +
+          "else:\n" +
+          "    print('Not found')",
+      },
+    ]);
+  });
+
+  it("formats nested flattened functions and classes with indentation", () => {
+    const nested = parseQuestion(
+      "Which keyword is required inside inner() to reassign x from outer()? def outer(): x = 1 def inner(): x = 2",
+    );
+    expect(nested.segments[0]).toEqual({
+      type: "text",
+      text: "Which keyword is required inside inner() to reassign x from outer()?",
+    });
+    expect(nested.segments[1]).toEqual({
+      type: "code",
+      language: "python",
+      code: "def outer():\n    x = 1\n    def inner():\n        x = 2",
+    });
+
+    const classes = parseQuestion(
+      "What is the output of the following code? class Meta(type): pass class Course(metaclass=Meta): pass print(type(Course).__name__, type(Course()).__name__)",
+    );
+    expect(classes.segments).toEqual([
+      { type: "text", text: "What is the output of the following code?" },
+      {
+        type: "code",
+        language: "python",
+        code:
+          "class Meta(type):\n" +
+          "    pass\n" +
+          "class Course(metaclass=Meta):\n" +
+          "    pass\n" +
+          "print(type(Course).__name__, type(Course()).__name__)",
+      },
+    ]);
+  });
+
+  it("formats assignments, loops, lambdas, and decorators from flattened cards", () => {
+    const parsed = parseQuestion(
+      "What is the output, or which exception is raised? a = [10, 20, 30] b = a b[1] = 99 print(a)",
+    );
+    expect(parsed.segments[1]).toEqual({
+      type: "code",
+      language: "python",
+      code: "a = [10, 20, 30]\nb = a\nb[1] = 99\nprint(a)",
+    });
+
+    const loop = parseQuestion(
+      "What is printed? total = 0 for value in [2, 4, 6]: total += value print(total)",
+    );
+    expect(loop.segments[1]).toEqual({
+      type: "code",
+      language: "python",
+      code: "total = 0\nfor value in [2, 4, 6]:\n    total += value\nprint(total)",
+    });
+
+    const decorator = parseQuestion(
+      "What is printed? def deco(func): def wrapper(): print('Before') func() return wrapper @deco def greet(): print('Hello') greet()",
+    );
+    expect(decorator.segments[1]).toEqual({
+      type: "code",
+      language: "python",
+      code:
+        "def deco(func):\n" +
+        "    def wrapper():\n" +
+        "        print('Before')\n" +
+        "        func()\n" +
+        "    return wrapper\n" +
+        "@deco\n" +
+        "def greet():\n" +
+        "    print('Hello')\n" +
+        "greet()",
+    });
+  });
+
+  it("extracts inline call and assignment expressions from prose", () => {
+    const call = parseQuestion("What is min(['pear','fig'], key=len)?");
+    expect(call.segments).toEqual([
+      { type: "text", text: "What is the code below?" },
+      { type: "code", code: "min(['pear','fig'], key=len)" },
+    ]);
+
+    const assignment = parseQuestion(
+      "Which comprehension flattens matrix = [[1, 2], [3, 4]]?",
+    );
+    expect(assignment.segments).toEqual([
+      { type: "text", text: "Which comprehension flattens the code below?" },
+      { type: "code", code: "matrix = [[1, 2], [3, 4]]" },
+    ]);
+  });
+
+  it("does not treat ordinary prose or equations as code", () => {
+    const parsed = parseQuestion("If x = 5, what is x + 1?");
+    expect(parsed.hasCode).toBe(false);
+    expect(parsed.segments).toEqual([
+      { type: "text", text: "If x = 5, what is x + 1?" },
+    ]);
+  });
+
   it("extracts pre blocks from flashcard HTML", () => {
     const split = splitHtmlCodeBlocks(
       '<p>What does this return?</p><pre><code class="language-python">def f():\n    return 1</code></pre>',

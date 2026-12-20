@@ -65,6 +65,16 @@ describe("QuestionText", () => {
     expect(screen.getByText(/for arguments/)).toBeInTheDocument();
   });
 
+  it("formats flattened flashcard code into indented lines", () => {
+    const { container } = render(
+      <CardContent text="What is printed? total = 0 for value in [2, 4, 6]: total += value print(total)" />,
+    );
+    expect(screen.getByText("What is printed?")).toBeInTheDocument();
+    expect(container.querySelector("pre code")?.textContent).toBe(
+      "total = 0\nfor value in [2, 4, 6]:\n    total += value\nprint(total)",
+    );
+  });
+
   it("renders flashcard text with code blocks", () => {
     const { container } = render(
       <CardContent

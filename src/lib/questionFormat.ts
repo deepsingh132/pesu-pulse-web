@@ -83,6 +83,775 @@ export function detectLanguage(code: string): string | undefined {
   return undefined;
 }
 
+const FMT_TWO_OPS = [
+  "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "//", "**",
+  "->", ":=", "<<", ">>", "&&", "||", "&=", "|=", "^=",
+];
+const FMT_ASSIGN_OPS = new Set([
+  "=", "+=", "-=", "*=", "/=", "%=", "//=", "**=", "&=", "|=", "^=",
+  "<<=", ">>=",
+]);
+const FMT_INCOMPLETE_WORDS = new Set([
+  "and", "or", "not", "in", "is", "if", "else", "elif", "for", "while",
+  "lambda", "return", "yield", "from", "import", "as", "global",
+  "nonlocal", "del", "raise", "assert", "with", "try", "except", "finally",
+  "def", "class", "async",
+]);
+const FMT_HEADER_WORDS = new Set([
+  "def", "class", "for", "while", "if", "elif", "else", "try", "except",
+  "finally", "with",
+]);
+const FMT_SIMPLE_KEYWORDS = new Set([
+  "return", "yield", "raise", "assert", "pass", "break", "continue",
+  "global", "nonlocal", "del", "from", "import",
+]);
+
+interface FmtToken {
+  type: "string" | "word" | "number" | "op" | "open" | "close" | "colon";
+  value: string;
+  start: number;
+  end: number;
+  depth: number;
+}
+
+interface ClauseInfo {
+  kind: string;
+  header?: boolean;
+  name?: string;
+  first?: string;
+}
+
+interface FmtPrev {
+  info: ClauseInfo;
+  text: string;
+  indent: number;
+  wasHeader: boolean;
+}
+
+function fmtTokenize(code: string): FmtToken[] {
+  const tokens: FmtToken[] = [];
+  let i = 0;
+  let depth = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      const triple = code.startsWith(quote.repeat(3), i);
+      let j = i + (triple ? 3 : 1);
+      if (triple) {
+        while (j < code.length && !code.startsWith(quote.repeat(3), j)) {
+          j += code[j] === "\\" ? 2 : 1;
+        }
+        if (j < code.length) j += 3;
+      } else {
+        while (j < code.length && code[j] !== quote) {
+          j += code[j] === "\\" ? 2 : 1;
+        }
+        if (j < code.length) j += 1;
+      }
+      tokens.push({
+        type: "string",
+        value: code.slice(start, j),
+        start,
+        end: j,
+        depth,
+      });
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1;
+      while (j < code.length && /[\w$]/.test(code[j])) j += 1;
+      tokens.push({
+        type: "word",
+        value: code.slice(start, j),
+        start,
+        end: j,
+        depth,
+      });
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < code.length && /[\w.]/.test(code[j])) j += 1;
+      tokens.push({
+        type: "number",
+        value: code.slice(start, j),
+        start,
+        end: j,
+        depth,
+      });
+      i = j;
+      continue;
+    }
+    const two = code.slice(i, i + 2);
+    if (FMT_TWO_OPS.includes(two)) {
+      tokens.push({ type: "op", value: two, start, end: i + 2, depth });
+      i += 2;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      tokens.push({ type: "open", value: ch, start, end: i + 1, depth });
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}") {
+      depth = Math.max(0, depth - 1);
+      tokens.push({ type: "close", value: ch, start, end: i + 1, depth });
+      i += 1;
+      continue;
+    }
+    if (ch === ":") {
+      tokens.push({ type: "colon", value: ch, start, end: i + 1, depth });
+      i += 1;
+      continue;
+    }
+    tokens.push({ type: "op", value: ch, start, end: i + 1, depth });
+    i += 1;
+  }
+  return tokens;
+}
+
+function fmtHasColonAhead(tokens: FmtToken[], index: number): boolean {
+  let lambdaPending = 0;
+  for (let j = index; j < tokens.length; j += 1) {
+    const token = tokens[j];
+    if (token.depth !== 0) continue;
+    if (token.type === "word" && token.value === "lambda") {
+      lambdaPending += 1;
+      continue;
+    }
+    if (token.type === "colon") {
+      if (lambdaPending > 0) {
+        lambdaPending -= 1;
+        continue;
+      }
+      return true;
+    }
+    if (token.type === "word" && token.value === "else") {
+      if (lambdaPending > 0) continue;
+      return false;
+    }
+  }
+  return false;
+}
+
+function fmtChunkComplete(
+  tokens: FmtToken[],
+  start: number,
+  endIndex: number,
+): boolean {
+  if (endIndex < start) return false;
+  const last = tokens[endIndex];
+  if (last.type === "colon" || last.type === "open" || last.type === "op") {
+    return false;
+  }
+  if (last.type === "word" && FMT_INCOMPLETE_WORDS.has(last.value)) {
+    return false;
+  }
+  return true;
+}
+
+function fmtSkipBracket(tokens: FmtToken[], index: number): number {
+  const open = tokens[index];
+  const closeFor = open.value === "(" ? ")" : open.value === "[" ? "]" : "}";
+  let j = index + 1;
+  while (j < tokens.length) {
+    const token = tokens[j];
+    if (
+      token.type === "close" &&
+      token.value === closeFor &&
+      token.depth === open.depth
+    ) {
+      return j + 1;
+    }
+    j += 1;
+  }
+  return j;
+}
+
+function fmtLookaheadChain(
+  tokens: FmtToken[],
+  index: number,
+): FmtToken | undefined {
+  let j = index + 1;
+  while (j < tokens.length) {
+    const token = tokens[j];
+    if (token.depth !== 0) {
+      j += 1;
+      continue;
+    }
+    if (token.type === "op" && token.value === ".") {
+      j += 2;
+      continue;
+    }
+    if (token.type === "open" && token.value === "[") {
+      j = fmtSkipBracket(tokens, j);
+      continue;
+    }
+    break;
+  }
+  return tokens[j];
+}
+
+function fmtAssignmentAfterIdentifier(
+  tokens: FmtToken[],
+  index: number,
+): boolean {
+  const next = fmtLookaheadChain(tokens, index);
+  return Boolean(
+    next &&
+      next.depth === 0 &&
+      next.type === "op" &&
+      FMT_ASSIGN_OPS.has(next.value),
+  );
+}
+
+function fmtCallAfterIdentifier(
+  tokens: FmtToken[],
+  index: number,
+): boolean {
+  const next = fmtLookaheadChain(tokens, index);
+  return Boolean(
+    next && next.depth === 0 && next.type === "open" && next.value === "(",
+  );
+}
+
+function splitFlattenedPythonStatements(code: string): string[] {
+  const tokens = fmtTokenize(code);
+  if (tokens.length === 0) return [];
+  const statements: string[] = [];
+  let start = 0;
+  let lambdaPending = 0;
+  const firstWord = () =>
+    tokens[start]?.type === "word" ? tokens[start].value : "";
+  const push = (endIndex: number) => {
+    if (endIndex < start) return;
+    const text = code.slice(tokens[start].start, tokens[endIndex].end).trim();
+    if (text) statements.push(text);
+  };
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (i > start && token.depth === 0) {
+      let boundary = false;
+      if (token.type === "word") {
+        const word = token.value;
+        if (FMT_HEADER_WORDS.has(word)) {
+          if (word === "else" || word === "finally") {
+            boundary = tokens[i + 1]?.type === "colon";
+          } else {
+            boundary = fmtHasColonAhead(tokens, i + 1);
+          }
+        } else if (word === "async") {
+          const next = tokens[i + 1];
+          if (
+            next &&
+            next.type === "word" &&
+            ["def", "for", "with"].includes(next.value)
+          ) {
+            boundary = fmtHasColonAhead(tokens, i + 2);
+          }
+        } else if (FMT_SIMPLE_KEYWORDS.has(word)) {
+          boundary = !(word === "import" && firstWord() === "from");
+        } else if (
+          word !== "lambda" &&
+          !["True", "False", "None"].includes(word) &&
+          !FMT_INCOMPLETE_WORDS.has(word)
+        ) {
+          if (
+            lambdaPending === 0 &&
+            fmtChunkComplete(tokens, start, i - 1) &&
+            (fmtAssignmentAfterIdentifier(tokens, i) ||
+              fmtCallAfterIdentifier(tokens, i))
+          ) {
+            boundary = true;
+          }
+        }
+      } else if (token.type === "op" && token.value === "@") {
+        boundary = true;
+      }
+      if (boundary) {
+        push(i - 1);
+        start = i;
+        lambdaPending = 0;
+      }
+    }
+    if (token.type === "colon" && token.depth === 0) {
+      if (lambdaPending > 0) {
+        lambdaPending -= 1;
+      } else {
+        const first = firstWord();
+        const isHeader =
+          FMT_HEADER_WORDS.has(first) ||
+          (first === "async" &&
+            tokens[start + 1]?.type === "word" &&
+            ["def", "for", "with"].includes(tokens[start + 1].value));
+        if (isHeader) {
+          push(i);
+          start = i + 1;
+          lambdaPending = 0;
+          continue;
+        }
+      }
+    }
+    if (token.type === "word" && token.value === "lambda" && token.depth === 0) {
+      lambdaPending += 1;
+    }
+  }
+  if (start < tokens.length) push(tokens.length - 1);
+  return statements;
+}
+
+function fmtClauseInfo(statement: string): ClauseInfo {
+  if (/^@/.test(statement)) return { kind: "decorator" };
+  const match = statement.match(
+    /^(async\s+)?(def|class|for|while|if|elif|else|try|except|finally|with)\b/,
+  );
+  if (!match) {
+    const first = statement.match(/^([A-Za-z_]\w*)/)?.[1] ?? "";
+    return { kind: "normal", first };
+  }
+  const word = match[2];
+  const nameMatch = statement.match(
+    /^(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)/,
+  );
+  return {
+    kind: word === "elif" ? "if" : word,
+    header: true,
+    name: nameMatch?.[1] ?? "",
+    first: word,
+  };
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function formatFlattenedPython(code: string): string {
+  const statements = splitFlattenedPythonStatements(code);
+  if (statements.length <= 1) return code;
+  const infos = statements.map(fmtClauseInfo);
+  const lines: string[] = [];
+  const stack: Array<{
+    kind: string;
+    indent: number;
+    name: string;
+    hasBreak: boolean;
+  }> = [];
+  let indent = 0;
+  let prev: FmtPrev | null = null;
+
+  const top = () => stack[stack.length - 1];
+  const nearestClassIndex = () => {
+    for (let j = stack.length - 1; j >= 0; j -= 1) {
+      if (stack[j].kind === "class") return j;
+    }
+    return -1;
+  };
+  const findContinuation = (word: string) => {
+    if (word === "elif" || word === "else") {
+      for (let j = stack.length - 1; j >= 0; j -= 1) {
+        const block = stack[j];
+        if (word === "elif") {
+          if (block.kind === "if") return { index: j, block };
+          if (["for", "while", "def", "class", "try"].includes(block.kind)) {
+            return null;
+          }
+        } else {
+          if (block.kind === "if") {
+            if (block.hasBreak) {
+              for (let k = j - 1; k >= 0; k -= 1) {
+                if (["for", "while"].includes(stack[k].kind)) {
+                  return { index: k, block: stack[k] };
+                }
+                if (["def", "class"].includes(stack[k].kind)) break;
+              }
+            }
+            return { index: j, block };
+          }
+          if (["for", "while", "try"].includes(block.kind)) {
+            return { index: j, block };
+          }
+          if (["def", "class"].includes(block.kind)) return null;
+        }
+      }
+    }
+    if (word === "except" || word === "finally") {
+      for (let j = stack.length - 1; j >= 0; j -= 1) {
+        if (stack[j].kind === "try") return { index: j, block: stack[j] };
+        if (["def", "class"].includes(stack[j].kind)) return null;
+      }
+    }
+    return null;
+  };
+
+  for (let s = 0; s < statements.length; s += 1) {
+    const statement = statements[s];
+    const info = infos[s];
+    const word = info.header ? (info.first ?? "") : info.kind;
+
+    if (["elif", "else", "except", "finally"].includes(word)) {
+      const match = findContinuation(word);
+      if (match) {
+        stack.splice(match.index);
+        indent = match.block.indent;
+        lines.push(" ".repeat(indent * 4) + statement);
+        const pushKind = word === "elif" ? "if" : word;
+        stack.push({ kind: pushKind, indent, name: "", hasBreak: false });
+        indent = match.block.indent + 1;
+        prev = {
+          info,
+          text: statement,
+          indent: match.block.indent,
+          wasHeader: true,
+        };
+        continue;
+      }
+    }
+
+    if (prev && !prev.wasHeader && prev.info.kind !== "decorator") {
+      const prevFirst = prev.info.first;
+      const currentFirst = info.first ?? "";
+
+      if (prevFirst === "return" || prevFirst === "yield") {
+        while (
+          stack.length &&
+          top().kind !== "def" &&
+          top().kind !== "class"
+        ) {
+          stack.pop();
+        }
+        if (!stack.length) {
+          indent = 0;
+        } else if (top().kind === "def") {
+          const defIndex = stack.length - 1;
+          const hasParentDefOrClass = stack
+            .slice(0, defIndex)
+            .some((block) => block.kind === "def" || block.kind === "class");
+          if (hasParentDefOrClass) {
+            stack.pop();
+            indent = stack.length ? stack[stack.length - 1].indent + 1 : 0;
+          } else if (currentFirst === "return" || currentFirst === "yield") {
+            indent = top().indent + 1;
+          } else {
+            stack.pop();
+            indent = stack.length ? stack[stack.length - 1].indent + 1 : 0;
+          }
+        } else if (top().kind === "class") {
+          indent = top().indent + 1;
+        }
+      } else if (prevFirst === "break" || prevFirst === "continue") {
+        while (
+          stack.length &&
+          !["def", "class", "for", "while"].includes(top().kind)
+        ) {
+          stack.pop();
+        }
+        indent = stack.length ? top().indent + 1 : 0;
+      } else if (prevFirst === "pass") {
+        if (stack.length) {
+          const popped = stack.pop()!;
+          indent = popped.indent;
+        } else {
+          indent = 0;
+        }
+      } else {
+        indent = prev.indent;
+      }
+
+      for (let guard = 0; guard < 8 && stack.length; guard += 1) {
+        const block = top();
+        if (block.kind === "def") {
+          const classIndex = nearestClassIndex();
+          const isClassMember =
+            classIndex >= 0 && classIndex === stack.length - 2;
+          if (isClassMember) {
+            const cls = stack[classIndex];
+            const classRef = new RegExp(
+              `\\b${escapeRegExp(cls.name)}\\b`,
+            ).test(statement);
+            const capAssign =
+              /^[A-Za-z_]\w*\s*=\s*[A-Z]\w*\s*\(/.test(statement);
+            const startsDef =
+              /^(?:async\s+)?def\b/.test(statement) || /^@/.test(statement);
+            const startsClass = /^class\b/.test(statement);
+            if (startsClass) {
+              stack.pop();
+              stack.pop();
+              indent = stack.length
+                ? stack[stack.length - 1].indent + 1
+                : 0;
+              continue;
+            }
+            if (startsDef) {
+              stack.pop();
+              indent = cls.indent + 1;
+              break;
+            }
+            if (classRef || capAssign) {
+              stack.pop();
+              stack.pop();
+              indent = stack.length
+                ? stack[stack.length - 1].indent + 1
+                : 0;
+              continue;
+            }
+          } else {
+            const insideOuter = stack
+              .slice(0, stack.length - 1)
+              .some(
+                (entry) => entry.kind === "def" || entry.kind === "class",
+              );
+            const defNameRe = block.name
+              ? new RegExp(
+                  `(^|[^.\\w])${escapeRegExp(block.name)}\\s*\\(`,
+                )
+              : null;
+            const returnsOwnName = block.name
+              ? new RegExp(
+                  `^return\\s+${escapeRegExp(block.name)}\\s*$`,
+                ).test(statement)
+              : false;
+            if (insideOuter) {
+              if (returnsOwnName || (defNameRe && defNameRe.test(statement))) {
+                stack.pop();
+                indent = stack.length
+                  ? stack[stack.length - 1].indent + 1
+                  : 0;
+                continue;
+              }
+            } else {
+              if (defNameRe && defNameRe.test(statement)) {
+                stack.pop();
+                indent = stack.length
+                  ? stack[stack.length - 1].indent + 1
+                  : 0;
+                continue;
+              }
+              const startsTopClass =
+                /^class\b/.test(statement) && stack.length === 0;
+              if (startsTopClass) {
+                stack.pop();
+                indent = stack.length
+                  ? stack[stack.length - 1].indent + 1
+                  : 0;
+                continue;
+              }
+              const assignVar = statement.match(
+                /^([A-Za-z_]\w*)\s*=\s*/,
+              )?.[1];
+              if (assignVar && block.name) {
+                const callRe = new RegExp(
+                  `(^|[^.\\w])${escapeRegExp(block.name)}\\s*\\(([^)]*)\\)`,
+                );
+                let helpsLaterCall = false;
+                for (let k = s + 1; k < statements.length; k += 1) {
+                  const match = statements[k].match(callRe);
+                  if (
+                    match &&
+                    new RegExp(`\\b${escapeRegExp(assignVar)}\\b`).test(
+                      match[2],
+                    )
+                  ) {
+                    helpsLaterCall = true;
+                    break;
+                  }
+                }
+                if (helpsLaterCall) {
+                  stack.pop();
+                  indent = stack.length
+                    ? stack[stack.length - 1].indent + 1
+                    : 0;
+                  continue;
+                }
+              }
+            }
+          }
+        } else if (block.kind === "class") {
+          const startsClass = /^class\b/.test(statement);
+          const startsDef =
+            /^(?:async\s+)?def\b/.test(statement) || /^@/.test(statement);
+          const classRef = block.name
+            ? new RegExp(`\\b${escapeRegExp(block.name)}\\b`).test(statement)
+            : false;
+          const capAssign =
+            /^[A-Za-z_]\w*\s*=\s*[A-Z]\w*\s*\(/.test(statement);
+          if (startsClass) {
+            stack.pop();
+            indent = block.indent;
+            continue;
+          }
+          if (startsDef) {
+            const isDeco = /^@/.test(statement);
+            const defMatch = statement.match(
+              /^(?:async\s+)?def\s+(\w+)\s*\(\s*([A-Za-z_]\w*)?/,
+            );
+            const isMethod =
+              isDeco ||
+              Boolean(
+                defMatch &&
+                  (/^__\w+__$/.test(defMatch[1]) ||
+                    ["self", "cls"].includes(defMatch[2] || "")),
+              );
+            if (isMethod) {
+              indent = block.indent + 1;
+              break;
+            }
+            stack.pop();
+            indent = block.indent;
+            continue;
+          }
+          if (classRef || capAssign) {
+            stack.pop();
+            indent = stack.length
+              ? stack[stack.length - 1].indent + 1
+              : 0;
+            continue;
+          }
+        } else if (["for", "while"].includes(block.kind)) {
+          const aug: RegExpMatchArray | null = prev.text.match(/^([A-Za-z_]\w*)\s*[+\-*/%]=/);
+          if (
+            aug &&
+            /^print\s*\(/.test(statement) &&
+            new RegExp(`\\b${escapeRegExp(aug[1])}\\b`).test(statement)
+          ) {
+            stack.pop();
+            indent = block.indent;
+            continue;
+          }
+          if (
+            info.header &&
+            ["if", "for", "while", "try", "with", "class"].includes(word)
+          ) {
+            stack.pop();
+            indent = block.indent;
+            continue;
+          }
+        } else if (
+          ["if", "try", "with", "else", "except", "finally"].includes(
+            block.kind,
+          )
+        ) {
+          if (
+            info.header &&
+            ["if", "for", "while", "try", "with", "class"].includes(word)
+          ) {
+            stack.pop();
+            indent = block.indent;
+            continue;
+          }
+        }
+        break;
+      }
+    }
+
+    lines.push(" ".repeat(indent * 4) + statement);
+
+    if (info.header) {
+      stack.push({
+        kind: info.kind,
+        indent,
+        name: info.name || "",
+        hasBreak: false,
+      });
+      indent += 1;
+      prev = { info, text: statement, indent: indent - 1, wasHeader: true };
+    } else if (info.kind === "decorator") {
+      prev = { info, text: statement, indent, wasHeader: false };
+    } else {
+      if (info.first === "break") {
+        for (const entry of stack) entry.hasBreak = true;
+      }
+      prev = { info, text: statement, indent, wasHeader: false };
+    }
+  }
+  return lines.join("\n");
+}
+
+export function formatFlattenedCode(code: string): string {
+  if (!code || code.includes("\n")) return code;
+  const formatted = formatFlattenedPython(code);
+  return formatted.trim() || code;
+}
+
+
+interface FlattenedProseSplit {
+  prose: string;
+  code: string;
+}
+
+function looksLikeFlattenedCodeTail(tail: string): boolean {
+  const value = tail.trim();
+  if (value.length < 2 || /^[`~]/.test(value)) return false;
+  if (
+    /(?:^|[\s(])(?:def|class|for|while|if|import|from|return|print|pass|break|continue)\b/.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /[A-Za-z_$][\w$.[\]'"]*\s*(?:\+=|-=|\*=|\/=|%=|=(?!=))/.test(value)
+  ) {
+    return true;
+  }
+  return /\b[A-Za-z_$][\w$]*\s*\(/.test(value);
+}
+
+function looksLikeProsePrefix(prefix: string): boolean {
+  const value = prefix.trim();
+  return value.split(/\s+/).length >= 2 && /[A-Za-z]{2,}\s+[A-Za-z]/.test(value);
+}
+
+function findQuestionProseCodeSplit(line: string): FlattenedProseSplit | null {
+  if (!line.includes("?")) return null;
+  let inBacktick = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === "`") {
+      inBacktick = !inBacktick;
+      continue;
+    }
+    if (inBacktick || char !== "?") continue;
+    const prose = line.slice(0, index + 1).trim();
+    const code = line.slice(index + 1).trim();
+    if (!code || !looksLikeProsePrefix(prose)) continue;
+    if (looksLikeFlattenedCodeTail(code)) return { prose, code };
+  }
+  return null;
+}
+
+function findColonProseCodeSplit(line: string): FlattenedProseSplit | null {
+  if (!line.includes(":")) return null;
+  let inBacktick = false;
+  const cue =
+    /\b(?:following(?:\s+(?:code|function|functions|program|expression|snippet|loop))?|code|program|function|functions|expression|expressions|snippet|loop|output|result)\s*:$/i;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === "`") {
+      inBacktick = !inBacktick;
+      continue;
+    }
+    if (inBacktick || char !== ":") continue;
+    const prose = line.slice(0, index + 1).trim();
+    const code = line.slice(index + 1).trim();
+    if (!code || !cue.test(prose)) continue;
+    if (looksLikeFlattenedCodeTail(code)) return { prose, code };
+  }
+  return null;
+}
+
+function findProseCodeSplit(line: string): FlattenedProseSplit | null {
+  return findQuestionProseCodeSplit(line) ?? findColonProseCodeSplit(line);
+}
+
 function stripInlineCode(line: string): string {
   return line.replace(/`[^`\n]+`/g, " ");
 }
@@ -91,6 +860,7 @@ function looksLikeCodeLine(rawLine: string, insideCode: boolean): boolean {
   const line = stripInlineCode(rawLine);
   const trimmed = line.trim();
   if (!trimmed) return false;
+  if (!insideCode && findProseCodeSplit(rawLine)) return false;
   const indented = /^(?: {2,}|\t)/.test(rawLine);
   const endsProsePunctuation =
     (/(?:[?!.]|\.\s*["')\]]?)$/.test(trimmed) && !/[;});]$/.test(trimmed)) ||
@@ -208,7 +978,13 @@ function splitRawCodeBlocks(
     if (blocks.has(token)) {
       flushProse();
       const block = blocks.get(token)!;
-      segments.push({ type: "code", code: block.code, ...(block.language ? { language: block.language } : {}) });
+      const code = formatFlattenedCode(block.code);
+      const language = block.language || detectLanguage(code);
+      segments.push({
+        type: "code",
+        code,
+        ...(language ? { language } : {}),
+      });
       index += 1;
       continue;
     }
@@ -238,7 +1014,11 @@ function splitRawCodeBlocks(
       }
       if (codeLines.length > 0) {
         flushProse();
-        const code = trimBlankLines(codeLines.join("\n")).replace(/^\n+|\n+$/g, "");
+        const rawCode = trimBlankLines(codeLines.join("\n")).replace(
+          /^\n+|\n+$/g,
+          "",
+        );
+        const code = formatFlattenedCode(rawCode);
         const language = detectLanguage(code);
         segments.push({
           type: "code",
@@ -349,9 +1129,10 @@ function looksLikeBareCodeExpression(expression: string): boolean {
   const value = expression.trim();
   if (value.length < 3 || value.length > 400) return false;
   if (!/^[\w\s.,:;'"`()[\]{}<>+\-*/%!=&|~^]+$/.test(value)) return false;
-  const hasSymbol = /[()[\]{}<>+\-*/%!=&|;]/.test(value);
+  const hasSymbol =
+    /[()[\]{}<>=+*/%!&|;]/.test(value) || /\s-\s/.test(value);
   const hasKeyword =
-    /\b(?:for|while|if|elif|else|def|return|print|range|lambda|in|not|and|or|import)\b/.test(
+    /\b(?:for|while|if|elif|else|def|return|print|range|lambda)\b/.test(
       value,
     );
   if (!hasSymbol && !hasKeyword) return false;
@@ -431,7 +1212,7 @@ function extractBacktickBlocks(text: string): ExtractionResult {
     } else if (!before.endsWith(":")) {
       output += "the code below";
     }
-    const code = item.value.trim();
+    const code = formatFlattenedCode(item.value.trim());
     const language = detectLanguage(code);
     blocks.push({
       code,
@@ -481,7 +1262,152 @@ function extractBracketBlocks(text: string): ExtractionResult {
     } else if (!before.endsWith(":")) {
       output += "the code below";
     }
-    const code = item.value.trim();
+    const code = formatFlattenedCode(item.value.trim());
+    const language = detectLanguage(code);
+    blocks.push({
+      code,
+      ...(language ? { language } : {}),
+      ...(label ? { label } : {}),
+    });
+    cursor = item.end + 1;
+  });
+  output += text.slice(cursor);
+  return { text: cleanInlineProse(output), blocks };
+}
+
+function looksLikeInlineCall(callee: string, args: string): boolean {
+  if (!args.trim() || args.includes("\n")) return false;
+  if (/^[A-Z]\w*$/.test(callee) && /^[A-Z]\w*$/.test(args.trim())) return false;
+  return (
+    /[\[\]{}='"]/.test(args) ||
+    /\b[A-Za-z_$][\w$]*\s*\(/.test(args) ||
+    /,\s*[A-Za-z_$][\w$]*\s*=/.test(args) ||
+    /\s-\s|[+*/%]/.test(args)
+  );
+}
+
+function extractCallBlocks(text: string): ExtractionResult {
+  const spans: InlineSpan[] = [];
+  let index = 0;
+  let inBacktick = false;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "`") {
+      inBacktick = !inBacktick;
+      index += 1;
+      continue;
+    }
+    if (inBacktick || char !== "(") {
+      index += 1;
+      continue;
+    }
+    const prefix = text.slice(0, index);
+    const calleeMatch = prefix.match(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)$/);
+    if (!calleeMatch) {
+      index += 1;
+      continue;
+    }
+    const calleeStart = index - calleeMatch[1].length;
+    if (calleeStart > 0 && /[\w$]/.test(text[calleeStart - 1])) {
+      index += 1;
+      continue;
+    }
+    const close = findMatchingBracket(text, index, "(", ")");
+    if (close === -1) {
+      index += 1;
+      continue;
+    }
+    const expression = text.slice(calleeStart, close + 1);
+    const args = text.slice(index + 1, close);
+    if (!looksLikeInlineCall(calleeMatch[1], args)) {
+      index += 1;
+      continue;
+    }
+    spans.push({
+      start: calleeStart,
+      end: close,
+      value: expression,
+    });
+    index = close + 1;
+  }
+  if (spans.length === 0) return { text, blocks: [] };
+  let output = "";
+  let cursor = 0;
+  const blocks: QuestionCodeBlock[] = [];
+  spans.forEach((item, blockIndex) => {
+    output += text.slice(cursor, item.start);
+    const before = output.trimEnd();
+    const label = spans.length > 1 ? `code ${blockIndex + 1}` : undefined;
+    if (label) {
+      output += label;
+    } else if (!before.endsWith(":")) {
+      output += "the code below";
+    }
+    const code = formatFlattenedCode(item.value.trim());
+    const language = detectLanguage(code);
+    blocks.push({
+      code,
+      ...(language ? { language } : {}),
+      ...(label ? { label } : {}),
+    });
+    cursor = item.end + 1;
+  });
+  output += text.slice(cursor);
+  return { text: cleanInlineProse(output), blocks };
+}
+
+function extractAssignmentBlocks(text: string): ExtractionResult {
+  const spans: InlineSpan[] = [];
+  const re = /([A-Za-z_$][\w$.[\]'"]*)\s*=(?!=)/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    const lhsStart = match.index;
+    if (lhsStart > 0 && /[\w$.$]/.test(text[lhsStart - 1])) continue;
+    const prefix = text.slice(0, lhsStart);
+    if ((prefix.match(/`/g)?.length ?? 0) % 2 === 1) continue;
+    const opIndex = match.index + match[0].length - 1;
+    let rhsStart = opIndex + 1;
+    while (rhsStart < text.length && /\s/.test(text[rhsStart])) rhsStart += 1;
+    if (rhsStart >= text.length) continue;
+    let end = -1;
+    const first = text[rhsStart];
+    if (first === "[" || first === "{" || first === "(") {
+      const close = first === "[" ? "]" : first === "{" ? "}" : ")";
+      end = findMatchingBracket(text, rhsStart, first, close);
+    } else if (first === "'" || first === '"') {
+      let j = rhsStart + 1;
+      while (j < text.length && text[j] !== first) {
+        j += text[j] === "\\" ? 2 : 1;
+      }
+      if (j < text.length) end = j;
+    } else {
+      const call = text.slice(rhsStart).match(/^[A-Za-z_$][\w$.]*\s*\(/);
+      if (call) {
+        const open = rhsStart + call[0].indexOf("(");
+        const close = findMatchingBracket(text, open, "(", ")");
+        if (close !== -1) end = close;
+      }
+    }
+    if (end < rhsStart) continue;
+    const beforeWord = lhsStart > 0 ? text[lhsStart - 1] : "";
+    if (beforeWord && /[A-Za-z0-9_$]/.test(beforeWord)) continue;
+    spans.push({ start: lhsStart, end, value: text.slice(lhsStart, end + 1) });
+    re.lastIndex = end + 1;
+  }
+  if (spans.length === 0) return { text, blocks: [] };
+  let output = "";
+  let cursor = 0;
+  const blocks: QuestionCodeBlock[] = [];
+  spans.forEach((item, blockIndex) => {
+    output += text.slice(cursor, item.start);
+    const before = output.trimEnd();
+    const label = spans.length > 1 ? `code ${blockIndex + 1}` : undefined;
+    if (label) {
+      output += label;
+    } else if (!before.endsWith(":")) {
+      output += "the code below";
+    }
+    const code = formatFlattenedCode(item.value.trim());
     const language = detectLanguage(code);
     blocks.push({
       code,
@@ -510,10 +1436,11 @@ function extractTrailingBareBlock(text: string): ExtractionResult | null {
   if (!looksLikeBareCodeExpression(expression)) return null;
   let before = text.slice(0, colon + 1).trimEnd();
   if (punctuation) before = attachTrailingPunctuation(before, punctuation);
-  const language = detectLanguage(expression);
+  const code = formatFlattenedCode(expression);
+  const language = detectLanguage(code);
   return {
     text: cleanInlineProse(before),
-    blocks: [{ code: expression, ...(language ? { language } : {}) }],
+    blocks: [{ code, ...(language ? { language } : {}) }],
   };
 }
 
@@ -536,11 +1463,18 @@ function mergeTextSegments(segments: QuestionSegment[]): QuestionSegment[] {
   return merged;
 }
 
-function splitProseSegment(text: string): QuestionSegment[] {
+function splitInlineProseChunk(text: string): QuestionSegment[] {
   const backtick = extractBacktickBlocks(text);
   const bracket = extractBracketBlocks(backtick.text);
-  let prose = bracket.text;
-  const blocks: QuestionCodeBlock[] = [...backtick.blocks, ...bracket.blocks];
+  const call = extractCallBlocks(bracket.text);
+  const assignment = extractAssignmentBlocks(call.text);
+  let prose = assignment.text;
+  const blocks: QuestionCodeBlock[] = [
+    ...backtick.blocks,
+    ...bracket.blocks,
+    ...call.blocks,
+    ...assignment.blocks,
+  ];
   if (blocks.length === 0) {
     const trailing = extractTrailingBareBlock(prose);
     if (trailing) {
@@ -555,6 +1489,37 @@ function splitProseSegment(text: string): QuestionSegment[] {
     ...blocks.map((block) => ({ type: "code" as const, ...block })),
   );
   return segments;
+}
+
+function splitProseSegment(text: string): QuestionSegment[] {
+  const lines = text.split("\n");
+  const segments: QuestionSegment[] = [];
+  let proseLines: string[] = [];
+  const flushProse = () => {
+    if (proseLines.length === 0) return;
+    const chunk = proseLines.join("\n");
+    proseLines = [];
+    if (!chunk.trim()) return;
+    segments.push(...splitInlineProseChunk(chunk));
+  };
+  for (const line of lines) {
+    const split = findProseCodeSplit(line);
+    if (!split) {
+      proseLines.push(line);
+      continue;
+    }
+    proseLines.push(split.prose);
+    flushProse();
+    const code = formatFlattenedCode(split.code);
+    const language = detectLanguage(code);
+    segments.push({
+      type: "code",
+      code,
+      ...(language ? { language } : {}),
+    });
+  }
+  flushProse();
+  return segments.length > 0 ? segments : [{ type: "text", text }];
 }
 
 export function parseQuestion(input: string | null | undefined): ParsedQuestion {
@@ -596,10 +1561,11 @@ export function splitHtmlCodeBlocks(html: string): {
     if (!root) return { html, blocks: [] };
     const blocks: QuestionCodeBlock[] = [];
     root.querySelectorAll("pre").forEach((node) => {
-      const code = (node.textContent ?? "")
+      const raw = (node.textContent ?? "")
         .replace(/\r\n?/g, "\n")
         .replace(/^\n+|\n+$/g, "");
-      if (code.trim()) {
+      if (raw.trim()) {
+        const code = formatFlattenedCode(raw);
         const languageClass = `${node.className} ${
           node.querySelector("code")?.className ?? ""
         }`;
@@ -615,7 +1581,9 @@ export function splitHtmlCodeBlocks(html: string): {
       if (node.closest("pre")) return;
       const raw = node.textContent ?? "";
       if (!raw.includes("\n") || !raw.trim()) return;
-      const code = raw.replace(/\r\n?/g, "\n").replace(/^\n+|\n+$/g, "");
+      const code = formatFlattenedCode(
+        raw.replace(/\r\n?/g, "\n").replace(/^\n+|\n+$/g, ""),
+      );
       if (code.trim()) blocks.push({ code });
       node.remove();
     });
