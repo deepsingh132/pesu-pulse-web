@@ -821,6 +821,15 @@ export function ChatPage() {
     };
   }, [params, refetchThreads, setParams, toast]);
 
+  // ?compose=1 opens the new-message picker (used by the mini chat list).
+  useEffect(() => {
+    if (params.get("compose") !== "1") return;
+    setPickerOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete("compose");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
   // First conversation by default; pending requests stay in their own tab.
   useEffect(() => {
     if (activeId === null && chats.length > 0) {

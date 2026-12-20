@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Check,
   CheckCheck,
   ChevronDown,
@@ -7,6 +8,8 @@ import {
   ExternalLink,
   Loader2,
   MessageCircle,
+  PenLine,
+  Search,
   Send,
   X,
 } from "lucide-react";
@@ -75,6 +78,28 @@ interface ScrollMemory {
   atBottom: boolean;
 }
 
+type OverlayView = { kind: "list" } | { kind: "thread"; threadId: number };
+
+function viewKey(view: OverlayView): string {
+  return view.kind === "list" ? "list" : `thread:${view.threadId}`;
+}
+
+function viewFocusKey(view: OverlayView): string {
+  return view.kind === "list" ? "list" : String(view.threadId);
+}
+
+function panelIdForView(view: OverlayView): string {
+  return view.kind === "list"
+    ? "mini-chat-panel-list"
+    : `mini-chat-panel-${view.threadId}`;
+}
+
+function addDockedView(prev: OverlayView[], view: OverlayView): OverlayView[] {
+  const key = viewKey(view);
+  const without = prev.filter((item) => viewKey(item) !== key);
+  return [...without, view].slice(-MAX_DOCKED);
+}
+
 type AvatarTone = "sky" | "lime" | "amber" | "muted";
 
 const AVATAR_TONE_CLASSES: Record<AvatarTone, string> = {
@@ -85,9 +110,9 @@ const AVATAR_TONE_CLASSES: Record<AvatarTone, string> = {
 };
 
 const AUTHOR_TONES = [
-  { text: "text-sky", avatar: "bg-sky/10 text-sky" },
-  { text: "text-amber", avatar: "bg-amber/10 text-amber" },
-  { text: "text-lime", avatar: "bg-lime/10 text-lime" },
+  { key: "sky", text: "text-sky", avatar: "bg-sky/10 text-sky" },
+  { key: "amber", text: "text-amber", avatar: "bg-amber/10 text-amber" },
+  { key: "lime", text: "text-lime", avatar: "bg-lime/10 text-lime" },
 ] as const;
 
 function mergeMessages(prev: ChatMessage[], batch: ChatMessage[]): ChatMessage[] {
@@ -206,6 +231,14 @@ function sectionAvatarLabel(title: string): string {
   return initials(sectionLabel(title));
 }
 
+function authorTone(name: string) {
+  let hash = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+  }
+  return AUTHOR_TONES[hash % AUTHOR_TONES.length];
+}
+
 function avatarForThread(thread: ChatThread): {
   label: string;
   tone: AvatarTone;
@@ -213,21 +246,16 @@ function avatarForThread(thread: ChatThread): {
   if (thread.kind === "section") {
     return { label: sectionAvatarLabel(thread.title), tone: "lime" };
   }
+  if (thread.kind === "club") {
+    return { label: initials(thread.title), tone: "sky" };
+  }
   if (thread.request_status === "pending" && !thread.requested_by_me) {
     return { label: initials(thread.title), tone: "amber" };
   }
   if (thread.blocked_by_me) {
     return { label: initials(thread.title), tone: "muted" };
   }
-  return { label: initials(thread.title), tone: "sky" };
-}
-
-function authorTone(name: string) {
-  let hash = 0;
-  for (let index = 0; index < name.length; index += 1) {
-    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
-  }
-  return AUTHOR_TONES[hash % AUTHOR_TONES.length];
+  return { label: initials(thread.title), tone: authorTone(thread.title).key };
 }
 
 function directStatus(thread: ChatThread): {
@@ -253,12 +281,43 @@ function directStatus(thread: ChatThread): {
 }
 
 function roomMeta(thread: ChatThread, sectionData: SectionPayload | null): string {
+  if (thread.kind === "club") {
+    return thread.subtitle?.trim() || "Club room";
+  }
   if (sectionData) {
     const total = sectionData.total ?? sectionData.members.length;
     const online = sectionData.members.filter((member) => member.online).length;
     return `${total} member${total === 1 ? "" : "s"} · ${online} online`;
   }
   return thread.subtitle?.trim() || "Section room";
+}
+
+function shortAgo(iso: string | null | undefined): string {
+  const date = toDate(iso);
+  if (!date) return "";
+  const diff = Math.max(0, Date.now() - date.getTime());
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const today = new Date();
+  const todayStart = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  ).getTime();
+  const dateStart = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+  const days = Math.round((todayStart - dateStart) / 86_400_000);
+  if (days === 1) return "Yesterday";
+  if (days > 1 && days < 7) {
+    return date.toLocaleDateString("en-IN", { weekday: "short" });
+  }
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
 function replyText(reply: ChatReplyPreview): string {
@@ -280,7 +339,7 @@ function threadPreview(
   const latest = messages?.length ? messages[messages.length - 1] : null;
   if (latest) {
     const body = messagePreviewText(latest);
-    if (thread.kind === "section") {
+    if (thread.kind !== "dm") {
       return `${latest.is_mine ? "You" : firstName(latest.author_name)}: ${body}`;
     }
     return latest.is_mine ? `You: ${body}` : body;
@@ -320,12 +379,22 @@ function MiniAvatar({
   photo: string | null;
   label: string;
   tone: AvatarTone;
-  size: "header" | "dock";
+  size: "header" | "dock" | "row";
   online?: boolean;
 }) {
   const [broken, setBroken] = useState(false);
-  const dimension = size === "header" ? "size-[34px]" : "size-[30px]";
-  const dotSize = size === "header" ? "size-[10px]" : "size-[8px]";
+  const dimension =
+    size === "header"
+      ? "size-8"
+      : size === "row"
+        ? "size-[38px]"
+        : "size-[30px]";
+  const dotSize =
+    size === "header"
+      ? "size-[9px]"
+      : size === "row"
+        ? "size-[10px]"
+        : "size-[8px]";
   return (
     <span className="relative inline-flex shrink-0">
       {photo && !broken ? (
@@ -633,25 +702,412 @@ function TypingPill({ names }: { names: string[] }) {
   );
 }
 
+function threadBadge(
+  thread: ChatThread,
+): { label: string; tone: "lime" | "amber" | "sky" } | null {
+  if (thread.kind === "section") return { label: "ROOM", tone: "lime" };
+  if (thread.kind === "club") return { label: "CLUB", tone: "lime" };
+  if (thread.request_status === "pending") {
+    return thread.requested_by_me
+      ? { label: "SENT", tone: "sky" }
+      : { label: "REQUEST", tone: "amber" };
+  }
+  return null;
+}
+
+const BADGE_TONE_CLASSES: Record<"lime" | "amber" | "sky", string> = {
+  lime: "border-lime/25 bg-lime/10 text-lime",
+  amber: "border-amber/25 bg-amber/10 text-amber",
+  sky: "border-sky/25 bg-sky/10 text-sky",
+};
+
+function ChatListWindow({
+  threads,
+  totalUnread,
+  typingByThread,
+  previewFor,
+  onPickThread,
+  onCompose,
+  onMinimize,
+  onClose,
+}: {
+  threads: ChatThread[];
+  totalUnread: number;
+  typingByThread: Record<number, string[]>;
+  previewFor: (thread: ChatThread) => string;
+  onPickThread: (threadId: number) => void;
+  onCompose: () => void;
+  onMinimize: (focusToggle: boolean) => void;
+  onClose: (focusToggle: boolean) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [scrollbar, setScrollbar] = useState({
+    visible: false,
+    top: 0,
+    height: 0,
+  });
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const measureScrollbar = useCallback(() => {
+    const el = listRef.current;
+    if (!el) {
+      setScrollbar((prev) =>
+        prev.visible ? { visible: false, top: 0, height: 0 } : prev,
+      );
+      return;
+    }
+    const track = el.clientHeight - 16;
+    const scrollable = el.scrollHeight > el.clientHeight + 1 && track > 0;
+    if (!scrollable) {
+      setScrollbar((prev) =>
+        prev.visible ? { visible: false, top: 0, height: 0 } : prev,
+      );
+      return;
+    }
+    const thumbHeight = Math.max(
+      28,
+      Math.round((el.clientHeight / el.scrollHeight) * track),
+    );
+    const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+    const maxTop = Math.max(0, track - thumbHeight);
+    const top = Math.round((el.scrollTop / maxScroll) * maxTop);
+    setScrollbar((prev) =>
+      prev.visible && prev.top === top && prev.height === thumbHeight
+        ? prev
+        : { visible: true, top, height: thumbHeight },
+    );
+  }, []);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const rows = threads
+    .map((thread) => ({
+      thread,
+      preview: previewFor(thread),
+      typing: (typingByThread[thread.id]?.length ?? 0) > 0,
+    }))
+    .filter(({ thread, preview }) => {
+      if (!normalizedQuery) return true;
+      const haystack = `${thread.title} ${thread.subtitle ?? ""} ${
+        thread.last_message ?? ""
+      } ${preview}`.toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+
+  useEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    measureScrollbar();
+  }, [measureScrollbar, rows.length, query]);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => measureScrollbar());
+    observer.observe(el);
+    window.addEventListener("resize", measureScrollbar);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureScrollbar);
+    };
+  }, [measureScrollbar]);
+
+  return (
+    <>
+      <div className="flex h-[60px] w-full shrink-0 items-center gap-2 px-3">
+        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-lime/10 text-lime">
+          <MessageCircle
+            className="size-[15px]"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+        </span>
+        <p className="shrink-0 text-[14px] font-semibold leading-4 text-ink">
+          Chats
+        </p>
+        {totalUnread > 0 ? (
+          <span className="inline-flex h-5 shrink-0 items-center justify-center rounded-full border border-lime/25 bg-lime/10 px-2 text-[10px] font-semibold leading-4 text-lime">
+            {totalUnread} unread
+          </span>
+        ) : null}
+        <span className="min-w-[1px] flex-1" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={onCompose}
+            aria-label="New message"
+            title="New message"
+            className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
+          >
+            <PenLine className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            id="mini-chat-toggle-list"
+            onClick={(event) => onMinimize(event.detail === 0)}
+            aria-label="Minimize conversation"
+            title="Minimize conversation"
+            aria-expanded={true}
+            aria-controls="mini-chat-panel-list"
+            className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
+          >
+            <ChevronDown className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={(event) => onClose(event.detail === 0)}
+            aria-label="Close conversation"
+            title="Close conversation"
+            className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
+          >
+            <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <div className="mini-chat-window-body flex min-h-0 flex-1 flex-col">
+        <div className="flex w-full shrink-0 flex-col px-3 pb-[10px]">
+          <div className="flex h-[34px] w-full items-center gap-2 rounded-[10px] border border-line bg-surface px-[10px] transition focus-within:border-lime/50">
+            <Search
+              className="size-[15px] shrink-0 text-muted"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <input
+              ref={inputRef}
+              autoFocus
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && rows.length > 0) {
+                  event.preventDefault();
+                  onPickThread(rows[0].thread.id);
+                }
+              }}
+              placeholder="Search chats and rooms"
+              aria-label="Search chats and rooms"
+              className="mini-chat-search h-full min-w-0 flex-1 bg-transparent text-[12px] leading-4 text-ink outline-none placeholder:text-muted focus:outline-none focus-visible:outline-none"
+            />
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1 bg-canvas">
+          <div
+            ref={listRef}
+            onScroll={measureScrollbar}
+            className="mini-chat-list-scroll h-full overflow-y-auto overscroll-contain"
+          >
+            {rows.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-1.5 px-6 text-center">
+                <p className="text-[13px] font-semibold leading-4 text-ink">
+                  No chats found
+                </p>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  {query.trim()
+                    ? "Try another name or room."
+                    : "Start a conversation with someone from your section or course."}
+                </p>
+                <button
+                  type="button"
+                  onClick={onCompose}
+                  className="mt-1.5 inline-flex h-8 items-center justify-center gap-1.5 rounded-[10px] bg-lime px-3 text-[11px] font-semibold text-on-primary transition hover:bg-primary-hover"
+                >
+                  <PenLine
+                    className="size-3.5"
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                  New message
+                </button>
+              </div>
+            ) : (
+              rows.map(({ thread, preview, typing }) => {
+                const avatar = avatarForThread(thread);
+                const badge = threadBadge(thread);
+                const timeLabel = shortAgo(thread.last_message_at);
+                return (
+                  <button
+                    key={thread.id}
+                    type="button"
+                    onClick={() => onPickThread(thread.id)}
+                    className="flex h-[68px] w-full shrink-0 items-center gap-[10px] border-b border-line px-3 py-2.5 text-left transition hover:bg-elevated/40 focus-visible:outline-offset-[-2px]"
+                  >
+                    <MiniAvatar
+                      photo={thread.photo}
+                      label={avatar.label}
+                      tone={avatar.tone}
+                      size="row"
+                      online={thread.kind === "dm" && thread.online === true}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col items-start gap-[2px]">
+                      <span className="flex w-full min-w-0 items-center gap-[5px]">
+                        <span className="min-w-0 truncate text-[13px] font-semibold leading-4 text-ink">
+                          {thread.title}
+                        </span>
+                        {badge ? (
+                          <span
+                            className={cx(
+                              "inline-flex h-4 shrink-0 items-center justify-center rounded-[4px] border px-[5px] text-[8px] font-semibold leading-4 tracking-[0.06em] uppercase",
+                              BADGE_TONE_CLASSES[badge.tone],
+                            )}
+                          >
+                            {badge.label}
+                          </span>
+                        ) : null}
+                        <span className="min-w-[1px] flex-1" aria-hidden="true" />
+                        <span className="shrink-0 text-[10px] font-normal leading-[14px] text-dim">
+                          {timeLabel}
+                        </span>
+                      </span>
+                      <span className="flex w-full min-w-0 items-center gap-[6px]">
+                        <span
+                          className={cx(
+                            "min-w-0 flex-1 truncate text-[11.5px] leading-4",
+                            typing
+                              ? "font-medium text-lime"
+                              : "font-normal text-muted",
+                          )}
+                        >
+                          {typing ? "typing…" : preview}
+                        </span>
+                        {thread.unread > 0 ? (
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-lime px-[6px] text-[10.5px] font-semibold leading-4 text-on-primary">
+                            <span aria-hidden="true">
+                              {thread.unread > 99 ? "99+" : thread.unread}
+                            </span>
+                            <span className="sr-only">
+                              {thread.unread} unread message
+                              {thread.unread === 1 ? "" : "s"}
+                            </span>
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+          {scrollbar.visible ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-2 right-1 top-2 w-1 rounded-full bg-line/55"
+            >
+              <div
+                className="absolute left-0 w-1 rounded-full bg-dim/75"
+                style={{ top: scrollbar.top, height: scrollbar.height }}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ChatsDockBar({
+  unread,
+  preview,
+  onExpand,
+  onClose,
+}: {
+  unread: number;
+  preview: string;
+  onExpand: (focusToggle: boolean) => void;
+  onClose: (focusToggle: boolean) => void;
+}) {
+  return (
+    <div className="mini-chat-dock pointer-events-auto flex h-[54px] w-full items-center gap-2 overflow-hidden rounded-[14px] border border-line bg-elevated pl-[10px] pr-2 shadow-[0_2px_8px_0_rgba(0,0,0,0.30),0_14px_36px_0_rgba(0,0,0,0.48)]">
+      <button
+        type="button"
+        onClick={(event) => onExpand(event.detail === 0)}
+        aria-label="Expand chats"
+        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+      >
+        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-lime/10 text-lime">
+          <MessageCircle
+            className="size-[15px]"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="block max-w-full truncate text-[12.5px] font-semibold leading-4 text-ink">
+            Chats
+          </span>
+          <span className="block max-w-full truncate text-[10.5px] font-normal leading-[14px] text-muted">
+            {preview}
+          </span>
+        </span>
+      </button>
+      <div className="flex shrink-0 items-center gap-1">
+        {unread > 0 ? (
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-lime px-[6px] text-[10.5px] font-semibold leading-4 text-on-primary">
+            <span aria-hidden="true">{unread > 99 ? "99+" : unread}</span>
+            <span className="sr-only">
+              {unread} unread message{unread === 1 ? "" : "s"}
+            </span>
+          </span>
+        ) : null}
+        <button
+          type="button"
+          id="mini-chat-toggle-list"
+          onClick={(event) => onExpand(event.detail === 0)}
+          aria-label="Expand conversation"
+          title="Expand conversation"
+          aria-expanded={false}
+          aria-controls="mini-chat-panel-list"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
+        >
+          <ChevronUp className="size-4" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={(event) => onClose(event.detail === 0)}
+          aria-label="Close conversation"
+          title="Close conversation"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
+        >
+          <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function WindowHeader({
   thread,
   sectionData,
+  onBack,
   onPopOut,
   onMinimize,
   onClose,
 }: {
   thread: ChatThread;
   sectionData: SectionPayload | null;
+  onBack: () => void;
   onPopOut: () => void;
   onMinimize: (focusToggle: boolean) => void;
   onClose: (focusToggle: boolean) => void;
 }) {
   const avatar = avatarForThread(thread);
-  const status = thread.kind === "section" ? null : directStatus(thread);
+  const isRoom = thread.kind !== "dm";
+  const status = isRoom ? null : directStatus(thread);
+  const roomBadge = thread.kind === "section" ? "ROOM" : "CLUB";
   const iconButton =
-    "flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink";
+    "flex size-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink";
   return (
-    <div className="flex h-[60px] w-full shrink-0 items-center gap-[10px] overflow-hidden px-3">
+    <div className="flex h-[60px] w-full shrink-0 items-center gap-2 overflow-hidden px-[10px]">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back to chats"
+        title="Back to chats"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-elevated"
+      >
+        <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
+      </button>
       <MiniAvatar
         photo={thread.photo}
         label={avatar.label}
@@ -663,10 +1119,10 @@ function WindowHeader({
         <p className="truncate text-[13px] font-semibold leading-4 text-ink">
           {thread.title}
         </p>
-        {thread.kind === "section" ? (
+        {isRoom ? (
           <div className="flex min-w-0 items-center gap-[5px] overflow-hidden">
             <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-[4px] border border-lime/25 bg-lime/10 px-[5px] text-[8px] font-semibold leading-4 tracking-[0.06em] text-lime">
-              ROOM
+              {roomBadge}
             </span>
             <p className="truncate text-[10.5px] font-normal leading-[14px] text-muted">
               {roomMeta(thread, sectionData)}
@@ -689,7 +1145,7 @@ function WindowHeader({
           </div>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           onClick={onPopOut}
@@ -857,9 +1313,8 @@ export function MiniMessenger({
   const { enabled: lowData } = useLowData();
   const visible = useDocumentVisible();
 
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [dockedIds, setDockedIds] = useState<number[]>([]);
-  const [lastThreadId, setLastThreadId] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<OverlayView | null>(null);
+  const [docked, setDocked] = useState<OverlayView[]>([]);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [replyTargets, setReplyTargets] = useState<
     Record<number, ChatReplyPreview | null>
@@ -875,17 +1330,13 @@ export function MiniMessenger({
   );
   const threadByIdRef = useRef(threadById);
   threadByIdRef.current = threadById;
-  const threadsRef = useRef(threads);
-  threadsRef.current = threads;
   const refetchRef = useRef(refetchThreads);
   refetchRef.current = refetchThreads;
 
-  const expandedRef = useRef<number | null>(expandedId);
-  expandedRef.current = expandedId;
-  const dockedRef = useRef<number[]>(dockedIds);
-  dockedRef.current = dockedIds;
-  const lastThreadIdRef = useRef<number | null>(lastThreadId);
-  lastThreadIdRef.current = lastThreadId;
+  const expandedRef = useRef<OverlayView | null>(expanded);
+  expandedRef.current = expanded;
+  const dockedRef = useRef<OverlayView[]>(docked);
+  dockedRef.current = docked;
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
   const replyTargetsRef = useRef(replyTargets);
@@ -908,28 +1359,47 @@ export function MiniMessenger({
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
-  const focusToggleRef = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const focusToggleRef = useRef<string | null>(null);
   const focusLauncherRef = useRef(false);
 
-  const expandedThread = expandedId !== null ? threadById.get(expandedId) ?? null : null;
-  const dockedThreads = dockedIds
-    .map((id) => threadById.get(id))
-    .filter((thread): thread is ChatThread => Boolean(thread));
-  const totalUnread = useMemo(
+  const expandedThreadId =
+    expanded?.kind === "thread" ? expanded.threadId : null;
+  const expandedThread =
+    expandedThreadId !== null
+      ? threadById.get(expandedThreadId) ?? null
+      : null;
+  const effectiveExpanded: OverlayView | null =
+    expanded?.kind === "list"
+      ? expanded
+      : expanded && expandedThread
+        ? expanded
+        : null;
+  const visibleDocked = useMemo(
     () =>
-      threads
-        .filter((thread) => thread.kind !== "club")
-        .reduce((total, thread) => total + thread.unread, 0),
+      docked.filter(
+        (view) => view.kind === "list" || threadById.has(view.threadId),
+      ),
+    [docked, threadById],
+  );
+  const totalUnread = useMemo(
+    () => threads.reduce((total, thread) => total + thread.unread, 0),
     [threads],
   );
+  const openThreadIds = useMemo(() => {
+    const ids = new Set<number>();
+    if (expandedThreadId !== null) ids.add(expandedThreadId);
+    for (const view of visibleDocked) {
+      if (view.kind === "thread") ids.add(view.threadId);
+    }
+    return ids;
+  }, [expandedThreadId, visibleDocked]);
   const sectionOpen = useMemo(
     () =>
       threads.some(
-        (thread) =>
-          thread.kind === "section" &&
-          (thread.id === expandedId || dockedIds.includes(thread.id)),
+        (thread) => thread.kind === "section" && openThreadIds.has(thread.id),
       ),
-    [threads, expandedId, dockedIds],
+    [threads, openThreadIds],
   );
   const { data: sectionData } = useApi<SectionPayload>(
     sectionOpen ? "/section" : null,
@@ -1024,23 +1494,21 @@ export function MiniMessenger({
     if (!Number.isFinite(threadId)) return;
     if (event.type === "chat.message") {
       void refetchRef.current(true);
-      if (
-        threadId === expandedRef.current ||
-        dockedRef.current.includes(threadId)
-      ) {
+      const currentExpanded =
+        expandedRef.current?.kind === "thread"
+          ? expandedRef.current.threadId
+          : null;
+      const openInDock = dockedRef.current.some(
+        (view) => view.kind === "thread" && view.threadId === threadId,
+      );
+      if (threadId === currentExpanded || openInDock) {
         void pullThread(threadId, {
-          markRead: threadId === expandedRef.current && visibleRef.current,
+          markRead: threadId === currentExpanded && visibleRef.current,
         });
       }
     } else if (event.type === "chat.typing") {
       const name = typeof payload.name === "string" ? payload.name.trim() : "";
-      if (!name) return;
-      if (
-        threadId !== expandedRef.current &&
-        !dockedRef.current.includes(threadId)
-      ) {
-        return;
-      }
+      if (!name || !threadByIdRef.current.has(threadId)) return;
       setTypingByThread((prev) => {
         const current = prev[threadId] ?? [];
         return {
@@ -1069,8 +1537,8 @@ export function MiniMessenger({
   });
 
   useEffect(() => {
-    if (expandedId === null || !visible) return;
-    const id = expandedId;
+    if (expandedThreadId === null || !visible) return;
+    const id = expandedThreadId;
     let cancelled = false;
     const pollMs = lowData ? 15_000 : wsConnected ? 15_000 : POLL_MS;
     const tick = () => {
@@ -1082,34 +1550,48 @@ export function MiniMessenger({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [expandedId, visible, lowData, wsConnected, pullThread]);
+  }, [expandedThreadId, visible, lowData, wsConnected, pullThread]);
 
   // Catch up open docks if the 30s thread list poll is fresher than the cache.
   useEffect(() => {
-    const openIds = new Set<number>();
-    if (expandedId !== null) openIds.add(expandedId);
-    for (const id of dockedIds) openIds.add(id);
-    for (const id of openIds) {
+    for (const id of openThreadIds) {
       const thread = threadById.get(id);
       if (!thread) continue;
       const known = lastIdByThread.current.get(id) ?? 0;
       if (thread.last_id > known && !inFlightRef.current.has(id)) {
         void pullThread(id, {
-          markRead: id === expandedId && visible,
+          markRead: id === expandedThreadId && visible,
         });
       }
     }
-  }, [threads, expandedId, dockedIds, visible, pullThread, threadById]);
+  }, [
+    threads,
+    expandedThreadId,
+    openThreadIds,
+    visible,
+    pullThread,
+    threadById,
+  ]);
 
   useEffect(() => {
     if (!threadsReady) return;
     const ids = new Set(threads.map((thread) => thread.id));
-    if (expandedId !== null && !ids.has(expandedId)) setExpandedId(null);
-    if (dockedIds.some((id) => !ids.has(id))) {
-      setDockedIds((prev) => prev.filter((id) => ids.has(id)));
+    if (
+      expanded?.kind === "thread" &&
+      !ids.has(expanded.threadId)
+    ) {
+      setExpanded(null);
     }
-    if (lastThreadId !== null && !ids.has(lastThreadId)) setLastThreadId(null);
-  }, [threadsReady, threads, expandedId, dockedIds, lastThreadId]);
+    if (
+      docked.some(
+        (view) => view.kind === "thread" && !ids.has(view.threadId),
+      )
+    ) {
+      setDocked((prev) =>
+        prev.filter((view) => view.kind === "list" || ids.has(view.threadId)),
+      );
+    }
+  }, [threadsReady, threads, expanded, docked]);
 
   useEffect(() => {
     return () => {
@@ -1121,9 +1603,9 @@ export function MiniMessenger({
   }, []);
 
   // Keep the app's floating companion out of the mini messenger's corner.
-  const mode = expandedThread
+  const mode = effectiveExpanded
     ? "window"
-    : dockedThreads.length > 0
+    : visibleDocked.length > 0
       ? "dock"
       : "launcher";
   useEffect(() => {
@@ -1138,9 +1620,9 @@ export function MiniMessenger({
   // collapse/expand, or to the launcher when the last conversation closes.
   useEffect(() => {
     if (focusToggleRef.current !== null) {
-      const id = focusToggleRef.current;
+      const suffix = focusToggleRef.current;
       focusToggleRef.current = null;
-      const toggle = document.getElementById(`mini-chat-toggle-${id}`);
+      const toggle = document.getElementById(`mini-chat-toggle-${suffix}`);
       if (toggle instanceof HTMLElement) {
         toggle.focus();
       }
@@ -1148,53 +1630,69 @@ export function MiniMessenger({
     }
     if (focusLauncherRef.current) {
       focusLauncherRef.current = false;
-      if (expandedThread === null && dockedThreads.length === 0) {
+      if (effectiveExpanded === null && visibleDocked.length === 0) {
         launcherRef.current?.focus();
       }
     }
-  }, [expandedId, dockedIds, expandedThread, dockedThreads.length]);
+  }, [expanded, docked, effectiveExpanded, visibleDocked.length]);
 
-  const openThread = useCallback((threadId: number, focusToggle = false) => {
-    const thread = threadByIdRef.current.get(threadId);
-    if (!thread) return;
-    const currentExpanded = expandedRef.current;
-    if (currentExpanded !== null && currentExpanded !== threadId) {
-      const container = messagesRef.current;
-      if (container) {
-        const atBottom =
-          container.scrollHeight - container.scrollTop - container.clientHeight <= 80;
-        scrollMemoryRef.current.set(currentExpanded, {
-          top: container.scrollTop,
-          atBottom,
+  const expandView = useCallback(
+    (
+      view: OverlayView,
+      options: { focusToggle?: boolean; replaceCurrent?: boolean } = {},
+    ) => {
+      if (view.kind === "thread" && !threadByIdRef.current.has(view.threadId)) {
+        return;
+      }
+      const current = expandedRef.current;
+      if (current?.kind === "thread" && viewKey(current) !== viewKey(view)) {
+        const container = messagesRef.current;
+        if (container) {
+          const atBottom =
+            container.scrollHeight -
+              container.scrollTop -
+              container.clientHeight <=
+            80;
+          scrollMemoryRef.current.set(current.threadId, {
+            top: container.scrollTop,
+            atBottom,
+          });
+        }
+      }
+      if (current && viewKey(current) !== viewKey(view) && !options.replaceCurrent) {
+        setDocked((prev) => addDockedView(prev, current));
+      }
+      setDocked((prev) =>
+        prev.filter((item) => viewKey(item) !== viewKey(view)),
+      );
+      setExpanded(view);
+      if (options.focusToggle) {
+        focusToggleRef.current = viewFocusKey(view);
+      } else if (view.kind === "thread") {
+        window.requestAnimationFrame(() => {
+          sectionRef.current?.focus({ preventScroll: true });
         });
       }
-      setDockedIds((prev) => {
-        const without = prev.filter((id) => id !== threadId);
-        const withOld = without.includes(currentExpanded)
-          ? without
-          : [...without, currentExpanded];
-        return withOld.slice(-MAX_DOCKED);
-      });
-    } else {
-      setDockedIds((prev) => prev.filter((id) => id !== threadId));
-    }
-    setExpandedId(threadId);
-    setLastThreadId(threadId);
-    if (focusToggle) focusToggleRef.current = threadId;
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent<{ threadId?: number }>).detail;
       const threadId = Number(detail?.threadId);
-      if (Number.isFinite(threadId)) openThread(threadId);
+      if (!Number.isFinite(threadId)) return;
+      const current = expandedRef.current;
+      expandView(
+        { kind: "thread", threadId },
+        { replaceCurrent: current?.kind === "list" },
+      );
     };
     window.addEventListener(MINI_CHAT_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(MINI_CHAT_OPEN_EVENT, onOpen);
-  }, [openThread]);
+  }, [expandView]);
 
   function captureScrollPosition(threadId: number) {
-    if (expandedRef.current !== threadId) return;
     const container = messagesRef.current;
     if (!container) return;
     const atBottom =
@@ -1205,58 +1703,54 @@ export function MiniMessenger({
     });
   }
 
-  function minimizeThread(threadId: number, focusToggle = true) {
-    if (expandedRef.current !== threadId) return;
-    captureScrollPosition(threadId);
-    setExpandedId(null);
-    setDockedIds((prev) => {
-      const without = prev.filter((id) => id !== threadId);
-      return [...without, threadId].slice(-MAX_DOCKED);
-    });
+  function minimizeView(view: OverlayView, focusToggle = true) {
+    const current = expandedRef.current;
+    if (!current || viewKey(current) !== viewKey(view)) return;
+    if (view.kind === "thread") captureScrollPosition(view.threadId);
+    setExpanded(null);
+    setDocked((prev) => addDockedView(prev, view));
     restoredThreadRef.current = null;
-    if (focusToggle) focusToggleRef.current = threadId;
+    if (focusToggle) focusToggleRef.current = viewFocusKey(view);
   }
 
-  function closeThread(threadId: number, focusToggle = false) {
-    const wasExpanded = expandedRef.current === threadId;
-    const remainingDocks = dockedRef.current.filter((id) => id !== threadId);
-    setDockedIds(remainingDocks);
+  function closeView(view: OverlayView, focusToggle = false) {
+    const key = viewKey(view);
+    const wasExpanded =
+      expandedRef.current !== null && viewKey(expandedRef.current) === key;
+    const remainingDocks = dockedRef.current.filter(
+      (item) => viewKey(item) !== key,
+    );
+    setDocked(remainingDocks);
     if (wasExpanded) {
-      setExpandedId(null);
+      setExpanded(null);
       restoredThreadRef.current = null;
     }
     if (!focusToggle) return;
-    const expandedStillOpen =
-      !wasExpanded && expandedRef.current !== null;
-    if (expandedStillOpen && expandedRef.current !== null) {
-      focusToggleRef.current = expandedRef.current;
+    const expandedStillOpen = wasExpanded ? null : expandedRef.current;
+    if (expandedStillOpen) {
+      focusToggleRef.current = viewFocusKey(expandedStillOpen);
     } else if (remainingDocks.length > 0) {
-      focusToggleRef.current = remainingDocks[remainingDocks.length - 1];
+      focusToggleRef.current = viewFocusKey(
+        remainingDocks[remainingDocks.length - 1],
+      );
     } else {
       focusLauncherRef.current = true;
     }
   }
 
-  function handleLauncherClick(focusToggle: boolean) {
-    const available = threadsRef.current.filter((thread) => thread.kind !== "club");
-    if (!available.length) {
-      navigate("/chat");
-      return;
-    }
-    const last = lastThreadIdRef.current;
-    const lastThread = last !== null ? threadByIdRef.current.get(last) : undefined;
-    if (lastThread && lastThread.kind !== "club") {
-      openThread(lastThread.id, focusToggle);
-      return;
-    }
-    const sorted = [...available].sort((a, b) => {
-      const aTime = toDate(a.last_message_at)?.getTime() ?? 0;
-      const bTime = toDate(b.last_message_at)?.getTime() ?? 0;
-      if (bTime !== aTime) return bTime - aTime;
-      return b.last_id - a.last_id;
-    });
-    if (sorted[0]) openThread(sorted[0].id, focusToggle);
-    else navigate("/chat");
+  function backToChatList() {
+    const current = expandedRef.current;
+    if (current?.kind === "thread") captureScrollPosition(current.threadId);
+    setDocked((prev) => prev.filter((view) => view.kind !== "list"));
+    setExpanded({ kind: "list" });
+  }
+
+  function handleLauncherClick(_focusToggle: boolean) {
+    expandView({ kind: "list" }, { replaceCurrent: true });
+  }
+
+  function handleCompose() {
+    navigate("/chat?compose=1");
   }
 
   function updateDraft(threadId: number, value: string) {
@@ -1424,8 +1918,8 @@ export function MiniMessenger({
     : 0;
 
   useEffect(() => {
-    if (expandedId === null) restoredThreadRef.current = null;
-  }, [expandedId]);
+    if (expandedThreadId === null) restoredThreadRef.current = null;
+  }, [expandedThreadId]);
 
   useLayoutEffect(() => {
     if (!expandedThread || !activeLoaded) return;
@@ -1486,27 +1980,45 @@ export function MiniMessenger({
     }, 1500);
   }
 
-  const dockedSpace = dockedThreads.length * 62;
+  const dockedSpace = visibleDocked.length * 62;
   const containerStyle = {
     "--mini-dock-space": `${dockedSpace}px`,
   } as CSSProperties;
 
   const composerPlaceholder = expandedThread
-    ? expandedThread.kind === "section"
+    ? expandedThread.kind !== "dm"
       ? `Message ${sectionLabel(expandedThread.title)}…`
       : `Message ${firstName(expandedThread.title)}…`
     : "";
+  const typingThread = threads.find(
+    (thread) => (typingByThread[thread.id]?.length ?? 0) > 0,
+  );
+  const chatsDockPreview =
+    [
+      totalUnread > 0 ? `${totalUnread} unread` : null,
+      typingThread
+        ? `${firstName(typingByThread[typingThread.id][0])} is typing…`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "All caught up";
 
   return (
     <div
       className="mini-messenger pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-[15px] z-40 flex w-[min(360px,calc(100vw-30px))] flex-col items-end gap-2 lg:bottom-6 lg:right-6 lg:w-[360px]"
       style={containerStyle}
     >
-      {expandedThread ? (
+      {effectiveExpanded ? (
         <section
-          id={`mini-chat-panel-${expandedThread.id}`}
+          ref={sectionRef}
+          tabIndex={-1}
+          id={panelIdForView(effectiveExpanded)}
           role="region"
-          aria-label={`Chat with ${expandedThread.title}`}
+          aria-label={
+            effectiveExpanded.kind === "list"
+              ? "Chats"
+              : `Chat with ${expandedThread?.title ?? ""}`
+          }
           onKeyDown={(event) => {
             if (event.key !== "Escape") return;
             const target = event.target as HTMLElement | null;
@@ -1518,19 +2030,56 @@ export function MiniMessenger({
             }
             event.preventDefault();
             event.stopPropagation();
-            minimizeThread(expandedThread.id);
+            minimizeView(effectiveExpanded, true);
           }}
-          className="mini-chat-window pointer-events-auto flex h-[600px] w-full flex-col overflow-hidden rounded-[16px] border border-line bg-elevated shadow-[0_4px_12px_0_rgba(0,0,0,0.32),0_24px_64px_0_rgba(0,0,0,0.55)]"
+          className="mini-chat-window pointer-events-auto flex h-[600px] w-full flex-col overflow-hidden rounded-[16px] border border-line bg-elevated shadow-[0_4px_12px_0_rgba(0,0,0,0.32),0_24px_64px_0_rgba(0,0,0,0.55)] outline-none"
         >
+          {effectiveExpanded.kind === "list" ? (
+            <ChatListWindow
+              threads={threads}
+              totalUnread={totalUnread}
+              typingByThread={typingByThread}
+              previewFor={(thread) =>
+                threadPreview(thread, messageState[thread.id]?.messages)
+              }
+              onPickThread={(threadId) =>
+                expandView(
+                  { kind: "thread", threadId },
+                  { replaceCurrent: true },
+                )
+              }
+              onCompose={handleCompose}
+              onMinimize={(focusToggle) =>
+                minimizeView({ kind: "list" }, focusToggle)
+              }
+              onClose={(focusToggle) =>
+                closeView({ kind: "list" }, focusToggle)
+              }
+            />
+          ) : expandedThread ? (
+            <>
           <WindowHeader
             thread={expandedThread}
             sectionData={sectionData}
-            onPopOut={() => navigate(`/chat?thread=${expandedThread.id}`)}
+            onBack={backToChatList}
+            onPopOut={() =>
+              navigate(
+                expandedThread.kind === "club" && expandedThread.club_id
+                  ? `/clubs?club=${expandedThread.club_id}`
+                  : `/chat?thread=${expandedThread.id}`,
+              )
+            }
             onMinimize={(focusToggle) =>
-              minimizeThread(expandedThread.id, focusToggle)
+              minimizeView(
+                { kind: "thread", threadId: expandedThread.id },
+                focusToggle,
+              )
             }
             onClose={(focusToggle) =>
-              closeThread(expandedThread.id, focusToggle)
+              closeView(
+                { kind: "thread", threadId: expandedThread.id },
+                focusToggle,
+              )
             }
           />
           <div className="mini-chat-window-body flex min-h-0 flex-1 flex-col">
@@ -1541,7 +2090,7 @@ export function MiniMessenger({
                 aria-label={`Messages in ${expandedThread.title}`}
                 className={cx(
                   "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pb-[10px] pt-3",
-                  expandedThread.kind === "section" ? "gap-[9px]" : "gap-[7px]",
+                  expandedThread.kind !== "dm" ? "gap-[9px]" : "gap-[7px]",
                 )}
               >
                 {!activeLoaded ? (
@@ -1593,7 +2142,7 @@ export function MiniMessenger({
                         <div id={`mini-chat-message-${message.id}`}>
                           <MiniMessageRow
                             message={message}
-                            section={expandedThread.kind === "section"}
+                            section={expandedThread.kind !== "dm"}
                             canSend={expandedThread.can_send !== false}
                             flash={flashId === message.id}
                             onReply={(target) =>
@@ -1724,22 +2273,53 @@ export function MiniMessenger({
               </div>
             )}
           </div>
+            </>
+          ) : null}
         </section>
       ) : null}
 
-      {dockedThreads.map((thread) => (
-        <DockBar
-          key={thread.id}
-          thread={thread}
-          preview={threadPreview(thread, messageState[thread.id]?.messages)}
-          typing={typingByThread[thread.id] ?? []}
-          unread={thread.unread}
-          onExpand={(focusToggle) => openThread(thread.id, focusToggle)}
-          onClose={(focusToggle) => closeThread(thread.id, focusToggle)}
-        />
-      ))}
+      {visibleDocked.map((view) => {
+        if (view.kind === "list") {
+          return (
+            <ChatsDockBar
+              key="list"
+              unread={totalUnread}
+              preview={chatsDockPreview}
+              onExpand={() =>
+                expandView({ kind: "list" }, { focusToggle: false })
+              }
+              onClose={(focusToggle) =>
+                closeView({ kind: "list" }, focusToggle)
+              }
+            />
+          );
+        }
+        const thread = threadById.get(view.threadId);
+        if (!thread) return null;
+        return (
+          <DockBar
+            key={`thread-${thread.id}`}
+            thread={thread}
+            preview={threadPreview(thread, messageState[thread.id]?.messages)}
+            typing={typingByThread[thread.id] ?? []}
+            unread={thread.unread}
+            onExpand={(focusToggle) =>
+              expandView(
+                { kind: "thread", threadId: thread.id },
+                { focusToggle },
+              )
+            }
+            onClose={(focusToggle) =>
+              closeView(
+                { kind: "thread", threadId: thread.id },
+                focusToggle,
+              )
+            }
+          />
+        );
+      })}
 
-      {!expandedThread && dockedThreads.length === 0 ? (
+      {effectiveExpanded === null && visibleDocked.length === 0 ? (
         <Launcher
           unread={totalUnread}
           onClick={handleLauncherClick}

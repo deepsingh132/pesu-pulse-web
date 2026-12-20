@@ -1415,6 +1415,22 @@ dialog.pulse-dialog::backdrop {
   min-height: 0;
 }
 
+.mini-chat-list-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mini-chat-list-scroll::-webkit-scrollbar {
+  display: none;
+}
+.mini-chat-search::-webkit-search-cancel-button,
+.mini-chat-search::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.mini-messenger .mini-chat-search:focus-visible {
+  outline: none;
+}
+
 .mini-chat-window {
   max-height: calc(
     100dvh - 9rem - env(safe-area-inset-bottom) - var(--mini-dock-space, 0px)

@@ -93,6 +93,28 @@ const roomThread: ChatThread = {
   blocked: false,
 };
 
+const clubThread: ChatThread = {
+  id: 66,
+  kind: "club",
+  title: "Coding Club",
+  subtitle: "12 members · Coding",
+  photo: null,
+  unread: 0,
+  last_message: "Hacknight RSVP closes tonight.",
+  last_message_at: nowOffset(3 * 60),
+  last_id: 12,
+  online: null,
+  last_seen_at: null,
+  peer_id: null,
+  club_id: 7,
+  request_status: "active",
+  requested_by_me: false,
+  can_accept: false,
+  can_send: true,
+  blocked_by_me: false,
+  blocked: false,
+};
+
 function extraThread(id: number, name: string): ChatThread {
   return {
     ...directThread,
@@ -232,6 +254,25 @@ function mockChatApi() {
     if (path.includes("/chat/threads/22/messages")) {
       return { messages: roomMessages, typing: [], receipts: [], deletions: [] };
     }
+    if (path.includes("/chat/threads/66/messages")) {
+      return {
+        messages: [
+          {
+            id: 30,
+            body: "Hacknight RSVP closes tonight.",
+            kind: "text",
+            deleted: false,
+            author_id: 5,
+            author_name: "Kabir Shah",
+            created_at: nowOffset(3 * 60),
+            is_mine: false,
+          },
+        ],
+        typing: [],
+        receipts: [],
+        deletions: [],
+      };
+    }
     if (path.includes("/chat/threads/")) {
       return { messages: [], typing: [], receipts: [], deletions: [] };
     }
@@ -280,6 +321,22 @@ function renderMessenger(
   return { refetchThreads };
 }
 
+async function openChatList(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /Chats/i }));
+  return await screen.findByRole("region", { name: "Chats" });
+}
+
+async function pickThread(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  const list = await screen.findByRole("region", { name: "Chats" });
+  await user.click(
+    within(list).getByRole("button", { name: new RegExp(name) }),
+  );
+  return await screen.findByRole("region", { name: `Chat with ${name}` });
+}
+
 beforeEach(() => {
   clearPrefetchedApi();
   toast.push.mockReset();
@@ -292,7 +349,7 @@ beforeEach(() => {
 });
 
 describe("MiniMessenger", () => {
-  it("opens the most recent chat from the launcher, minimizes to a dock and reopens", async () => {
+  it("opens the chat list from the launcher, opens a chat and returns with back", async () => {
     const user = userEvent.setup();
     renderMessenger();
 
@@ -301,17 +358,35 @@ describe("MiniMessenger", () => {
     });
     await user.click(launcher);
 
+    const list = await screen.findByRole("region", { name: "Chats" });
+    expect(within(list).getByText("2 unread")).toBeInTheDocument();
+    expect(
+      within(list).getByLabelText("Search chats and rooms"),
+    ).toHaveFocus();
+    expect(within(list).getByText("ROOM")).toBeInTheDocument();
+    expect(
+      within(list).getByRole("button", { name: /5A room/ }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(list).getByRole("button", { name: /Aarav Sharma/ }),
+    );
     const region = await screen.findByRole("region", {
       name: "Chat with Aarav Sharma",
     });
     expect(within(region).getByText("Active now")).toBeInTheDocument();
+    expect(
+      within(region).getByRole("button", { name: "Back to chats" }),
+    ).toHaveAttribute("title", "Back to chats");
     expect(
       within(region).getByRole("button", { name: "Open in Chat" }),
     ).toHaveAttribute("title", "Open in Chat");
     expect(
       within(region).getByRole("button", { name: "Minimize conversation" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(await within(region).findByText(/Did you finish the DBMS assignment/)).toBeInTheDocument();
+    expect(
+      await within(region).findByText(/Did you finish the DBMS assignment/),
+    ).toBeInTheDocument();
     expect(
       within(region).getByText("Then can you bring the ER diagram printout?"),
     ).toBeInTheDocument();
@@ -322,6 +397,22 @@ describe("MiniMessenger", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/chat/threads/11/read"),
     );
+
+    await user.click(
+      within(region).getByRole("button", { name: "Back to chats" }),
+    );
+    const backAtList = await screen.findByRole("region", { name: "Chats" });
+    expect(
+      within(backAtList).getByLabelText("Search chats and rooms"),
+    ).toHaveFocus();
+  });
+
+  it("minimizes a conversation to a dock and reopens it", async () => {
+    const user = userEvent.setup();
+    renderMessenger();
+    await openChatList(user);
+    const region = await pickThread(user, "Aarav Sharma");
+    await within(region).findByText(/Did you finish the DBMS assignment/);
 
     await user.click(
       within(region).getByRole("button", { name: "Minimize conversation" }),
@@ -344,11 +435,8 @@ describe("MiniMessenger", () => {
   it("sends on Enter and keeps the draft and reply target across minimize", async () => {
     const user = userEvent.setup();
     renderMessenger();
-
-    await user.click(screen.getByRole("button", { name: /Chats/i }));
-    const region = await screen.findByRole("region", {
-      name: "Chat with Aarav Sharma",
-    });
+    await openChatList(user);
+    const region = await pickThread(user, "Aarav Sharma");
     await within(region).findByText(/Did you finish the DBMS assignment/);
 
     const input = within(region).getByLabelText("Message Aarav Sharma");
@@ -430,11 +518,10 @@ describe("MiniMessenger", () => {
   });
 
   it("minimizes on Escape, returns focus to the dock toggle, and shows typing", async () => {
+    const user = userEvent.setup();
     renderMessenger();
-    fireEvent.click(screen.getByRole("button", { name: /Chats/i }));
-    const region = await screen.findByRole("region", {
-      name: "Chat with Aarav Sharma",
-    });
+    await openChatList(user);
+    const region = await pickThread(user, "Aarav Sharma");
     const input = await within(region).findByLabelText("Message Aarav Sharma");
     input.focus();
     fireEvent.keyDown(input, { key: "Escape" });
@@ -457,10 +544,8 @@ describe("MiniMessenger", () => {
     const user = userEvent.setup();
     renderMessenger();
 
-    await user.click(screen.getByRole("button", { name: /Chats/i }));
-    let region = await screen.findByRole("region", {
-      name: "Chat with Aarav Sharma",
-    });
+    await openChatList(user);
+    const region = await pickThread(user, "Aarav Sharma");
     await user.click(
       within(region).getByRole("button", { name: "Open in Chat" }),
     );
@@ -468,6 +553,94 @@ describe("MiniMessenger", () => {
 
     await user.click(
       within(region).getByRole("button", { name: "Close conversation" }),
+    );
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Chats.*2 unread messages/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("searches chats and rooms, handles no matches, and opens compose", async () => {
+    const user = userEvent.setup();
+    renderMessenger([roomThread, directThread, clubThread]);
+
+    const list = await openChatList(user);
+    act(() => {
+      realtime.handler?.({
+        type: "chat.typing",
+        data: { thread_id: 11, name: "Aarav Sharma" },
+      });
+    });
+    expect(await within(list).getByText("typing…")).toBeInTheDocument();
+
+    const search = within(list).getByLabelText("Search chats and rooms");
+    await user.type(search, "coding");
+    expect(
+      within(list).getByRole("button", { name: /Coding Club/ }),
+    ).toBeInTheDocument();
+    expect(within(list).queryByText("Aarav Sharma")).not.toBeInTheDocument();
+    expect(within(list).getByText("CLUB")).toBeInTheDocument();
+
+    await user.keyboard("{Enter}");
+    const clubRegion = await screen.findByRole("region", {
+      name: "Chat with Coding Club",
+    });
+    expect(within(clubRegion).getByText("CLUB")).toBeInTheDocument();
+    expect(await within(clubRegion).findByText("Hacknight RSVP closes tonight.")).toBeInTheDocument();
+
+    await user.click(
+      within(clubRegion).getByRole("button", { name: "Back to chats" }),
+    );
+    const reopenedList = await screen.findByRole("region", { name: "Chats" });
+    const nextSearch = within(reopenedList).getByLabelText(
+      "Search chats and rooms",
+    );
+    await waitFor(() => expect(nextSearch).toHaveFocus());
+
+    await user.type(nextSearch, "zzz");
+    expect(within(reopenedList).getByText("No chats found")).toBeInTheDocument();
+    const newMessage = within(reopenedList).getAllByRole("button", {
+      name: "New message",
+    })[0];
+    await user.click(newMessage);
+    expect(screen.getByTestId("location")).toHaveTextContent("/chat?compose=1");
+  });
+
+  it("minimizes the chat list to a Chats dock bar with total unread", async () => {
+    const user = userEvent.setup();
+    renderMessenger();
+
+    const list = await openChatList(user);
+    act(() => {
+      realtime.handler?.({
+        type: "chat.typing",
+        data: { thread_id: 11, name: "Aarav Sharma" },
+      });
+    });
+    await user.click(
+      within(list).getByRole("button", { name: "Minimize conversation" }),
+    );
+
+    expect(
+      screen.queryByRole("region", { name: "Chats" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("2 unread · Aarav is typing…"),
+    ).toBeInTheDocument();
+    const expand = screen.getByRole("button", { name: "Expand conversation" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(expand);
+    const reopened = await screen.findByRole("region", { name: "Chats" });
+    expect(
+      within(reopened).getByLabelText("Search chats and rooms"),
+    ).toHaveFocus();
+
+    await user.click(
+      within(reopened).getByRole("button", { name: "Minimize conversation" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Close conversation" }),
     );
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
     expect(
