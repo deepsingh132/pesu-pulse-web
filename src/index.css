@@ -1405,3 +1405,102 @@ dialog.pulse-dialog::backdrop {
     border-radius: 16px;
   }
 }
+
+/* --- Mini Messenger floating overlay ------------------------------------ */
+/* Icon controls in the mini messenger follow the overlay spec's 30–32px
+   targets rather than the app-wide 44px touch minimum. */
+.mini-messenger button[aria-label],
+.mini-messenger .tap-target {
+  min-width: 0;
+  min-height: 0;
+}
+
+.mini-chat-window {
+  max-height: calc(
+    100dvh - 9rem - env(safe-area-inset-bottom) - var(--mini-dock-space, 0px)
+  );
+  transform-origin: bottom right;
+  animation: mini-chat-expand 240ms ease-out both;
+}
+.mini-chat-window-body {
+  animation: mini-chat-body-in 120ms ease-out both;
+}
+.mini-chat-dock {
+  animation: mini-chat-dock-in 200ms ease-out both;
+}
+.mini-chat-launcher {
+  animation: mini-chat-launcher-in 200ms ease-out both;
+}
+@keyframes mini-chat-expand {
+  from {
+    height: 54px;
+  }
+  to {
+    height: 600px;
+  }
+}
+@keyframes mini-chat-body-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mini-chat-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mini-chat-launcher-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (min-width: 1024px) {
+  .mini-chat-window {
+    max-height: calc(100dvh - 3rem - var(--mini-dock-space, 0px));
+  }
+  html[data-mini-chat="launcher"] [data-jago-companion] {
+    right: calc(1.5rem + 132px + 0.75rem) !important;
+  }
+  html[data-mini-chat="dock"] [data-jago-companion],
+  html[data-mini-chat="window"] [data-jago-companion] {
+    right: calc(1.5rem + 360px + 0.75rem) !important;
+  }
+}
+@media (max-width: 1023px) {
+  html[data-mini-chat="launcher"] [data-jago-companion] {
+    right: calc(0.75rem + 132px + 0.75rem) !important;
+  }
+  html[data-mini-chat="dock"] [data-jago-companion],
+  html[data-mini-chat="window"] [data-jago-companion] {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-chat-window,
+  .mini-chat-window-body,
+  .mini-chat-dock,
+  .mini-chat-launcher {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .mini-chat-window,
+html[data-reduce-motion="true"] .mini-chat-window-body,
+html[data-reduce-motion="true"] .mini-chat-dock,
+html[data-reduce-motion="true"] .mini-chat-launcher {
+  animation: none !important;
+}

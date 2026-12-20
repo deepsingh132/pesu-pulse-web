@@ -75,9 +75,11 @@ const GIF_TILES: Array<{ label: string; query: string; className: string }> = [
 export function ChatGifButton({
   onSend,
   disabled,
+  compact = false,
 }: {
   onSend: (url: string) => Promise<boolean>;
   disabled?: boolean;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -192,9 +194,20 @@ export function ChatGifButton({
         disabled={disabled}
         aria-label="Send a GIF"
         title="Send a GIF"
-        className="tap-target flex shrink-0 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-elevated hover:text-ink disabled:opacity-50"
+        className={cx(
+          "tap-target flex shrink-0 items-center justify-center border border-line text-muted transition hover:bg-elevated hover:text-ink disabled:opacity-50",
+          compact
+            ? "h-6 w-7 rounded-md"
+            : "rounded-xl",
+        )}
       >
-        <Film className="size-4" aria-hidden="true" />
+        {compact ? (
+          <span className="text-[8.5px] font-medium leading-3 tracking-[0.02em]">
+            GIF
+          </span>
+        ) : (
+          <Film className="size-4" aria-hidden="true" />
+        )}
       </button>
 
       <Modal

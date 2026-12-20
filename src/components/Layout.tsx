@@ -38,6 +38,7 @@ import { useApi } from "../lib/useApi";
 import { useProfileFrame, type ProfileFrameKey } from "../lib/profileFrame";
 import { initials } from "../lib/format";
 import { CommandPalette } from "./CommandPalette";
+import { MiniMessenger } from "./MiniMessenger";
 import { ProfileFrame } from "./ProfileFrame";
 import { useDiscovery } from "../context/Discovery";
 import { useTheme } from "../lib/theme";
@@ -231,7 +232,10 @@ export function Layout() {
     mode: themeMode,
     toggle: toggleTheme,
   } = useTheme();
-  const { data: chatData } = useApi<{ threads: ChatThread[] }>("/chat/threads", {
+  const {
+    data: chatData,
+    refetch: refetchChatThreads,
+  } = useApi<{ threads: ChatThread[] }>("/chat/threads", {
     pollMs: 30_000,
   });
   const { data: updatesData, refetch: refetchUpdates } = useApi<{
@@ -708,6 +712,14 @@ export function Layout() {
           })}
         </div>
       </nav>
+
+      {!isChatPage ? (
+        <MiniMessenger
+          threads={chatData?.threads ?? []}
+          threadsReady={Boolean(chatData)}
+          refetchThreads={refetchChatThreads}
+        />
+      ) : null}
 
       <CommandPalette
         open={paletteOpen}
