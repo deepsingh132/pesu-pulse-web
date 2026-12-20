@@ -24,6 +24,7 @@ import {
   Toggle,
   cx,
 } from "../components/ui";
+import { InlineCodeText, QuestionText } from "../components/QuestionText";
 import { ApiError, api } from "../lib/api";
 import {
   answeredTheoryCount,
@@ -140,10 +141,15 @@ function McqCard({
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink">
-          <span className="mr-1.5 font-mono text-[11px] text-dim">Q{index}.</span>
-          {question.question}
-        </p>
+        <QuestionText
+          text={question.question}
+          prefix={
+            <span className="mr-1.5 font-mono text-[11px] text-dim">
+              Q{index}.
+            </span>
+          }
+          className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink"
+        />
         <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-dim">
           {question.marks} marks
         </span>
@@ -192,18 +198,25 @@ function McqCard({
                   String.fromCharCode(65 + optionIndex)
                 )}
               </span>
-              <span className="min-w-0">{option}</span>
+              <InlineCodeText text={option} className="min-w-0" />
             </button>
           );
         })}
       </div>
       {reveal ? (
         <p className={cx("mt-2 text-[11px]", correct ? "text-lime" : "text-danger")}>
-          {correct
-            ? "Correct."
-            : selected === undefined
-              ? `Unanswered. Correct answer: ${question.options[question.correct_index]}`
-              : `Correct answer: ${question.options[question.correct_index]}`}
+          {correct ? (
+            "Correct."
+          ) : (
+            <>
+              {selected === undefined
+                ? "Unanswered. Correct answer: "
+                : "Correct answer: "}
+              <InlineCodeText
+                text={question.options[question.correct_index]}
+              />
+            </>
+          )}
         </p>
       ) : null}
       {reveal && question.explanation ? (
@@ -211,9 +224,10 @@ function McqCard({
           <p className="text-[10px] uppercase tracking-wider text-dim">
             Explanation
           </p>
-          <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
-            {question.explanation}
-          </p>
+          <QuestionText
+            text={question.explanation}
+            className="mt-1 text-[11px] leading-relaxed text-muted"
+          />
         </div>
       ) : null}
     </Card>
@@ -1455,10 +1469,15 @@ function TheoryCard({
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink">
-          <span className="mr-1.5 font-mono text-[11px] text-dim">Q{index}.</span>
-          {question.question}
-        </p>
+        <QuestionText
+          text={question.question}
+          prefix={
+            <span className="mr-1.5 font-mono text-[11px] text-dim">
+              Q{index}.
+            </span>
+          }
+          className="min-w-0 flex-1 text-sm font-medium leading-relaxed text-ink"
+        />
         <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-dim">
           {question.marks} marks
         </span>
@@ -1491,9 +1510,10 @@ function TheoryCard({
           <p className="text-[10px] uppercase tracking-wider text-dim">
             Model answer
           </p>
-          <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted">
-            {question.answer}
-          </p>
+          <QuestionText
+            text={question.answer}
+            className="mt-1 text-[11px] leading-relaxed text-muted"
+          />
           {question.keywords.length ? (
             <p className="mt-2 text-[10px] text-dim">
               Key ideas: {question.keywords.join(" · ")}

@@ -52,6 +52,7 @@ import {
   annotationKindLabel,
   annotationViewerHref,
 } from "../components/PdfAnnotations";
+import { CardContent } from "../components/QuestionText";
 import { JagoCoach } from "../components/JagoCoach";
 import { PortalAvailabilityNote } from "../components/PortalAvailabilityNote";
 import { useAuth } from "../context/Auth";
@@ -102,19 +103,7 @@ function CardFace({
   text: string;
   className?: string;
 }) {
-  if (html) {
-    return (
-      <div
-        className={`card-html ${className ?? ""}`}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-  return (
-    <p className={`whitespace-pre-wrap break-words ${className ?? ""}`}>
-      {text}
-    </p>
-  );
+  return <CardContent html={html} text={text} className={className} />;
 }
 
 function deckStats(decks: FlashcardDeck[]): FlashcardSummary {

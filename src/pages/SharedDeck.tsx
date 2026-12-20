@@ -2,6 +2,7 @@ import { ArrowLeft, Download, EyeOff, Layers } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { CardContent } from "../components/QuestionText";
 import { Badge, Button, Card, ErrorState, Skeleton } from "../components/ui";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
@@ -36,15 +37,7 @@ function CardBody({
   text: string;
   className?: string;
 }) {
-  if (html) {
-    return (
-      <div
-        className={`card-html ${className ?? ""}`}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-  return <p className={`whitespace-pre-wrap break-words ${className ?? ""}`}>{text}</p>;
+  return <CardContent html={html} text={text} className={className} />;
 }
 
 export function SharedDeckPage() {

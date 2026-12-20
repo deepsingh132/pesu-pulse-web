@@ -40,6 +40,7 @@ import {
 } from "../components/ui";
 import { useToast } from "../context/Toast";
 import { LobbyChatPanel, PostMatchCelebration } from "../components/DuelLive";
+import { InlineCodeText, QuestionText } from "../components/QuestionText";
 import { ApiError, api } from "../lib/api";
 import { primeDuelAudioOnce } from "../lib/duelFx";
 import { initials, relativeTime } from "../lib/format";
@@ -2138,7 +2139,10 @@ export function DuelRoomPage() {
               }
             />
             <div className="space-y-3 p-5">
-              <p className="text-sm font-medium text-ink">{data.last.prompt}</p>
+              <QuestionText
+                text={data.last.prompt}
+                className="text-sm font-medium leading-relaxed text-ink"
+              />
               <div className="grid gap-2 sm:grid-cols-2">
                 {(data.last.options ?? []).map((option, index) => {
                   const mine = data.last?.my_answer === index;
@@ -2162,7 +2166,7 @@ export function DuelRoomPage() {
                       <span className="mr-1.5 font-mono text-[10px] text-dim">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      {option}
+                      <InlineCodeText text={option} />
                       <span className="ml-2 inline-flex flex-wrap gap-1 text-[10px]">
                         {answerers.length
                           ? answerers.map((answer) => (
@@ -2492,9 +2496,10 @@ export function DuelRoomPage() {
               }
               label="Time left for this question"
             />
-            <h2 className="mt-5 text-base font-semibold leading-relaxed text-ink sm:text-lg">
-              {question.prompt}
-            </h2>
+            <QuestionText
+              text={question.prompt}
+              className="mt-5 text-base font-semibold leading-relaxed text-ink sm:text-lg"
+            />
             <div className="mt-4 grid gap-2">
               {(question.options ?? []).map((option, index) => {
                 const selected = myChoice === index;
@@ -2536,7 +2541,7 @@ export function DuelRoomPage() {
                     >
                       {String.fromCharCode(65 + index)}
                     </span>
-                    <span className="min-w-0 flex-1">{option}</span>
+                    <InlineCodeText text={option} className="min-w-0 flex-1" />
                     {isCorrect ? (
                       <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" />
                     ) : isWrong ? (
