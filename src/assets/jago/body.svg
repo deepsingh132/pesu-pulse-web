@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="60.5071" height="62.9267" viewBox="0 0 60.5071 62.9267" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="body">
+<path id="Vector" d="M30.2536 2.75C45.1613 2.75 56.9305 14.55 57.7151 31.8567C58.4997 49.1633 48.2997 60.1767 30.2536 60.1767C12.2074 60.1767 2.00742 49.1633 2.79204 31.8567C3.57665 14.55 15.3459 2.75 30.2536 2.75Z" fill="#C9F56D" stroke-width="5.5" stroke-linejoin="round" stroke="#0B1106"/>
+<g id="belly">
+<path id="Vector_2" d="M30.2536 53.8833C39.3535 53.8833 46.7305 47.1915 46.7305 38.9367C46.7305 30.6819 39.3535 23.99 30.2536 23.99C21.1536 23.99 13.7767 30.6819 13.7767 38.9367C13.7767 47.1915 21.1536 53.8833 30.2536 53.8833Z" fill="#F5EFCF"/>
+<path id="Vector_3" opacity="0.55" d="M20.0536 38.15C21.6228 34.2167 24.7613 31.8567 28.6843 31.07" stroke-width="4" stroke-linecap="round" stroke="white"/>
+</g>
+</g>
+</svg>

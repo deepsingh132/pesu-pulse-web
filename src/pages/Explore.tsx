@@ -78,13 +78,22 @@ export function ExplorePage() {
                   Wake Jago
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setThoughtsEnabled(!thoughtsEnabled)}
-                  className="text-[11px] text-dim hover:text-ink hover:underline"
-                >
-                  {thoughtsEnabled ? "Pause Jago’s thoughts" : "Resume Jago’s thoughts"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setThoughtsEnabled(!thoughtsEnabled)}
+                    className="text-[11px] text-dim hover:text-ink hover:underline"
+                  >
+                    {thoughtsEnabled ? "Pause Jago’s thoughts" : "Resume Jago’s thoughts"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHidden(true)}
+                    className="text-[11px] text-dim hover:text-ink hover:underline"
+                  >
+                    Hide Jago
+                  </button>
+                </>
               )}
             </div>
           </div>

@@ -699,278 +699,742 @@ html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
   animation: none !important;
 }
 
-/* Full-body Jago (floating companion). */
-.jago-body .jago-body-breathe,
-.jago-body .jago-body-head,
-.jago-body .jago-body-ear,
-.jago-body .jago-body-tail,
-.jago-body .jago-body-leg,
-.jago-body .jago-body-arm,
-.jago-body .jago-body-eyes,
-.jago-body .jago-body-trunk,
-.jago-body .jago-body-shadow {
-  transform-box: fill-box;
+/* Jago v2 — Figma companion character, cosmetics and companion UI. The
+   timeline values follow the Figma motion frames (4s idle, 2.8s greeting,
+   3s thinking, 2.4s cheer). All transforms are relative so Jago stays sharp at
+   every size, from a small icon to the explore hero. */
+.jago2 {
+  aspect-ratio: 102 / 118;
+  line-height: 0;
 }
-.jago-body .jago-body-breathe { transform-origin: 50% 100%; }
-.jago-body .jago-body-head { transform-origin: 50% 100%; }
-.jago-body .jago-body-ear-left { transform-origin: 100% 50%; }
-.jago-body .jago-body-ear-right { transform-origin: 0% 50%; }
-.jago-body .jago-body-tail { transform-origin: 0% 50%; }
-.jago-body .jago-body-arm-left { transform-origin: 50% 8%; }
-.jago-body .jago-body-arm-right { transform-origin: 50% 8%; }
-.jago-body .jago-body-leg-left,
-.jago-body .jago-body-leg-right { transform-origin: 50% 0%; }
-.jago-body .jago-body-trunk { transform-origin: 50% 0%; }
-.jago-body .jago-body-eyes { transform-origin: 50% 50%; }
+.jago2 img {
+  user-select: none;
+}
+.jago2-shadow,
+.jago2-bob,
+.jago2-tail,
+.jago2-feet,
+.jago2-head,
+.jago2-ear-left,
+.jago2-ear-right,
+.jago2-tuft,
+.jago2-brows,
+.jago2-eye,
+.jago2-trunk,
+.jago2-arm-left,
+.jago2-arm-right,
+.jago2-cheeks,
+.jago2-cane,
+.jago2-sound,
+.jago2-wave-lines,
+.jago2-sparkle,
+.jago2-confetti {
+  transform-origin: 50% 50%;
+}
+.jago2-bob { transform-origin: 50% 55%; }
+.jago2-head { transform-origin: 50% 62%; }
+.jago2-trunk { transform-origin: 50% 35%; }
 
-.jago-body--animated .jago-body-breathe {
-  animation: jago-body-breathe 4.2s ease-in-out infinite;
-}
-.jago-body--animated .jago-body-head {
-  animation: jago-body-head 6.4s ease-in-out infinite;
-}
-.jago-body--animated .jago-body-ear-left {
-  animation: jago-body-ear-left 7.1s ease-in-out infinite;
-}
-.jago-body--animated .jago-body-ear-right {
-  animation: jago-body-ear-right 7.1s ease-in-out 0.4s infinite;
-}
-.jago-body--animated .jago-body-tail {
-  animation: jago-body-tail 3.8s ease-in-out infinite;
-}
-.jago-body--animated .jago-body-eyes {
-  animation: jago-body-blink 6.8s ease-in-out infinite;
-}
-.jago-body--animated .jago-body-trunk {
-  animation: jago-body-trunk 5.7s ease-in-out infinite;
+.jago2-wave-lines {
+  opacity: 0;
 }
 
-.jago-body--wave .jago-body-arm-right {
-  animation: jago-body-wave 0.42s ease-in-out 5;
+/* Idle — 4.0s loop. */
+.jago2--animated.jago2--idle .jago2-bob {
+  animation: jago2-idle-bob 4s ease-in-out infinite;
 }
-.jago-body--jump .jago-body-breathe {
-  animation: jago-body-jump 0.75s ease-in-out 3;
+.jago2--animated.jago2--idle .jago2-shadow {
+  animation: jago2-idle-shadow 4s ease-in-out infinite;
 }
-.jago-body--jump .jago-body-shadow {
-  animation: jago-body-shadow 0.75s ease-in-out 3;
+.jago2--animated.jago2--idle .jago2-tail {
+  animation: jago2-idle-tail 4s ease-in-out infinite;
 }
-.jago-body--walk .jago-body-leg-left {
-  animation: jago-body-step 0.48s ease-in-out 5 alternate;
+.jago2--animated.jago2--idle .jago2-ear-left {
+  animation: jago2-idle-ear-left 4s ease-in-out infinite;
 }
-.jago-body--walk .jago-body-leg-right {
-  animation: jago-body-step 0.48s ease-in-out 5 alternate-reverse;
+.jago2--animated.jago2--idle .jago2-ear-right {
+  animation: jago2-idle-ear-right 4s ease-in-out infinite;
 }
-.jago-body--walk .jago-body-breathe {
-  animation: jago-body-walk-bob 0.48s ease-in-out 5 alternate;
+.jago2--animated.jago2--idle .jago2-eye {
+  animation: jago2-idle-blink 4s ease-in-out infinite;
 }
-.jago-body--walk .jago-body-arm-left {
-  animation: jago-body-arm-swing 0.48s ease-in-out 5 alternate-reverse;
-}
-.jago-body--walk .jago-body-arm-right {
-  animation: jago-body-arm-swing 0.48s ease-in-out 5 alternate;
-}
-.jago-body--cheer .jago-body-arm-left {
-  animation: jago-body-cheer-left 0.55s ease-in-out 4;
-}
-.jago-body--cheer .jago-body-arm-right {
-  animation: jago-body-cheer-right 0.55s ease-in-out 4;
-}
-.jago-body--cheer .jago-body-breathe {
-  animation: jago-body-jump 0.55s ease-in-out 4;
+.jago2--animated.jago2--idle .jago2-trunk {
+  animation: jago2-idle-trunk 4s ease-in-out infinite;
 }
 
-@keyframes jago-body-breathe {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(-1.5px) scaleY(1.012); }
+@keyframes jago2-idle-bob {
+  0%, 50%, 100% { transform: translateY(0); }
+  25%, 75% { transform: translateY(-1.67%); }
 }
-@keyframes jago-body-head {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(1.2deg); }
+@keyframes jago2-idle-shadow {
+  0%, 50%, 100% { opacity: 1; transform: scale(1); }
+  25%, 75% { opacity: 0.78; transform: scale(0.93); }
 }
-@keyframes jago-body-ear-left {
-  0%, 88%, 100% { transform: rotate(0deg); }
-  92% { transform: rotate(-6deg); }
-  96% { transform: rotate(2deg); }
+@keyframes jago2-idle-tail {
+  0%, 25%, 50%, 75%, 100% { transform: rotate(0deg); }
+  12.5%, 62.5% { transform: rotate(-4deg); }
+  37.5%, 87.5% { transform: rotate(4deg); }
 }
-@keyframes jago-body-ear-right {
-  0%, 88%, 100% { transform: rotate(0deg); }
-  92% { transform: rotate(6deg); }
-  96% { transform: rotate(-2deg); }
+@keyframes jago2-idle-ear-left {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25%, 75% { transform: rotate(-2.5deg); }
 }
-@keyframes jago-body-tail {
+@keyframes jago2-idle-ear-right {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25%, 75% { transform: rotate(2.5deg); }
+}
+@keyframes jago2-idle-blink {
+  0%, 62%, 67.5%, 100% { transform: scaleY(1); }
+  64.5% { transform: scaleY(0.08); }
+}
+@keyframes jago2-idle-trunk {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+
+/* Greeting + tip — 2.8s one-shot. */
+.jago2--animated.jago2--wave .jago2-shadow {
+  animation: jago2-wave-shadow 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-bob {
+  animation: jago2-wave-bob 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-tail {
+  animation: jago2-wave-tail 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-head {
+  animation: jago2-wave-head 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-ear-left {
+  animation: jago2-wave-ear-left 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-ear-right {
+  animation: jago2-wave-ear-right 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-eye {
+  animation: jago2-wave-blink 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-trunk {
+  animation: jago2-wave-trunk 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-arm-right {
+  animation: jago2-wave-arm 2.8s ease-in-out 1 both;
+}
+.jago2--animated.jago2--wave .jago2-wave-lines {
+  animation: jago2-wave-lines 2.8s ease-in-out 1 both;
+}
+
+@keyframes jago2-wave-shadow {
+  0% { opacity: 1; transform: scale(1); }
+  4.29% { opacity: 1; transform: scale(1.05); }
+  10.71% { opacity: 0.55; transform: scale(0.82); }
+  19.64%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes jago2-wave-bob {
+  0% { transform: translateY(0) scale(1, 1); }
+  4.29% { transform: translateY(1.67%) scale(1.04, 0.94); }
+  10.71% { transform: translateY(-4.67%) scale(0.97, 1.05); }
+  19.64% { transform: translateY(0) scale(1, 1); }
+  39.29% { transform: translateY(0) scale(1, 1.01); }
+  57.14% { transform: translateY(-1%) scale(1, 1.02); }
+  75%, 100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes jago2-wave-tail {
+  0% { transform: rotate(0deg); }
+  14.29% { transform: rotate(-5deg); }
+  28.57% { transform: rotate(4deg); }
+  42.86% { transform: rotate(-5deg); }
+  57.14% { transform: rotate(4deg); }
+  71.43% { transform: rotate(-3deg); }
+  85.71%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-head {
+  0% { transform: rotate(0deg); }
+  16.07% { transform: rotate(2.5deg); }
+  42.86% { transform: rotate(1.5deg); }
+  60.71% { transform: rotate(2.5deg); }
+  82.14%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-ear-left {
+  0% { transform: rotate(0deg); }
+  10.71% { transform: rotate(-3deg); }
+  21.43% { transform: rotate(-0.5deg); }
+  32.14% { transform: rotate(-2.5deg); }
+  42.86% { transform: rotate(-0.5deg); }
+  53.57% { transform: rotate(-2.5deg); }
+  67.86%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-ear-right {
+  0% { transform: rotate(0deg); }
+  10.71% { transform: rotate(3deg); }
+  21.43% { transform: rotate(0.5deg); }
+  32.14% { transform: rotate(2.5deg); }
+  42.86% { transform: rotate(0.5deg); }
+  53.57% { transform: rotate(2.5deg); }
+  67.86%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-blink {
+  0%, 44.64%, 52.5%, 100% { transform: scaleY(1); }
+  48.21% { transform: scaleY(0.08); }
+}
+@keyframes jago2-wave-trunk {
+  0% { transform: rotate(0deg); }
+  17.86% { transform: rotate(-3deg); }
+  35.71% { transform: rotate(2deg); }
+  53.57% { transform: rotate(-2.5deg); }
+  71.43% { transform: rotate(1.5deg); }
+  89.29%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-arm {
+  0%, 7.86% { transform: rotate(0deg); }
+  15% { transform: rotate(-9deg); }
+  21.43% { transform: rotate(9deg); }
+  27.86% { transform: rotate(-9deg); }
+  34.29% { transform: rotate(9deg); }
+  40.71% { transform: rotate(-9deg); }
+  47.14% { transform: rotate(9deg); }
+  53.57% { transform: rotate(-9deg); }
+  60% { transform: rotate(8deg); }
+  65.71% { transform: rotate(-6deg); }
+  71.43%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-wave-lines {
+  0%, 8.93% { opacity: 0; }
+  15% { opacity: 0.95; }
+  21.43% { opacity: 0.25; }
+  27.86% { opacity: 0.95; }
+  34.29% { opacity: 0.25; }
+  40.71% { opacity: 0.95; }
+  47.14% { opacity: 0.25; }
+  53.57% { opacity: 0.95; }
+  60% { opacity: 0.2; }
+  66.43%, 100% { opacity: 0; }
+}
+
+/* Thinking — 3.0s loop while waiting. */
+.jago2--animated.jago2--thinking .jago2-bob {
+  animation: jago2-think-bob 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-tail {
+  animation: jago2-think-tail 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-head {
+  animation: jago2-think-head 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-brows {
+  animation: jago2-think-brows 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-eye {
+  animation: jago2-think-eyes 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-trunk {
+  animation: jago2-think-trunk 3s ease-in-out infinite;
+}
+.jago2--animated.jago2--thinking .jago2-arm-right {
+  animation: jago2-think-arm 3s ease-in-out infinite;
+}
+
+@keyframes jago2-think-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.33%); }
+}
+@keyframes jago2-think-tail {
+  0% { transform: rotate(0deg); }
+  26.67% { transform: rotate(-4deg); }
+  53.33% { transform: rotate(3deg); }
+  80% { transform: rotate(-4deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes jago2-think-head {
+  0% { transform: rotate(0deg); }
+  16.67% { transform: rotate(3deg); }
+  50% { transform: rotate(2deg); }
+  76.67% { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes jago2-think-brows {
+  0%, 100% { transform: translateY(0); }
+  15% { transform: translateY(-20%); }
+  46.67% { transform: translateY(-10%); }
+  70% { transform: translateY(-20%); }
+}
+@keyframes jago2-think-eyes {
+  0%, 100% { transform: translate(0, 0); }
+  18.33% { transform: translate(14%, -8%); }
+  40% { transform: translate(2%, 0); }
+  63.33% { transform: translate(14%, -8%); }
+  86.67% { transform: translate(2%, 0); }
+}
+@keyframes jago2-think-trunk {
+  0% { transform: rotate(0deg); }
+  23.33% { transform: rotate(-2deg); }
+  53.33% { transform: rotate(1.5deg); }
+  76.67% { transform: rotate(-2deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes jago2-think-arm {
+  0% { transform: rotate(0deg); }
+  20% { transform: rotate(4deg); }
+  40% { transform: rotate(0deg); }
+  60% { transform: rotate(4deg); }
+  80%, 100% { transform: rotate(0deg); }
+}
+
+/* Cheer — 2.4s one-shot milestone burst. */
+.jago2--animated.jago2--cheer .jago2-shadow {
+  animation: jago2-cheer-shadow 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-bob {
+  animation: jago2-cheer-bob 2.4s ease-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-tail {
+  animation: jago2-cheer-tail 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-ear-left {
+  animation: jago2-cheer-ear-left 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-ear-right {
+  animation: jago2-cheer-ear-right 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-cheeks {
+  animation: jago2-cheer-cheeks 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-trunk {
+  animation: jago2-cheer-trunk 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-arm-left {
+  animation: jago2-cheer-arm-left 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-arm-right {
+  animation: jago2-cheer-arm-right 2.4s ease-in-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-sparkle {
+  animation: jago2-sparkle-pop 2.4s ease-out 1 both;
+}
+.jago2--animated.jago2--cheer .jago2-confetti {
+  animation: jago2-confetti-burst 2.4s ease-out 1 both;
+}
+
+@keyframes jago2-cheer-shadow {
+  0%, 9.17% { opacity: 1; transform: scale(1); }
+  24.17% { opacity: 0.35; transform: scale(0.55); }
+  33.33% { opacity: 0.35; transform: scale(0.55); }
+  41.67% { opacity: 1; transform: scale(1.08); }
+  46.67% { opacity: 1; transform: scale(1); }
+  62.5% { opacity: 1; transform: scale(0.85); }
+  69.17% { opacity: 1; transform: scale(1.05); }
+  75.83%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes jago2-cheer-bob {
+  0% { transform: translateY(0) scale(1, 1); }
+  9.17% { transform: translateY(2.33%) scale(1.06, 0.9); }
+  13.33% { transform: translateY(-2%) scale(0.96, 1.07); }
+  24.17% { transform: translateY(-16%) scale(0.98, 1.02); }
+  33.33% { transform: translateY(-16%) scale(1, 1); }
+  41.67% { transform: translateY(1.33%) scale(1.07, 0.93); }
+  46.67% { transform: translateY(0) scale(0.99, 1.02); }
+  55.83% { transform: translateY(0) scale(1, 1); }
+  62.5% { transform: translateY(-4%) scale(0.98, 1.03); }
+  69.17% { transform: translateY(1%) scale(1.04, 0.96); }
+  75.83%, 100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes jago2-cheer-tail {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(6deg); }
+  20.83% { transform: rotate(-8deg); }
+  29.17% { transform: rotate(8deg); }
+  37.5% { transform: rotate(-8deg); }
+  45.83% { transform: rotate(4deg); }
+  58.33% { transform: rotate(-6deg); }
+  66.67% { transform: rotate(4deg); }
+  79.17%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-cheer-ear-left {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(-4deg); }
+  24.17% { transform: rotate(6deg); }
+  41.67% { transform: rotate(-6deg); }
+  54.17% { transform: rotate(0deg); }
+  62.5% { transform: rotate(-4deg); }
+  75.83%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-cheer-ear-right {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(4deg); }
+  24.17% { transform: rotate(-6deg); }
+  41.67% { transform: rotate(6deg); }
+  54.17% { transform: rotate(0deg); }
+  62.5% { transform: rotate(4deg); }
+  75.83%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-cheer-cheeks {
+  0% { opacity: 0.65; }
+  20.83% { opacity: 0.95; }
+  58.33% { opacity: 0.9; }
+  83.33%, 100% { opacity: 0.65; }
+}
+@keyframes jago2-cheer-trunk {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(-3deg); }
+  24.17% { transform: rotate(4deg); }
+  41.67% { transform: rotate(-4deg); }
+  54.17% { transform: rotate(0deg); }
+  62.5% { transform: rotate(-3deg); }
+  75.83%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-cheer-arm-left {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(6deg); }
+  18.75% { transform: rotate(-10deg); }
+  25.83% { transform: rotate(6deg); }
+  33.33% { transform: rotate(-10deg); }
+  41.67% { transform: rotate(6deg); }
+  50% { transform: rotate(-2deg); }
+  62.5% { transform: rotate(-8deg); }
+  69.17% { transform: rotate(2deg); }
+  79.17%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-cheer-arm-right {
+  0% { transform: rotate(0deg); }
+  9.17% { transform: rotate(-6deg); }
+  18.75% { transform: rotate(10deg); }
+  25.83% { transform: rotate(-6deg); }
+  33.33% { transform: rotate(10deg); }
+  41.67% { transform: rotate(-6deg); }
+  50% { transform: rotate(2deg); }
+  62.5% { transform: rotate(8deg); }
+  69.17% { transform: rotate(-2deg); }
+  79.17%, 100% { transform: rotate(0deg); }
+}
+@keyframes jago2-sparkle-pop {
+  0%, 13% { opacity: 0; transform: rotate(25deg) scale(0.1); }
+  20% { opacity: 1; transform: rotate(-35deg) scale(1.2); }
+  27.5% { opacity: 1; transform: rotate(-35deg) scale(0.95); }
+  38.33% { opacity: 1; transform: rotate(-35deg) scale(1); }
+  52.08% { opacity: 0; transform: rotate(-35deg) scale(0.4); }
+  100% { opacity: 0; transform: rotate(-35deg) scale(0.4); }
+}
+.jago2-sparkle {
+  opacity: 0;
+  animation-fill-mode: both;
+}
+.jago2-confetti {
+  opacity: 0;
+}
+@keyframes jago2-confetti-burst {
+  0%, 13% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.3); }
+  22% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1.05); }
+  70% { opacity: 0; transform: translate(var(--jago-tx, 300%), var(--jago-ty, -200%)) rotate(var(--jago-rot, 90deg)) scale(0.8); }
+  100% { opacity: 0; transform: translate(var(--jago-tx, 300%), var(--jago-ty, -200%)) rotate(var(--jago-rot, 90deg)) scale(0.8); }
+}
+
+/* Legacy personality states remain available on the v2 character. */
+.jago2--animated.jago2--jump .jago2-bob {
+  animation: jago2-jump-bob 0.7s ease-in-out 2 both;
+}
+.jago2--animated.jago2--jump .jago2-shadow {
+  animation: jago2-jump-shadow 0.7s ease-in-out 2 both;
+}
+@keyframes jago2-jump-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-7%) scale(0.97, 1.05); }
+  60% { transform: translateY(0) scale(1.04, 0.95); }
+  80% { transform: translateY(-2%) scale(1, 1); }
+}
+@keyframes jago2-jump-shadow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  30% { opacity: 0.65; transform: scale(0.8); }
+}
+
+.jago2--animated.jago2--walk .jago2-bob {
+  animation: jago2-walk-bob 0.52s ease-in-out infinite alternate;
+}
+.jago2--animated.jago2--walk .jago2-tail {
+  animation: jago2-walk-tail 0.52s ease-in-out infinite alternate;
+}
+.jago2--animated.jago2--walk .jago2-arm-left {
+  animation: jago2-walk-arm-left 0.52s ease-in-out infinite alternate;
+}
+.jago2--animated.jago2--walk .jago2-arm-right {
+  animation: jago2-walk-arm-right 0.52s ease-in-out infinite alternate;
+}
+.jago2--animated.jago2--walk .jago2-feet {
+  animation: jago2-walk-feet 0.26s ease-in-out infinite alternate;
+}
+@keyframes jago2-walk-bob {
+  0% { transform: translateY(0) rotate(-2deg); }
+  100% { transform: translateY(-2.2%) rotate(2deg); }
+}
+@keyframes jago2-walk-tail {
+  0% { transform: rotate(-6deg); }
+  100% { transform: rotate(6deg); }
+}
+@keyframes jago2-walk-arm-left {
+  0% { transform: rotate(-6deg); }
+  100% { transform: rotate(8deg); }
+}
+@keyframes jago2-walk-arm-right {
+  0% { transform: rotate(6deg); }
+  100% { transform: rotate(-8deg); }
+}
+@keyframes jago2-walk-feet {
+  0% { transform: translateY(0) rotate(-3deg); }
+  100% { transform: translateY(-5%) rotate(3deg); }
+}
+
+.jago2--animated.jago2--eat .jago2-bob {
+  animation: jago2-eat-bob 0.48s ease-in-out infinite;
+}
+.jago2--animated.jago2--eat .jago2-head {
+  animation: jago2-eat-head 0.48s ease-in-out infinite;
+}
+.jago2--animated.jago2--eat .jago2-trunk {
+  animation: jago2-eat-trunk 0.48s ease-in-out infinite;
+}
+.jago2--animated.jago2--eat .jago2-cane {
+  animation: jago2-eat-cane 0.48s ease-in-out infinite;
+}
+.jago2-cane,
+.jago2-sound {
+  transform-origin: 50% 50%;
+}
+@keyframes jago2-eat-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(0.8%); }
+}
+@keyframes jago2-eat-head {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-2deg) translateY(0.5%); }
+}
+@keyframes jago2-eat-trunk {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(7deg); }
 }
-@keyframes jago-body-blink {
-  0%, 91%, 100% { transform: scaleY(1); }
-  94% { transform: scaleY(0.1); }
-}
-@keyframes jago-body-trunk {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(2.5deg); }
-}
-@keyframes jago-body-wave {
-  0%, 100% { transform: rotate(0deg); }
-  30% { transform: rotate(-62deg); }
-  65% { transform: rotate(-48deg); }
-}
-@keyframes jago-body-jump {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-10px); }
-  70% { transform: translateY(-3px); }
-}
-@keyframes jago-body-shadow {
-  0%, 100% { transform: scaleX(1); opacity: 0.14; }
-  40% { transform: scaleX(0.78); opacity: 0.08; }
-}
-@keyframes jago-body-step {
-  0% { transform: rotate(-13deg); }
-  100% { transform: rotate(13deg); }
-}
-@keyframes jago-body-walk-bob {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-2px); }
-}
-@keyframes jago-body-arm-swing {
-  0% { transform: rotate(-14deg); }
-  100% { transform: rotate(14deg); }
-}
-@keyframes jago-body-cheer-left {
-  0%, 100% { transform: rotate(0deg); }
-  35% { transform: rotate(122deg); }
-  70% { transform: rotate(135deg); }
-}
-@keyframes jago-body-cheer-right {
-  0%, 100% { transform: rotate(0deg); }
-  35% { transform: rotate(-122deg); }
-  70% { transform: rotate(-135deg); }
+@keyframes jago2-eat-cane {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-6deg) translateY(-2%); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .jago-body--animated .jago-body-breathe,
-  .jago-body--animated .jago-body-head,
-  .jago-body--animated .jago-body-ear,
-  .jago-body--animated .jago-body-tail,
-  .jago-body--animated .jago-body-eyes,
-  .jago-body--animated .jago-body-trunk,
-  .jago-body--wave .jago-body-arm-right,
-  .jago-body--jump .jago-body-breathe,
-  .jago-body--jump .jago-body-shadow,
-  .jago-body--walk .jago-body-leg,
-  .jago-body--walk .jago-body-breathe,
-  .jago-body--walk .jago-body-arm,
-  .jago-body--cheer .jago-body-arm,
-  .jago-body--cheer .jago-body-breathe {
-    animation: none !important;
-  }
+.jago2--animated.jago2--trumpet .jago2-head {
+  animation: jago2-trumpet-head 0.8s ease-in-out infinite;
 }
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-breathe,
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-head,
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-ear,
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-tail,
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-eyes,
-html[data-reduce-motion="true"] .jago-body--animated .jago-body-trunk,
-html[data-reduce-motion="true"] .jago-body--wave .jago-body-arm-right,
-html[data-reduce-motion="true"] .jago-body--jump .jago-body-breathe,
-html[data-reduce-motion="true"] .jago-body--jump .jago-body-shadow,
-html[data-reduce-motion="true"] .jago-body--walk .jago-body-leg,
-html[data-reduce-motion="true"] .jago-body--walk .jago-body-breathe,
-html[data-reduce-motion="true"] .jago-body--walk .jago-body-arm,
-html[data-reduce-motion="true"] .jago-body--cheer .jago-body-arm,
-html[data-reduce-motion="true"] .jago-body--cheer .jago-body-breathe {
-  animation: none !important;
+.jago2--animated.jago2--trumpet .jago2-trunk {
+  animation: jago2-trumpet-trunk 0.8s ease-in-out infinite;
 }
-
-/* Jago's full-body personality: eating sugarcane, trumpet, looking around. */
-.jago-body .jago-body-cane {
-  transform-box: fill-box;
-  transform-origin: 70% 30%;
+.jago2--animated.jago2--trumpet .jago2-sound {
+  animation: jago2-trumpet-sound 0.8s ease-in-out infinite;
 }
-.jago-body .jago-body-sound {
-  transform-box: fill-box;
-  transform-origin: left center;
+.jago2-sound {
+  opacity: 0.9;
 }
-.jago-body--eat .jago-body-head {
-  animation: jago-body-eat 0.48s ease-in-out 8;
-}
-.jago-body--eat .jago-body-cane {
-  animation: jago-body-cane 0.48s ease-in-out 8;
-}
-.jago-body--eat .jago-body-trunk {
-  animation: jago-body-trunk-eat 0.48s ease-in-out 8;
-}
-.jago-body--trumpet .jago-body-head {
-  animation: jago-body-trumpet-head 0.8s ease-in-out 3;
-}
-.jago-body--trumpet .jago-body-trunk {
-  animation: jago-body-trumpet-trunk 0.8s ease-in-out 3;
-}
-.jago-body--trumpet .jago-body-sound {
-  animation: jago-body-sound 0.8s ease-in-out 3;
-}
-.jago-body--look .jago-body-head {
-  animation: jago-body-look 2.2s ease-in-out 2;
-}
-.jago-body--look .jago-body-ear-left {
-  animation: jago-body-ear-left 1.4s ease-in-out 2;
-}
-.jago-body--look .jago-body-ear-right {
-  animation: jago-body-ear-right 1.4s ease-in-out 0.2s 2;
-}
-@keyframes jago-body-eat {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(-2deg) translateY(1px); }
-}
-@keyframes jago-body-cane {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(-5deg) translateY(-2px); }
-}
-@keyframes jago-body-trunk-eat {
+@keyframes jago2-trumpet-head {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(8deg); }
-}
-@keyframes jago-body-trumpet-head {
-  0%, 100% { transform: rotate(0deg); }
-  40% { transform: rotate(-7deg) translateY(-1px); }
+  40% { transform: rotate(-7deg) translateY(-0.5%); }
   70% { transform: rotate(-4deg); }
 }
-@keyframes jago-body-trumpet-trunk {
+@keyframes jago2-trumpet-trunk {
   0%, 100% { transform: rotate(0deg) scaleY(1); }
   40% { transform: rotate(-8deg) scaleY(1.08); }
   70% { transform: rotate(-3deg) scaleY(1.03); }
 }
-@keyframes jago-body-sound {
+@keyframes jago2-trumpet-sound {
   0%, 100% { opacity: 0; transform: scale(0.9); }
   30%, 65% { opacity: 1; transform: scale(1); }
 }
-@keyframes jago-body-look {
+
+.jago2--animated.jago2--look .jago2-head {
+  animation: jago2-look-head 2.2s ease-in-out 1 both;
+}
+.jago2--animated.jago2--look .jago2-ear-left {
+  animation: jago2-look-ear-left 2.2s ease-in-out 1 both;
+}
+.jago2--animated.jago2--look .jago2-ear-right {
+  animation: jago2-look-ear-right 2.2s ease-in-out 1 both;
+}
+@keyframes jago2-look-head {
   0%, 100% { transform: rotate(0deg); }
   20%, 35% { transform: rotate(-7deg); }
   60%, 75% { transform: rotate(7deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .jago-body--eat .jago-body-head,
-  .jago-body--eat .jago-body-cane,
-  .jago-body--eat .jago-body-trunk,
-  .jago-body--trumpet .jago-body-head,
-  .jago-body--trumpet .jago-body-trunk,
-  .jago-body--trumpet .jago-body-sound,
-  .jago-body--look .jago-body-head,
-  .jago-body--look .jago-body-ear {
-    animation: none !important;
-  }
+@keyframes jago2-look-ear-left {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-5deg); }
+  70% { transform: rotate(5deg); }
 }
-html[data-reduce-motion="true"] .jago-body--eat .jago-body-head,
-html[data-reduce-motion="true"] .jago-body--eat .jago-body-cane,
-html[data-reduce-motion="true"] .jago-body--eat .jago-body-trunk,
-html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-head,
-html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-trunk,
-html[data-reduce-motion="true"] .jago-body--trumpet .jago-body-sound,
-html[data-reduce-motion="true"] .jago-body--look .jago-body-head,
-html[data-reduce-motion="true"] .jago-body--look .jago-body-ear {
-  animation: none !important;
+@keyframes jago2-look-ear-right {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(5deg); }
+  70% { transform: rotate(-5deg); }
 }
 
+/* Companion dock halo and thinking cloud. */
+.jago2-dock-halo {
+  background: color-mix(in srgb, var(--color-lime) 10%, var(--color-surface));
+  animation: jago2-halo-pulse 4s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes jago2-halo-pulse {
+  0%, 50%, 100% { opacity: 0.85; transform: scale(1); }
+  25%, 75% { opacity: 1; transform: scale(1.04); }
+}
+.jago2-thought-cloud {
+  transform-origin: 50% 100%;
+  animation: jago2-thought-enter 3s ease-out infinite;
+}
+.jago2-cloud-bubble {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  width: 124px;
+  height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-elevated);
+}
+.jago2-cloud-puff {
+  position: absolute;
+  left: 20px;
+  top: 50px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-elevated);
+  animation: jago2-puff-in 3s ease-out infinite;
+}
+.jago2-cloud-puff-small {
+  left: 8px;
+  top: 60px;
+  width: 8px;
+  height: 8px;
+  animation-delay: 0.04s;
+}
+.jago2-cloud-dot {
+  transform-origin: 50% 50%;
+  animation: jago2-dot-pulse 3s ease-out infinite;
+}
+.jago2-cloud-dot-2 { animation-delay: 0.16s; }
+.jago2-cloud-dot-3 { animation-delay: 0.32s; }
+.jago2-thought-cloud .jago2-idea-sparkle {
+  transform-origin: 50% 50%;
+  animation: jago2-idea-twinkle 3s ease-in-out infinite;
+}
+@keyframes jago2-thought-enter {
+  0% { opacity: 0; transform: translateY(10%) scale(0.92); }
+  9.33% { opacity: 1; transform: translateY(0) scale(1.02); }
+  16.67% { transform: scale(1); }
+  50% { transform: translateY(-4%) scale(1); }
+  75% { transform: translateY(0) scale(1.01); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes jago2-puff-in {
+  0%, 5.33% { opacity: 0; transform: scale(0.5); }
+  10.67% { opacity: 1; transform: scale(1.1); }
+  15.33%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes jago2-dot-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.72); }
+  6.67% { opacity: 1; transform: scale(1.15); }
+  13.33% { opacity: 1; transform: scale(1); }
+  26.67% { opacity: 0.25; transform: scale(0.72); }
+  33.33% { opacity: 0.25; transform: scale(0.72); }
+  40% { opacity: 1; transform: scale(1.15); }
+  46.67% { opacity: 1; transform: scale(1); }
+  60% { opacity: 0.25; transform: scale(0.72); }
+  66.67% { opacity: 0.25; transform: scale(0.72); }
+  73.33% { opacity: 1; transform: scale(1.15); }
+  80% { opacity: 1; transform: scale(1); }
+  93.33% { opacity: 0.25; transform: scale(0.72); }
+}
+@keyframes jago2-idea-twinkle {
+  0%, 16.67% { opacity: 0; transform: rotate(0deg) scale(0.5); }
+  22.67% { opacity: 0.9; transform: rotate(-8deg) scale(1.1); }
+  40% { opacity: 0.35; transform: rotate(6deg) scale(1); }
+  56.67% { opacity: 0.9; transform: rotate(-6deg) scale(1); }
+  76.67% { opacity: 0.4; transform: rotate(-8deg) scale(1); }
+  93.33% { opacity: 0.85; transform: rotate(-4deg) scale(1); }
+  100% { opacity: 0.85; transform: rotate(-4deg) scale(1); }
+}
+
+/* Tip card entrance + gentle CTA cue. */
+.jago-tip-card {
+  transform-origin: bottom right;
+  animation: jago2-tip-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes jago2-tip-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.86); }
+  70% { opacity: 1; transform: translateY(0) scale(1.02); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.jago-tip-cta {
+  animation: jago2-cta-cue 900ms ease-in-out 500ms 1 both;
+  transform-origin: 50% 50%;
+}
+@keyframes jago2-cta-cue {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jago2 *,
+  .jago2-dock-halo,
+  .jago2-thought-cloud,
+  .jago2-thought-cloud *,
+  .jago-tip-card,
+  .jago-tip-cta {
+    animation: none !important;
+  }
+  .jago2--cheer .jago2-sparkle {
+    opacity: 0.85 !important;
+    transform: none !important;
+  }
+  .jago2-confetti {
+    display: none !important;
+  }
+  .jago2-wave-lines {
+    display: none !important;
+  }
+  .jago2-cloud-dot {
+    opacity: 0.85 !important;
+    transform: none !important;
+  }
+  .jago2-thought-cloud .jago2-idea-sparkle {
+    opacity: 0.85 !important;
+  }
+  .jago2-cloud-puff {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+html[data-reduce-motion="true"] .jago2 *,
+html[data-reduce-motion="true"] .jago2-dock-halo,
+html[data-reduce-motion="true"] .jago2-thought-cloud,
+html[data-reduce-motion="true"] .jago2-thought-cloud *,
+html[data-reduce-motion="true"] .jago-tip-card,
+html[data-reduce-motion="true"] .jago-tip-cta {
+  animation: none !important;
+}
+html[data-reduce-motion="true"] .jago2--cheer .jago2-sparkle {
+  opacity: 0.85 !important;
+  transform: none !important;
+}
+html[data-reduce-motion="true"] .jago2-confetti,
+html[data-reduce-motion="true"] .jago2-wave-lines {
+  display: none !important;
+}
+html[data-reduce-motion="true"] .jago2-cloud-dot {
+  opacity: 0.85 !important;
+  transform: none !important;
+}
+html[data-reduce-motion="true"] .jago2-cloud-puff {
+  opacity: 1 !important;
+  transform: none !important;
+}
 
 /* Jago's unprompted thought bubbles. */
 .jago-thought {

@@ -1,9 +1,7 @@
-import { ArrowRight, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
 
+import { JAGO_ASSETS } from "./jagoAssets";
 import { JagoFullBody, type JagoBodyAnimation } from "./JagoFullBody";
-import { Button } from "./ui";
 import { useAuth } from "../context/Auth";
 import type { FeatureTour } from "../lib/features";
 import { getReduceMotion } from "../lib/a11y";
@@ -26,7 +24,31 @@ const REACTIONS: JagoBodyAnimation[] = [
   "eat",
 ];
 
-const IDLE_ACTIONS: JagoBodyAnimation[] = ["look", "trumpet", "wave", "cheer"];
+const IDLE_ACTIONS: JagoBodyAnimation[] = [
+  "thinking",
+  "look",
+  "trumpet",
+  "wave",
+  "cheer",
+];
+
+const ANIMATION_DURATION: Record<JagoBodyAnimation, number> = {
+  idle: 0,
+  wave: 2800,
+  jump: 1400,
+  walk: 1600,
+  cheer: 2400,
+  eat: 4200,
+  trumpet: 2400,
+  look: 2200,
+  thinking: 3000,
+};
+
+const THOUGHT_DOTS = [
+  JAGO_ASSETS.thoughtDot1,
+  JAGO_ASSETS.thoughtDot2,
+  JAGO_ASSETS.thoughtDot3,
+];
 
 type Presence = "here" | "leaving" | "away" | "returning";
 
@@ -51,7 +73,7 @@ export function JagoCompanion({
   onStart: (feature: FeatureTour) => void;
   suppressed?: boolean;
 }) {
-  const { hidden, setHidden } = useJagoHidden();
+  const { hidden } = useJagoHidden();
   const { enabled: thoughtsEnabled } = useJagoThoughts();
   const { enabled: lowData } = useLowData();
   const { user } = useAuth();
@@ -59,7 +81,6 @@ export function JagoCompanion({
     user?.gamification_enabled && (user.platform_features.rewards ?? false)
       ? (user.jago_cosmetic ?? "none")
       : "none";
-  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<FeatureTour | null>(null);
   const [animation, setAnimation] = useState<JagoBodyAnimation>("idle");
@@ -88,6 +109,17 @@ export function JagoCompanion({
     ]) {
       if (ref.current !== undefined) window.clearTimeout(ref.current);
     }
+  }
+
+  function settle() {
+    setAnimation("idle");
+    setSugarcane(false);
+  }
+
+  function closeTip() {
+    if (timer.current !== undefined) window.clearTimeout(timer.current);
+    setOpen(false);
+    settle();
   }
 
   useEffect(() => {
@@ -123,8 +155,8 @@ export function JagoCompanion({
     const enter = window.setTimeout(() => {
       setPresence("here");
       setAnimation("walk");
-      const settle = window.setTimeout(() => setAnimation("idle"), 1400);
-      idleTimer.current = settle;
+      const settleTimer = window.setTimeout(() => setAnimation("idle"), 1400);
+      idleTimer.current = settleTimer;
     }, 80);
     presenceTimer.current = enter;
     return () => window.clearTimeout(enter);
@@ -153,7 +185,7 @@ export function JagoCompanion({
                 window.setTimeout(() => {
                   setAnimation("idle");
                   setSugarcane(false);
-                }, 4200);
+                }, ANIMATION_DURATION.eat);
               }, 1400);
             }, 80);
           },
@@ -184,7 +216,7 @@ export function JagoCompanion({
       window.setTimeout(() => {
         setAnimation("idle");
         setSugarcane(false);
-      }, 2100);
+      }, ANIMATION_DURATION[next] ?? 2100);
     }, 6000 + Math.floor(Math.random() * 9000));
     idleTimer.current = id;
     return () => window.clearTimeout(id);
@@ -197,6 +229,7 @@ export function JagoCompanion({
       !thoughtsEnabled ||
       open ||
       presence !== "here" ||
+      animation !== "idle" ||
       thought
     ) {
       return;
@@ -209,7 +242,16 @@ export function JagoCompanion({
     }, 14000 + Math.floor(Math.random() * 22000));
     thoughtTimer.current = id;
     return () => window.clearTimeout(id);
-  }, [hidden, suppressed, thoughtsEnabled, open, presence, thought, context]);
+  }, [
+    hidden,
+    suppressed,
+    thoughtsEnabled,
+    open,
+    presence,
+    animation,
+    thought,
+    context,
+  ]);
 
   if (hidden) return null;
 
@@ -218,125 +260,165 @@ export function JagoCompanion({
     return !state?.seen_at && !state?.dismissed_at && !state?.completed_at;
   });
   const pool = unseen.length ? unseen : features;
-  const embedded = new URLSearchParams(location.search).has("embed");
-  const exploreHref = embedded ? "/explore?embed=1" : "/explore";
 
   function poke() {
     if (suppressed) return;
     if (timer.current !== undefined) window.clearTimeout(timer.current);
-    const next = REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
+    const next = motionAllowed()
+      ? REACTIONS[Math.floor(Math.random() * REACTIONS.length)]
+      : "idle";
     setAnimation(next);
     setSugarcane(next === "eat");
     setThought(null);
     setTip(pool[Math.floor(Math.random() * pool.length)] ?? null);
     setOpen(true);
-    timer.current = window.setTimeout(() => {
-      setAnimation("idle");
-      setSugarcane(false);
-    }, next === "eat" ? 4200 : 2200);
+    if (next !== "idle") {
+      timer.current = window.setTimeout(() => {
+        settle();
+      }, ANIMATION_DURATION[next] ?? 2200);
+    }
   }
 
-  const offstage = presence === "leaving" || presence === "away" || presence === "returning";
+  const offstage =
+    presence === "leaving" || presence === "away" || presence === "returning";
   return (
     <div
       data-jago-companion=""
       data-jago-state={presence}
       data-jago-suppressed={suppressed ? "true" : "false"}
       className={`fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 z-40 transition-[translate,opacity] duration-[1400ms] ease-in-out will-change-transform lg:bottom-6 lg:right-6 ${
-        offstage ? "pointer-events-none translate-x-[150%] opacity-0" : "translate-x-0 opacity-100"
+        offstage
+          ? "pointer-events-none translate-x-[150%] opacity-0"
+          : "translate-x-0 opacity-100"
       }`}
       aria-hidden={offstage}
     >
-      {thought && !open ? (
+      {thought && !open && animation !== "thinking" ? (
         <div
           aria-hidden="true"
-          className="jago-thought relative mb-2 ml-auto w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-elevated px-3.5 py-2.5 text-sm leading-relaxed text-ink shadow-[0_12px_30px_-12px_rgba(0,0,0,0.65)]"
+          className="jago-thought relative mb-2 ml-auto w-[min(19rem,calc(100vw-1.5rem))] rounded-[14px] border border-line bg-elevated/95 px-3.5 py-2.5 text-xs leading-[1.5] text-ink shadow-[0_3px_8px_0_rgba(0,0,0,0.3),0_14px_36px_0_rgba(0,0,0,0.5)] backdrop-blur"
         >
-          <span className="mb-0.5 block text-xs font-semibold uppercase tracking-[0.14em] text-lime">
-            Jago thinks
+          <span className="mb-1 inline-flex h-5 items-center rounded-full border border-lime/25 bg-lime/[0.08] px-2 text-[10px] font-medium leading-3 text-lime">
+            JAGO
           </span>
-          {thought}
+          <p>{thought}</p>
           <span
             aria-hidden="true"
             className="absolute -bottom-1 right-6 size-2 rotate-45 border-b border-r border-line bg-elevated"
           />
         </div>
       ) : null}
+
+      {animation === "thinking" && !open ? (
+        <div
+          aria-hidden="true"
+          className="jago2-thought-pop pointer-events-none mb-1 flex w-full justify-end"
+        >
+          <div className="jago2-thought-cloud relative h-[72px] w-[142px]">
+            <span className="jago2-cloud-puff jago2-cloud-puff-small" />
+            <span className="jago2-cloud-puff" />
+            <div className="jago2-cloud-bubble">
+              {THOUGHT_DOTS.map((src, index) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt=""
+                  draggable={false}
+                  className={`jago2-cloud-dot jago2-cloud-dot-${index + 1} block size-[11px] max-w-none`}
+                />
+              ))}
+            </div>
+            <img
+              src={JAGO_ASSETS.ideaSparkle}
+              alt=""
+              draggable={false}
+              className="jago2-idea-sparkle absolute right-0 top-0 size-[18px] max-w-none"
+            />
+          </div>
+        </div>
+      ) : null}
+
       {open && tip ? (
         <div
           role="dialog"
           aria-label="Jago feature tip"
-          className="mb-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-lime/30 bg-surface/98 p-3.5 shadow-2xl backdrop-blur"
+          className="jago-tip-card mb-2 w-[min(19rem,calc(100vw-1.5rem))] rounded-[14px] border border-line bg-elevated/95 p-3.5 text-ink shadow-[0_3px_8px_0_rgba(0,0,0,0.3),0_14px_36px_0_rgba(0,0,0,0.5)] backdrop-blur"
         >
-          <div className="flex items-start gap-2.5">
-            <JagoFullBody
-              className="h-16 w-auto shrink-0"
-              animated={!lowData}
-              cosmetic={cosmetic}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-lime">
-                <Sparkles className="size-3" /> Jago says
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-ink">{tip.title}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                {tip.short}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setOpen(false);
-                    onStart(tip);
-                  }}
-                >
-                  <ArrowRight className="size-3.5" /> Show me
-                </Button>
-                <Link
-                  to={exploreHref}
-                  onClick={() => setOpen(false)}
-                  className="text-[11px] text-sky hover:underline"
-                >
-                  All features
-                </Link>
-              </div>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-5 items-center rounded-full border border-lime/25 bg-lime/[0.08] px-2 text-[10px] font-medium leading-3 text-lime">
+              JAGO
+            </span>
+            <span className="text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+              Quick tip
+            </span>
+            <span className="min-w-0 flex-1" />
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={closeTip}
               aria-label="Close Jago tip"
-              className="rounded p-1 text-dim hover:text-ink"
+              className="rounded p-0.5 text-dim transition hover:text-ink"
             >
-              <X className="size-3.5" />
+              <img
+                src={JAGO_ASSETS.tipClose}
+                alt=""
+                className="block size-3 max-w-none"
+              />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              setHidden(true);
-            }}
-            className="mt-2 text-[10px] text-dim hover:text-ink"
-          >
-            Hide Jago for now
-          </button>
+          <p className="mt-2.5 break-words text-[12px] leading-[1.5] text-ink sm:text-[13px]">
+            <span className="font-semibold">{tip.title}.</span>{" "}
+            <span className="text-muted">{tip.short}</span>
+          </p>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                closeTip();
+                onStart(tip);
+              }}
+              className="jago-tip-cta inline-flex h-8 items-center gap-[5px] rounded-lg bg-lime px-3 text-[13px] font-semibold leading-4 text-on-primary transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              Show me
+              <img
+                src={JAGO_ASSETS.tipArrow}
+                alt=""
+                className="block size-[11px] max-w-none"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={closeTip}
+              className="text-[13px] font-medium leading-4 text-muted transition hover:text-ink"
+            >
+              Not now
+            </button>
+          </div>
         </div>
       ) : null}
-      <button
-        type="button"
-        onClick={poke}
-        aria-label="Jago: tap for a feature tip"
-        tabIndex={offstage ? -1 : 0}
-        className="ml-auto flex h-24 w-20 items-end justify-center rounded-xl bg-transparent transition hover:-translate-y-1 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
-      >
-        <JagoFullBody
-          className="h-[5.25rem] w-auto drop-shadow-[0_8px_10px_rgba(0,0,0,0.28)]"
-          animated={!lowData}
-          animation={animation}
-          sugarcane={sugarcane}
-          cosmetic={cosmetic}
-        />
-      </button>
+
+      <div className="relative ml-auto w-fit">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        >
+          <span className="jago2-dock-halo block size-[132px] rounded-full" />
+        </span>
+        <button
+          type="button"
+          onClick={poke}
+          aria-label="Jago: tap for a feature tip"
+          tabIndex={offstage ? -1 : 0}
+          className="relative z-10 flex h-28 w-24 items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
+        >
+          <JagoFullBody
+            className="h-[6.5rem] w-auto"
+            animated={!lowData}
+            animation={animation}
+            sugarcane={sugarcane}
+            cosmetic={cosmetic}
+          />
+        </button>
+      </div>
     </div>
   );
 }
