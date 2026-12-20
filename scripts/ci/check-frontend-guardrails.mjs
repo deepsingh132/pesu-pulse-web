@@ -56,6 +56,9 @@ if (/<script(?![^>]*\bsrc\s*=)[^>]*>/i.test(indexHtml)) {
 const HTML_SINK_ALLOWLIST = new Set([
   "src/pages/Study.tsx",
   "src/pages/SharedDeck.tsx",
+  // Shared renderer for backend-sanitized card HTML and card media; also
+  // strips <pre>/<code> blocks so they render in the shared code block UI.
+  "src/components/QuestionText.tsx",
 ]);
 
 const ANALYTICS_RE =
