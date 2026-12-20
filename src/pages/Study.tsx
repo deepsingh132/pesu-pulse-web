@@ -1759,8 +1759,8 @@ export function StudyPage() {
               <ToolCard
                 to="/duels"
                 title="Pulse Duel"
-                description="10 quick MCQs with a classmate. No ranks."
-                cta="Challenge"
+                description="Timed MCQs with a classmate or Solo-dolo practice."
+                cta="Open"
                 icon={<Swords className="size-4" aria-hidden="true" />}
                 tone="lime"
               />

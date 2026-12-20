@@ -66,6 +66,14 @@ const RESULT_TONE = {
   draw: { label: "Draw", tone: "muted" as const },
 };
 
+function formatElapsed(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return "—";
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 function PlayerAvatar({
   name,
   photo,
@@ -111,14 +119,18 @@ function ResultBadge({ result }: { result: DuelSummary["result"] }) {
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
-function endReasonLabel(reason: string): string {
+function endReasonLabel(reason: string, solo = false): string {
   switch (reason) {
     case "completed":
-      return "All questions completed.";
+      return solo
+        ? "All Solo-dolo questions completed."
+        : "All questions completed.";
     case "forfeit":
       return "Opponent did not reconnect within 30 seconds.";
     case "abandoned":
-      return "Both players left the duel.";
+      return solo
+        ? "The Solo-dolo run was left unfinished."
+        : "Both players left the duel.";
     case "declined":
       return "The invite was declined.";
     case "cancelled":
@@ -126,7 +138,7 @@ function endReasonLabel(reason: string): string {
     case "expired":
       return "The invite expired.";
     default:
-      return reason || "Duel ended.";
+      return reason || (solo ? "Solo-dolo ended." : "Duel ended.");
   }
 }
 
@@ -459,7 +471,9 @@ export function DuelsPage() {
     wins: 0,
     losses: 0,
     draws: 0,
+    solo_runs: 0,
   };
+  const soloRuns = record.solo_runs ?? 0;
   const active = (data.active ?? [])[0] ?? null;
 
   return (
@@ -477,17 +491,19 @@ export function DuelsPage() {
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Invite-only flashcard duels
+              Flashcard duels &amp; Solo-dolo
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">
               Challenge a classmate or a group to a configurable
-              multiple-choice quiz. Pick the question count and timer, gather
-              everyone in the lobby and start when all players are ready.
+              multiple-choice quiz, or pick Solo-dolo to race the clock and
+              your personal best. Pick the question count and timer; solo runs
+              start instantly while multiplayer lobbies wait for everyone to
+              get ready.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-[10px] text-dim">
             <Badge tone="muted">
-              <ShieldCheck className="size-3" /> Invite only
+              <ShieldCheck className="size-3" /> Invite-only multiplayer
             </Badge>
             <Badge tone="muted">No scheduling impact</Badge>
           </div>
@@ -512,19 +528,24 @@ export function DuelsPage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">
-              {active.mode === "multi"
-                ? `Multi-versus duel in progress · ${
-                    active.player_count ?? active.players?.length ?? 2
-                  } players`
-                : `Duel in progress against ${
-                    active.opponent?.name ?? "your classmate"
-                  }`}
+              {active.mode === "solo"
+                ? "Solo-dolo in progress · race the clock"
+                : active.mode === "multi"
+                  ? `Multi-versus duel in progress · ${
+                      active.player_count ?? active.players?.length ?? 2
+                    } players`
+                  : `Duel in progress against ${
+                      active.opponent?.name ?? "your classmate"
+                    }`}
             </p>
             <p className="text-[11px] text-muted">
               {active.deck_title} ·{" "}
               {active.total_questions ?? rules.question_count} questions ·{" "}
               {active.seconds_per_question ?? rules.seconds_per_question}s each
-              · your score {active.my_score}
+              ·{" "}
+              {active.mode === "solo"
+                ? `${active.my_score}/${active.total_questions ?? rules.question_count} correct`
+                : `your score ${active.my_score}`}
             </p>
           </div>
           <Link to={`/duels/${active.id}`}>
@@ -616,7 +637,7 @@ export function DuelsPage() {
                   <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
                     Format
                   </legend>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <button
                       type="button"
                       aria-pressed={mode === "duel"}
@@ -657,10 +678,32 @@ export function DuelsPage() {
                         </span>
                       </span>
                     </button>
+                    <button
+                      type="button"
+                      aria-pressed={mode === "solo"}
+                      onClick={() => setMode("solo")}
+                      className={cx(
+                        "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                        mode === "solo"
+                          ? "border-lime/45 bg-lime/[0.08] text-ink"
+                          : "border-line bg-elevated/40 text-muted hover:bg-elevated hover:text-ink",
+                      )}
+                    >
+                      <Timer className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold">
+                          Solo-dolo
+                        </span>
+                        <span className="block text-[10px] text-dim">
+                          Race the clock
+                        </span>
+                      </span>
+                    </button>
                   </div>
                   <p className="mt-1 block text-xs text-dim">
-                    Multi-versus lets you invite 2–7 classmates for a 3–8
-                    player lobby.
+                    {mode === "solo"
+                      ? "Solo-dolo starts immediately with no lobby, invite or opponents. Play against the clock and your personal best."
+                      : "Multi-versus lets you invite 2–7 classmates for a 3–8 player lobby."}
                   </p>
                 </fieldset>
                 <Field
@@ -761,7 +804,7 @@ export function DuelsPage() {
                       ))}
                     </select>
                   </Field>
-                ) : (
+                ) : mode === "multi" ? (
                   <fieldset>
                     <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
                       Direct invites (optional)
@@ -834,6 +877,19 @@ export function DuelsPage() {
                       {maxInvites}
                     </p>
                   </fieldset>
+                ) : (
+                  <div className="rounded-xl border border-lime/20 bg-lime/[0.04] px-3.5 py-3">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                      <Timer className="size-3.5 shrink-0 text-lime" />
+                      No lobby, no waiting — just you and the clock
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                      Solo-dolo uses the same questions, options, reveal timing
+                      and per-question timer as a live duel, then starts you
+                      immediately. Your run is measured against your own best
+                      score and finish time for this deck and timer setup.
+                    </p>
+                  </div>
                 )}
                 <Button
                   loading={busy === "create"}
@@ -841,6 +897,8 @@ export function DuelsPage() {
                 >
                   {mode === "multi" ? (
                     <Users className="size-4" />
+                  ) : mode === "solo" ? (
+                    <Timer className="size-4" />
                   ) : (
                     <Swords className="size-4" />
                   )}
@@ -848,9 +906,11 @@ export function DuelsPage() {
                     ? opponentIds.length
                       ? `Create multi-versus lobby (${opponentIds.length} invited)`
                       : "Create multi-versus lobby"
-                    : opponentId
-                      ? "Send challenge"
-                      : "Create private lobby"}
+                    : mode === "solo"
+                      ? "Start Solo-dolo"
+                      : opponentId
+                        ? "Send challenge"
+                        : "Create private lobby"}
                 </Button>
               </>
             )}
@@ -1018,7 +1078,9 @@ export function DuelsPage() {
       <Card>
         <CardHeader
           title="Your duel record"
-          subtitle="Private wins, losses and draws. Nobody else sees this list."
+          subtitle={`Private wins, losses and draws, plus ${soloRuns} Solo-dolo run${
+            soloRuns === 1 ? "" : "s"
+          }. Nobody else sees this list.`}
           icon={<Trophy className="size-4" />}
           action={
             <Badge tone="lime">
@@ -1030,7 +1092,7 @@ export function DuelsPage() {
           <EmptyState
             icon={<Swords className="size-4" />}
             title="No duels played yet"
-            body="Create an invite above, or ask a classmate to send you a code."
+            body="Start a Solo-dolo run above, create an invite, or ask a classmate to send you a code."
           />
         ) : (
           <div className="divide-y divide-line/60">
@@ -1039,35 +1101,69 @@ export function DuelsPage() {
                 key={match.id}
                 className="flex flex-wrap items-center gap-3 px-5 py-3"
               >
-                <PlayerAvatar
-                  name={match.opponent?.name ?? "Student"}
-                  photo={match.opponent?.photo ?? null}
-                  className="size-9"
-                />
+                {match.mode === "solo" ? (
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-lime">
+                    <Timer className="size-4" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <PlayerAvatar
+                    name={match.opponent?.name ?? "Student"}
+                    photo={match.opponent?.photo ?? null}
+                    className="size-9"
+                  />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
                     <span className="truncate">
-                      {match.mode === "multi"
-                        ? `Multi-versus · ${match.player_count} players`
-                        : match.opponent?.name ?? "Classmate"}
+                      {match.mode === "solo"
+                        ? "Solo-dolo"
+                        : match.mode === "multi"
+                          ? `Multi-versus · ${match.player_count} players`
+                          : match.opponent?.name ?? "Classmate"}
                     </span>
-                    <ResultBadge result={match.result} />
+                    {match.mode === "solo" ? (
+                      <Badge tone="sky">Solo run</Badge>
+                    ) : (
+                      <ResultBadge result={match.result} />
+                    )}
                   </p>
-                  <p className="text-[11px] text-dim">
-                    {match.deck_title} ·{" "}
-                    {match.mode === "multi"
-                      ? `${match.my_score} pts`
-                      : `${match.my_score}–${match.opponent_score}`}{" "}
-                    · {match.total_questions ?? rules.question_count} questions
-                    · {match.seconds_per_question ?? rules.seconds_per_question}
-                    s each ·{" "}
-                    {match.end_reason === "forfeit"
-                      ? "forfeit · "
-                      : match.end_reason === "abandoned"
-                        ? "abandoned · "
-                        : ""}
-                    {relativeTime(match.finished_at)}
-                  </p>
+                  {match.mode === "solo" ? (
+                    <p className="text-[11px] text-dim">
+                      {match.deck_title} · {match.my_score}/
+                      {match.total_questions ?? rules.question_count} correct
+                      {match.solo_elapsed_ms != null
+                        ? ` · ${formatElapsed(match.solo_elapsed_ms)}`
+                        : ""}{" "}
+                      · {match.total_questions ?? rules.question_count}{" "}
+                      questions ·{" "}
+                      {match.seconds_per_question ?? rules.seconds_per_question}
+                      s each ·{" "}
+                      {match.end_reason === "completed"
+                        ? ""
+                        : `${endReasonLabel(match.end_reason, true).replace(
+                            /\.$/,
+                            "",
+                          )} · `}
+                      {relativeTime(match.finished_at)}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-dim">
+                      {match.deck_title} ·{" "}
+                      {match.mode === "multi"
+                        ? `${match.my_score} pts`
+                        : `${match.my_score}–${match.opponent_score}`}{" "}
+                      · {match.total_questions ?? rules.question_count}{" "}
+                      questions ·{" "}
+                      {match.seconds_per_question ?? rules.seconds_per_question}
+                      s each ·{" "}
+                      {match.end_reason === "forfeit"
+                        ? "forfeit · "
+                        : match.end_reason === "abandoned"
+                          ? "abandoned · "
+                          : ""}
+                      {relativeTime(match.finished_at)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <DuelStatusBadge status={match.status} />
@@ -1078,7 +1174,8 @@ export function DuelsPage() {
                       loading={busy === `rematch-${match.id}`}
                       onClick={() => void rematch(match)}
                     >
-                      <RefreshCw className="size-3.5" /> Rematch
+                      <RefreshCw className="size-3.5" />{" "}
+                      {match.mode === "solo" ? "Run again" : "Rematch"}
                     </Button>
                   ) : null}
                 </div>
@@ -1089,12 +1186,17 @@ export function DuelsPage() {
       </Card>
 
       <p className="text-[11px] leading-relaxed text-dim">
-        Pulse Duel is invite-only. Choose 5–50 questions and a 10–60s timer per
-        question. Every lobby waits for each player to press Ready; multi-versus
-        supports up to {rules.max_players} players. A 30s reconnect window
-        applies before a forfeit. Completing a duel earns {rules.complete_xp}{" "}
-        XP, winning adds {rules.win_xp}, capped at {rules.daily_xp_cap} XP per
-        day. Duels never change FSRS/SM-2 schedules, daily goals or streaks.
+        Pulse Duel supports 1v1 invites, multi-versus up to{" "}
+        {rules.max_players} players, and Solo-dolo practice. Choose 5–50
+        questions and a 10–60s timer per question. Every multiplayer lobby waits
+        for each player to press Ready, and a 30s reconnect window applies
+        before a forfeit. Solo-dolo starts immediately, uses the same questions
+        and timer without opponents, lobby, chat or reactions, and compares
+        your run with your own best score and finish time for that deck and
+        timer setup. Completing a duel or Solo-dolo run earns{" "}
+        {rules.complete_xp} XP, winning a multiplayer duel adds {rules.win_xp},
+        capped at {rules.daily_xp_cap} XP per day. Duels never change FSRS/SM-2
+        schedules, daily goals or streaks.
       </p>
     </div>
   );
@@ -1609,6 +1711,7 @@ export function DuelRoomPage() {
     waiting_for: [] as string[],
   };
   const isMulti = data.mode === "multi";
+  const isSolo = data.mode === "solo";
   const canStart = Boolean(
     lobby.can_start ?? (data.is_host && (lobby.ready_count ?? 0) >= 2),
   );
@@ -1652,6 +1755,18 @@ export function DuelRoomPage() {
       : null);
   const revealed = question?.correct_index !== null;
   const correctIndex = question?.correct_index ?? null;
+  const soloStartedAt = data.started_at
+    ? new Date(data.started_at).getTime()
+    : null;
+  const soloElapsedMs =
+    isSolo && data.solo
+      ? data.status === "active" && soloStartedAt !== null
+        ? Math.max(data.solo.elapsed_ms ?? 0, tick - soloStartedAt)
+        : (data.solo.elapsed_ms ?? 0)
+      : 0;
+  const soloPreviousBestScore = data.solo?.previous_best_score ?? null;
+  const soloPreviousBestElapsed =
+    data.solo?.previous_best_elapsed_ms ?? null;
 
   const header = (
     <header>
@@ -1664,7 +1779,12 @@ export function DuelRoomPage() {
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-dim">
-            <Swords className="size-3.5" /> Duel room
+            {isSolo ? (
+              <Timer className="size-3.5" />
+            ) : (
+              <Swords className="size-3.5" />
+            )}{" "}
+            {isSolo ? "Solo-dolo" : "Duel room"}
           </p>
           <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
             {data.deck_title}
@@ -1684,7 +1804,9 @@ export function DuelRoomPage() {
           {data.status === "active"
             ? paused
               ? "Paused"
-              : "Live"
+              : isSolo
+                ? "Racing"
+                : "Live"
             : data.status === "pending"
               ? "Waiting"
               : data.status === "finished"
@@ -2017,18 +2139,128 @@ export function DuelRoomPage() {
     const playerNames = new Map(
       players.map((player) => [player.id, player.name]),
     );
+    const solo = data.solo;
+    const previousBest = solo?.previous_best_score ?? null;
+    const bestScore = solo?.best_score ?? previousBest;
+    const bestElapsed =
+      solo?.best_elapsed_ms ?? solo?.previous_best_elapsed_ms ?? null;
+    const personalBest = Boolean(solo?.is_personal_best);
+    const soloCompleted = data.end_reason === "completed";
+    const accuracy = Math.round(
+      (data.score.mine / Math.max(1, data.total_questions)) * 100,
+    );
+    const soloTitle = !soloCompleted
+      ? "Solo-dolo ended"
+      : personalBest && previousBest !== null
+        ? "New personal best!"
+        : "Solo-dolo complete";
+    const soloMessage = !soloCompleted
+      ? endReasonLabel(data.end_reason, true)
+      : personalBest
+        ? previousBest === null
+          ? "You set your first Solo-dolo benchmark for this deck and timer. Run it again to beat your own score and time."
+          : `You beat your previous best of ${previousBest}/${data.total_questions} · ${formatElapsed(solo?.previous_best_elapsed_ms)}.`
+        : previousBest !== null
+          ? `Your best for this deck and timer is ${bestScore ?? previousBest}/${data.total_questions} · ${formatElapsed(bestElapsed)}.`
+          : "Run complete.";
     return (
       <div className="space-y-5">
         {header}
-        <PostMatchCelebration
-          data={data}
-          players={players}
-          reactions={reactions}
-          now={tick}
-          soundOn={soundOn}
-          onToggleSound={toggleSound}
-          onSendReaction={sendReaction}
-        />
+        {!isSolo ? (
+          <PostMatchCelebration
+            data={data}
+            players={players}
+            reactions={reactions}
+            now={tick}
+            soundOn={soundOn}
+            onToggleSound={toggleSound}
+            onSendReaction={sendReaction}
+          />
+        ) : null}
+        {isSolo ? (
+          <Card
+            className={cx(
+              "overflow-hidden",
+              soloCompleted && personalBest
+                ? "border-lime/30 bg-lime/[0.03]"
+                : "border-line",
+            )}
+          >
+            <div className="flex flex-col items-center px-6 py-10 text-center">
+              <span
+                className={cx(
+                  "flex size-14 items-center justify-center rounded-2xl border",
+                  soloCompleted && personalBest
+                    ? "border-lime/30 bg-lime/10 text-lime"
+                    : "border-sky/30 bg-sky/10 text-sky",
+                )}
+              >
+                {soloCompleted && personalBest ? (
+                  <Trophy className="size-7" />
+                ) : (
+                  <Timer className="size-7" />
+                )}
+              </span>
+              <p className="mt-3 text-[10px] uppercase tracking-[0.16em] text-dim">
+                Solo-dolo result
+              </p>
+              <h2 className="mt-1 text-2xl font-semibold text-ink">
+                {soloTitle}
+              </h2>
+              <p className="mt-4 font-mono text-4xl font-semibold leading-none text-ink">
+                {data.score.mine}
+                <span className="text-lg font-normal text-dim">
+                  {" "}
+                  / {data.total_questions}
+                </span>
+              </p>
+              <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-dim">
+                correct
+              </p>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
+                {soloMessage}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <Badge tone="amber">
+                  <Timer className="size-3" />{" "}
+                  {formatElapsed(solo?.elapsed_ms)}
+                </Badge>
+                <Badge tone="muted">{accuracy}% accuracy</Badge>
+                {personalBest && previousBest === null ? (
+                  <Badge tone="sky">First benchmark</Badge>
+                ) : null}
+                {previousBest !== null && bestScore !== null ? (
+                  <Badge tone="sky">
+                    Best {bestScore}/{data.total_questions} ·{" "}
+                    {formatElapsed(bestElapsed)}
+                  </Badge>
+                ) : null}
+                {data.xp_earned > 0 ? (
+                  <Badge tone="amber">
+                    <Zap className="size-3" /> +{data.xp_earned} XP
+                  </Badge>
+                ) : null}
+              </div>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {data.can_rematch ? (
+                  <Button
+                    loading={busy === "rematch"}
+                    onClick={() => void rematch()}
+                  >
+                    <RefreshCw className="size-4" /> Play again
+                  </Button>
+                ) : null}
+                <Link to="/duels">
+                  <Button variant="secondary">Back to Pulse Duel</Button>
+                </Link>
+              </div>
+              <p className="mt-4 max-w-sm text-[11px] leading-relaxed text-dim">
+                Same deck · {data.total_questions} questions · {totalSeconds}s
+                each. Beat your score first, then your finish time.
+              </p>
+            </div>
+          </Card>
+        ) : (
         <Card className={cx("overflow-hidden", resultTone)}>
           <div className="flex flex-col items-center px-6 py-10 text-center">
             <span
@@ -2125,12 +2357,17 @@ export function DuelRoomPage() {
             </div>
           </div>
         </Card>
+        )}
 
         {data.last ? (
           <Card>
             <CardHeader
               title="Last question"
-              subtitle="Revealed after the final answer."
+              subtitle={
+                isSolo
+                  ? "Revealed after your final answer."
+                  : "Revealed after the final answer."
+              }
               icon={<CheckCircle2 className="size-4" />}
               action={
                 <Badge tone={data.last.my_correct ? "lime" : "danger"}>
@@ -2221,9 +2458,11 @@ export function DuelRoomPage() {
       <div
         className={cx(
           "grid gap-3",
-          activePlayers.length > 2
-            ? "sm:grid-cols-2 lg:grid-cols-3"
-            : "grid-cols-2",
+          isSolo
+            ? "grid-cols-1 sm:grid-cols-2"
+            : activePlayers.length > 2
+              ? "sm:grid-cols-2 lg:grid-cols-3"
+              : "grid-cols-2",
         )}
       >
         {activePlayers.map((player) => {
@@ -2244,14 +2483,16 @@ export function DuelRoomPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium text-ink">
                   {mine ? "You" : player.name}
-                  {player.is_host ? " · Host" : ""}
+                  {player.is_host && !isSolo ? " · Host" : ""}
                 </p>
                 <p className="text-[10px] text-dim">
-                  {player.status === "forfeited"
-                    ? "Left the duel"
-                    : player.connected === false
-                      ? "Reconnecting…"
-                      : "Playing"}
+                  {isSolo
+                    ? "Racing the clock"
+                    : player.status === "forfeited"
+                      ? "Left the duel"
+                      : player.connected === false
+                        ? "Reconnecting…"
+                        : "Playing"}
                 </p>
               </div>
               <p
@@ -2265,6 +2506,31 @@ export function DuelRoomPage() {
             </Card>
           );
         })}
+        {isSolo ? (
+          <Card className="flex items-center gap-3 p-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-amber/30 bg-amber/10 text-amber">
+              <Timer className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-ink">
+                Race the clock
+              </p>
+              <p className="truncate text-[10px] text-dim">
+                {soloPreviousBestScore != null
+                  ? `Best ${soloPreviousBestScore}/${data.total_questions} · ${formatElapsed(soloPreviousBestElapsed)}`
+                  : "First run · set your best"}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-mono text-lg font-semibold leading-tight text-amber">
+                {formatElapsed(soloElapsedMs)}
+              </p>
+              <p className="text-[9px] uppercase tracking-[0.12em] text-dim">
+                elapsed
+              </p>
+            </div>
+          </Card>
+        ) : null}
       </div>
 
       {paused ? (
@@ -2327,7 +2593,7 @@ export function DuelRoomPage() {
             ) : null}
           </div>
         </Card>
-      ) : data.status === "active" && data.pause?.can_request ? (
+      ) : data.status === "active" && !isSolo && data.pause?.can_request ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-dim">
             Need a moment? Request a cooperative pause. You have{" "}
@@ -2348,6 +2614,7 @@ export function DuelRoomPage() {
         </div>
       ) : null}
 
+      {!isSolo ? (
       <Modal
         open={pauseOpen}
         onClose={() => setPauseOpen(false)}
@@ -2453,6 +2720,7 @@ export function DuelRoomPage() {
           </div>
         </div>
       </Modal>
+      ) : null}
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-3">
@@ -2569,15 +2837,17 @@ export function DuelRoomPage() {
                   Tap one answer. You cannot change it.
                 </span>
               )}
-              {isMulti ? (
-                <Badge tone={allAnswered ? "sky" : "muted"}>
-                  {answeredCount}/{playerCount} answered
-                </Badge>
-              ) : question.opponent_answered ? (
-                <Badge tone="sky">Opponent answered</Badge>
-              ) : (
-                <Badge tone="muted">Opponent thinking…</Badge>
-              )}
+              {!isSolo ? (
+                isMulti ? (
+                  <Badge tone={allAnswered ? "sky" : "muted"}>
+                    {answeredCount}/{playerCount} answered
+                  </Badge>
+                ) : question.opponent_answered ? (
+                  <Badge tone="sky">Opponent answered</Badge>
+                ) : (
+                  <Badge tone="muted">Opponent thinking…</Badge>
+                )
+              ) : null}
               {allAnswered ? (
                 <span className="text-[11px] text-dim">
                   Revealing the next question…
@@ -2594,8 +2864,9 @@ export function DuelRoomPage() {
       </Card>
 
       <p className="text-center text-[11px] text-dim">
-        Leaving this page for more than 30 seconds forfeits your place in the
-        duel. This does not affect flashcards, goals or streaks.
+        {isSolo
+          ? "Solo-dolo uses the same questions and per-question clock without an opponent. It never affects flashcards, goals or streaks."
+          : "Leaving this page for more than 30 seconds forfeits your place in the duel. This does not affect flashcards, goals or streaks."}
       </p>
     </div>
   );

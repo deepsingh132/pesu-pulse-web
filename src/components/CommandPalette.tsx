@@ -100,7 +100,7 @@ const ACTIONS: SearchItem[] = [
   },
   {
     title: "Pulse Duel",
-    subtitle: "Invite one classmate to a 10-question flashcard duel",
+    subtitle: "Duel a classmate or race the clock in Solo-dolo",
     href: "/duels",
     kind: "study",
   },

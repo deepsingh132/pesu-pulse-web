@@ -1930,7 +1930,7 @@ export type DuelStatus =
   | "expired";
 
 export type DuelResult = "win" | "loss" | "draw" | null;
-export type DuelMode = "duel" | "multi";
+export type DuelMode = "duel" | "multi" | "solo";
 export type DuelParticipantStatus =
   | "invited"
   | "joined"
@@ -2068,6 +2068,16 @@ export interface DuelReactionEvent {
   created_at: string;
 }
 
+export interface DuelSoloState {
+  elapsed_ms: number;
+  previous_best_score: number | null;
+  previous_best_elapsed_ms: number | null;
+  best_score: number | null;
+  best_elapsed_ms: number | null;
+  is_personal_best: boolean;
+  completed: boolean;
+}
+
 export interface DuelState {
   enabled: boolean;
   id: number;
@@ -2097,6 +2107,7 @@ export interface DuelState {
   xp_earned: number;
   rematch_of_id: number | null;
   can_rematch: boolean;
+  solo?: DuelSoloState | null;
   created_at: string | null;
   started_at: string | null;
   finished_at: string | null;
@@ -2128,6 +2139,7 @@ export interface DuelSummary {
   end_reason: string;
   rematch_of_id: number | null;
   can_rematch: boolean;
+  solo_elapsed_ms?: number | null;
   created_at: string | null;
   started_at: string | null;
   finished_at: string | null;
@@ -2143,6 +2155,7 @@ export interface DuelListPayload {
     wins: number;
     losses: number;
     draws: number;
+    solo_runs?: number;
   };
   xp_today: number;
   invites: DuelSummary[];
