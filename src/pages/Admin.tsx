@@ -1,4 +1,7 @@
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Ban,
   BarChart3,
   Check,
@@ -74,6 +77,103 @@ const AUDIT_PAGE_SIZE = 20;
 const ACCOUNTS_PAGE_SIZE = 20;
 const PENDING_PAGE_SIZE = 5;
 const INVITES_PAGE_SIZE = 10;
+
+type AccountSortColumn = "name" | "status" | "role" | "created_at";
+type SortOrder = "asc" | "desc";
+type PendingSortKey =
+  | "oldest"
+  | "newest"
+  | "name_asc"
+  | "name_desc"
+  | "verified"
+  | "unverified";
+
+const PENDING_SORT_OPTIONS: Array<{
+  value: PendingSortKey;
+  label: string;
+  sort: string;
+  order: SortOrder;
+}> = [
+  {
+    value: "oldest",
+    label: "Oldest request first",
+    sort: "created_at",
+    order: "asc",
+  },
+  {
+    value: "newest",
+    label: "Newest request first",
+    sort: "created_at",
+    order: "desc",
+  },
+  { value: "name_asc", label: "Name A–Z", sort: "name", order: "asc" },
+  { value: "name_desc", label: "Name Z–A", sort: "name", order: "desc" },
+  {
+    value: "verified",
+    label: "Verified email first",
+    sort: "verified",
+    order: "desc",
+  },
+  {
+    value: "unverified",
+    label: "Unverified email first",
+    sort: "verified",
+    order: "asc",
+  },
+];
+
+function pendingSortQuery(key: PendingSortKey): string {
+  const option =
+    PENDING_SORT_OPTIONS.find((item) => item.value === key) ??
+    PENDING_SORT_OPTIONS[0];
+  return `sort=${option.sort}&order=${option.order}`;
+}
+
+function SortableHeader({
+  column,
+  label,
+  sort,
+  order,
+  onSort,
+  className,
+}: {
+  column: AccountSortColumn;
+  label: string;
+  sort: AccountSortColumn;
+  order: SortOrder;
+  onSort: (column: AccountSortColumn) => void;
+  className: string;
+}) {
+  const active = sort === column;
+  const Icon = active ? (order === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={
+        active ? (order === "asc" ? "ascending" : "descending") : "none"
+      }
+      className={cx("py-2.5 text-left", className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        title={`Sort by ${label}${
+          active ? ` (${order === "asc" ? "ascending" : "descending"})` : ""
+        }`}
+        className={cx(
+          "inline-flex items-center gap-1 whitespace-nowrap rounded text-[10px] font-medium uppercase tracking-wider transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
+          active ? "text-ink" : "text-dim",
+        )}
+      >
+        {label}
+        <Icon
+          className={cx("size-3 shrink-0", active && "text-lime")}
+          aria-hidden="true"
+        />
+      </button>
+    </th>
+  );
+}
 
 const ACTION_LABEL: Record<string, string> = {
   "access.request": "Requested access",
@@ -736,6 +836,10 @@ export function AdminPage() {
   const [auditPage, setAuditPage] = useState(1);
   const [accountsPage, setAccountsPage] = useState(1);
   const [pendingPage, setPendingPage] = useState(1);
+  const [accountsSort, setAccountsSort] =
+    useState<AccountSortColumn>("status");
+  const [accountsOrder, setAccountsOrder] = useState<SortOrder>("asc");
+  const [pendingSort, setPendingSort] = useState<PendingSortKey>("oldest");
   const auditApi = useApi<AdminAuditPage>(
     securityReady && (canAuditFull || canAuditSelf)
       ? `/admin/audit?limit=${AUDIT_PAGE_SIZE}&page=${auditPage}`
@@ -744,7 +848,7 @@ export function AdminPage() {
   );
   const accountsApi = useApi<AdminUsersPage>(
     securityReady && canReadUsers
-      ? `/admin/users?limit=${ACCOUNTS_PAGE_SIZE}&page=${accountsPage}${
+      ? `/admin/users?limit=${ACCOUNTS_PAGE_SIZE}&page=${accountsPage}&sort=${accountsSort}&order=${accountsOrder}${
           filter !== "all" ? `&status=${filter}` : ""
         }${debouncedQuery ? `&q=${encodeURIComponent(debouncedQuery)}` : ""}`
       : null,
@@ -752,7 +856,7 @@ export function AdminPage() {
   );
   const pendingApi = useApi<AdminUsersPage>(
     securityReady && canReadUsers
-      ? `/admin/users?status=pending&limit=${PENDING_PAGE_SIZE}&page=${pendingPage}`
+      ? `/admin/users?status=pending&limit=${PENDING_PAGE_SIZE}&page=${pendingPage}&${pendingSortQuery(pendingSort)}`
       : null,
     { pollMs: 30_000 },
   );
@@ -793,6 +897,16 @@ export function AdminPage() {
   function selectFilter(next: "all" | AccessStatus) {
     setFilter(next);
     setAccountsPage(1);
+  }
+
+  function toggleAccountSort(column: AccountSortColumn) {
+    setAccountsPage(1);
+    if (accountsSort === column) {
+      setAccountsOrder((current) => (current === "asc" ? "desc" : "asc"));
+    } else {
+      setAccountsSort(column);
+      setAccountsOrder("asc");
+    }
   }
 
   function openDialog(target: AdminUser, status: AccessStatus) {
@@ -1065,6 +1179,26 @@ export function AdminPage() {
             title={`Waiting for you (${pendingTotal})`}
             subtitle="These students can sign in, but every feature API is blocked until you approve."
             icon={<Users className="size-4" />}
+            action={
+              <label className="flex items-center gap-2 text-[11px] text-dim">
+                <span>Sort</span>
+                <select
+                  aria-label="Sort pending approvals"
+                  value={pendingSort}
+                  onChange={(event) => {
+                    setPendingSort(event.target.value as PendingSortKey);
+                    setPendingPage(1);
+                  }}
+                  className="rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-ink outline-none focus:border-lime/60"
+                >
+                  {PENDING_SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            }
           />
           {pendingApi.error && pendingApi.data ? (
             <div className="border-b border-amber/30 bg-amber/10 px-5 py-2.5 text-xs text-amber">
@@ -1182,7 +1316,7 @@ export function AdminPage() {
       <Card>
         <CardHeader
           title="All accounts"
-          subtitle="Changes take effect on the next request; suspensions can also revoke every session."
+          subtitle="Click a column header to sort. Changes take effect on the next request; suspensions can also revoke every session."
           icon={<Users className="size-4" />}
           action={
             <div className="relative w-full sm:w-auto">
@@ -1229,11 +1363,41 @@ export function AdminPage() {
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-line/70 text-left text-[10px] uppercase tracking-wider text-dim">
-                <th className="px-5 py-2.5 font-medium">Student</th>
-                <th className="px-3 py-2.5 font-medium">Access</th>
-                <th className="px-3 py-2.5 font-medium">Role</th>
-                <th className="px-3 py-2.5 font-medium">Requested</th>
-                <th className="px-5 py-2.5 text-right font-medium">Actions</th>
+                <SortableHeader
+                  column="name"
+                  label="Student"
+                  sort={accountsSort}
+                  order={accountsOrder}
+                  onSort={toggleAccountSort}
+                  className="px-5"
+                />
+                <SortableHeader
+                  column="status"
+                  label="Access"
+                  sort={accountsSort}
+                  order={accountsOrder}
+                  onSort={toggleAccountSort}
+                  className="px-3"
+                />
+                <SortableHeader
+                  column="role"
+                  label="Role"
+                  sort={accountsSort}
+                  order={accountsOrder}
+                  onSort={toggleAccountSort}
+                  className="px-3"
+                />
+                <SortableHeader
+                  column="created_at"
+                  label="Requested"
+                  sort={accountsSort}
+                  order={accountsOrder}
+                  onSort={toggleAccountSort}
+                  className="px-3"
+                />
+                <th scope="col" className="px-5 py-2.5 text-right font-medium">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
