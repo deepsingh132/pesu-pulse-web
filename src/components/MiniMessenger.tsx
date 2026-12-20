@@ -2005,7 +2005,7 @@ export function MiniMessenger({
 
   return (
     <div
-      className="mini-messenger pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-[15px] z-40 flex w-[min(360px,calc(100vw-30px))] flex-col items-end gap-2 lg:bottom-6 lg:right-6 lg:w-[360px]"
+      className="mini-messenger pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-[15px] z-[75] flex w-[min(360px,calc(100vw-30px))] flex-col items-end gap-2 lg:bottom-6 lg:right-6 lg:w-[360px]"
       style={containerStyle}
     >
       {effectiveExpanded ? (
