@@ -600,7 +600,7 @@ export function RewardsPage() {
                 >
                   <div className="flex items-center gap-3">
                     <JagoFullBody
-                      className={`h-20 w-auto shrink-0 ${item.owned ? "" : "grayscale"}`}
+                      className={`h-[80px] w-auto shrink-0 ${item.owned ? "" : "grayscale"}`}
                       cosmetic={item.key}
                     />
                     <div className="min-w-0">

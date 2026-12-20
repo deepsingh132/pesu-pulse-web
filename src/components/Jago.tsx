@@ -4,7 +4,7 @@ import { cx } from "./ui";
 export type JagoAnimation = "idle" | "wave" | "bounce" | "ear" | "trunk";
 
 export function Jago({
-  className = "size-10",
+  className = "size-[40px]",
   mood = "happy",
   animated = false,
   animation = "idle",

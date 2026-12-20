@@ -397,21 +397,15 @@ export function JagoCompanion({
       ) : null}
 
       <div className="relative ml-auto w-fit">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-        >
-          <span className="jago2-dock-halo block size-[132px] rounded-full" />
-        </span>
         <button
           type="button"
           onClick={poke}
           aria-label="Jago: tap for a feature tip"
           tabIndex={offstage ? -1 : 0}
-          className="relative z-10 flex h-28 w-24 items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
+          className="relative flex h-[96px] w-[80px] items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
         >
           <JagoFullBody
-            className="h-[6.5rem] w-auto"
+            className="h-[84px] w-auto"
             animated={!lowData}
             animation={animation}
             sugarcane={sugarcane}

@@ -468,7 +468,7 @@ export function PlatformTourProvider({ children }: { children: ReactNode }) {
                           {step.title}
                         </h2>
                         {step.key === "welcome" || step.key === "finish" ? (
-                          <Jago className="size-7" animated mood="wave" />
+                          <Jago className="size-[28px]" animated mood="wave" />
                         ) : null}
                       </div>
                       <p

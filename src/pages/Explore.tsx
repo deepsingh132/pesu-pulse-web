@@ -46,7 +46,7 @@ export function ExplorePage() {
       <Card className="overflow-hidden border-lime/25 bg-lime/[0.04] p-5">
         <div className="flex flex-wrap items-center gap-4">
           <JagoFullBody
-            className="h-28 w-auto shrink-0"
+            className="h-[112px] w-auto shrink-0"
             animated
             cosmetic={cosmetic}
           />

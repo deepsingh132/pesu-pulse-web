@@ -298,7 +298,7 @@ function TrumpetSound() {
 }
 
 export function JagoFullBody({
-  className = "h-20 w-auto",
+  className = "h-[80px] w-auto",
   animated = false,
   animation = "idle",
   sugarcane = false,

@@ -1,10 +1,10 @@
 <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44.8704" height="14" viewBox="0 0 44.8704 14" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="cosmetic-shades">
-<path id="Vector" d="M2.25061 4.15L7.29676 6.05M42.6198 4.15L37.5737 6.05" stroke-width="4.5" stroke-linecap="round" stroke="#F5C451"/>
-<path id="Vector_2" d="M15.4968 2.25H10.766C8.15326 2.25 6.03522 4.37665 6.03522 7C6.03522 9.62335 8.15326 11.75 10.766 11.75H15.4968C18.1095 11.75 20.2275 9.62335 20.2275 7C20.2275 4.37665 18.1095 2.25 15.4968 2.25Z" fill="#0B1106" stroke-width="4.5" stroke="#F5C451"/>
-<path id="Vector_3" d="M34.1045 2.25H29.3737C26.761 2.25 24.6429 4.37665 24.6429 7C24.6429 9.62335 26.761 11.75 29.3737 11.75H34.1045C36.7172 11.75 38.8352 9.62335 38.8352 7C38.8352 4.37665 36.7172 2.25 34.1045 2.25Z" fill="#0B1106" stroke-width="4.5" stroke="#F5C451"/>
-<path id="Vector_4" d="M20.2275 5.73333C21.1737 4.46667 23.6968 4.46667 24.6429 5.73333" stroke-width="4.5" stroke-linecap="round" stroke="#F5C451"/>
-<path id="Vector_5" opacity="0.75" d="M9.18907 5.1L13.2891 4.46667" stroke-width="3" stroke-linecap="round" stroke="#7CC7FF"/>
-<path id="Vector_6" opacity="0.75" d="M27.7968 5.1L31.8968 4.46667" stroke-width="3" stroke-linecap="round" stroke="#7CC7FF"/>
+<path id="Vector" d="M2.25061 4.15L7.29676 6.05M42.6198 4.15L37.5737 6.05" stroke-width="1.419" stroke-linecap="round" stroke="#F5C451"/>
+<path id="Vector_2" d="M15.4968 2.25H10.766C8.15326 2.25 6.03522 4.37665 6.03522 7C6.03522 9.62335 8.15326 11.75 10.766 11.75H15.4968C18.1095 11.75 20.2275 9.62335 20.2275 7C20.2275 4.37665 18.1095 2.25 15.4968 2.25Z" fill="#0B1106" stroke-width="1.419" stroke="#F5C451"/>
+<path id="Vector_3" d="M34.1045 2.25H29.3737C26.761 2.25 24.6429 4.37665 24.6429 7C24.6429 9.62335 26.761 11.75 29.3737 11.75H34.1045C36.7172 11.75 38.8352 9.62335 38.8352 7C38.8352 4.37665 36.7172 2.25 34.1045 2.25Z" fill="#0B1106" stroke-width="1.419" stroke="#F5C451"/>
+<path id="Vector_4" d="M20.2275 5.73333C21.1737 4.46667 23.6968 4.46667 24.6429 5.73333" stroke-width="1.419" stroke-linecap="round" stroke="#F5C451"/>
+<path id="Vector_5" opacity="0.75" d="M9.18907 5.1L13.2891 4.46667" stroke-width="0.946" stroke-linecap="round" stroke="#7CC7FF"/>
+<path id="Vector_6" opacity="0.75" d="M27.7968 5.1L31.8968 4.46667" stroke-width="0.946" stroke-linecap="round" stroke="#7CC7FF"/>
 </g>
 </svg>

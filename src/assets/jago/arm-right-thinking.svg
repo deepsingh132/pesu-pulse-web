@@ -1,7 +1,7 @@
 <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="26.2092" height="34.5231" viewBox="0 0 26.2092 34.5231" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="arm-right">
-<path id="Vector" d="M9.00226 25.5209C17.633 23.1609 19.2023 15.2942 14.8869 9.00085" stroke-width="18" stroke-linecap="round" stroke="#0B1106"/>
-<path id="Vector_2" d="M9.00226 25.5209C17.633 23.1609 19.2023 15.2942 14.8869 9.00085" stroke-width="11" stroke-linecap="round" stroke="#C9F56D"/>
-<path id="Vector_3" opacity="0.8" d="M16.4561 18.4409C18.4176 16.0809 18.0253 12.9342 16.0638 10.5742" stroke-width="3" stroke-linecap="round" stroke="#E3FF9D"/>
+<path id="Vector" d="M9.00226 25.5209C17.633 23.1609 19.2023 15.2942 14.8869 9.00085" stroke-width="7.062" stroke-linecap="round" stroke="#0B1106"/>
+<path id="Vector_2" d="M9.00226 25.5209C17.633 23.1609 19.2023 15.2942 14.8869 9.00085" stroke-width="4.315" stroke-linecap="round" stroke="#C9F56D"/>
+<path id="Vector_3" opacity="0.8" d="M16.4561 18.4409C18.4176 16.0809 18.0253 12.9342 16.0638 10.5742" stroke-width="1.177" stroke-linecap="round" stroke="#E3FF9D"/>
 </g>
 </svg>

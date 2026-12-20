@@ -603,7 +603,7 @@ export function Layout() {
             aria-label="Explore features with Jago"
             className="sidebar-promo tap-target flex items-center justify-center rounded-full border border-lime/30 bg-lime/10 text-ink transition hover:bg-lime/15"
           >
-            <Jago className="size-7" />
+            <Jago className="size-[28px]" />
           </Link>
           <button
             type="button"

@@ -1268,16 +1268,7 @@ html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
   70% { transform: rotate(-5deg); }
 }
 
-/* Companion dock halo and thinking cloud. */
-.jago2-dock-halo {
-  background: color-mix(in srgb, var(--color-lime) 10%, var(--color-surface));
-  animation: jago2-halo-pulse 4s ease-in-out infinite;
-  transform-origin: 50% 50%;
-}
-@keyframes jago2-halo-pulse {
-  0%, 50%, 100% { opacity: 0.85; transform: scale(1); }
-  25%, 75% { opacity: 1; transform: scale(1.04); }
-}
+/* Companion thinking cloud. */
 .jago2-thought-cloud {
   transform-origin: 50% 100%;
   animation: jago2-thought-enter 3s ease-out infinite;
@@ -1382,7 +1373,6 @@ html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
 
 @media (prefers-reduced-motion: reduce) {
   .jago2 *,
-  .jago2-dock-halo,
   .jago2-thought-cloud,
   .jago2-thought-cloud *,
   .jago-tip-card,
@@ -1412,7 +1402,6 @@ html[data-reduce-motion="true"] .jago--trunk .jago-trunk {
   }
 }
 html[data-reduce-motion="true"] .jago2 *,
-html[data-reduce-motion="true"] .jago2-dock-halo,
 html[data-reduce-motion="true"] .jago2-thought-cloud,
 html[data-reduce-motion="true"] .jago2-thought-cloud *,
 html[data-reduce-motion="true"] .jago-tip-card,

@@ -28,7 +28,7 @@ export function JagoCoach({
       )}
     >
       <JagoFullBody
-        className="h-16 w-auto shrink-0"
+        className="h-[64px] w-auto shrink-0"
         animated
         cosmetic={cosmetic}
       />

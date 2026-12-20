@@ -484,7 +484,7 @@ export function AiTutorChat({
             </p>
           ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-              <Jago className="size-16" animated />
+              <Jago className="size-[64px]" animated />
               <div>
                 <p className="text-sm font-semibold text-ink">
                   Ask Jago about your pages and decks.

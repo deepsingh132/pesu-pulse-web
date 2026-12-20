@@ -352,7 +352,7 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
         >
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <Jago className="size-20 shrink-0" mood="wave" animated />
+              <Jago className="size-[80px] shrink-0" mood="wave" animated />
               <p className="text-xs leading-relaxed text-muted">
                 {surface.feature.mascot}
               </p>
@@ -436,7 +436,7 @@ function Nudge({
       className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-lime/30 bg-surface/95 p-3 shadow-2xl backdrop-blur lg:left-6 lg:right-auto lg:bottom-6 lg:mx-0 lg:w-[24rem]"
     >
       <div className="flex items-start gap-3">
-        <Jago className="size-14 shrink-0" animated />
+        <Jago className="size-[56px] shrink-0" animated />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-lime">
             <Sparkles className="size-3" /> Jago found something
@@ -484,7 +484,7 @@ function TourCard({
   return (
     <div className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 mx-auto max-w-lg rounded-2xl border border-line bg-surface/98 p-4 shadow-2xl backdrop-blur lg:bottom-6">
       <div className="flex items-start gap-3">
-        <Jago className="size-16 shrink-0" mood="wave" animated />
+        <Jago className="size-[64px] shrink-0" mood="wave" animated />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-sky">
             <Icon className="size-3" /> Jago's tour
