@@ -85,12 +85,67 @@ export function ExamModePage() {
   const toast = useToast();
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshingSeating, setRefreshingSeating] = useState(false);
+  const [nearExam, setNearExam] = useState(false);
   const { data, loading, error, refetch } = useApi<Dashboard>("/dashboard", {
-    pollMs: 60_000,
+    pollMs: nearExam ? 15_000 : 60_000,
   });
   const { data: cards } = useApi<FlashcardSummary>("/flashcards/summary", {
     pollMs: 60_000,
   });
+
+  useEffect(() => {
+    const check = () => {
+      const current = Date.now();
+      setNearExam(
+        (data?.exams ?? []).some((exam) => {
+          if (!exam.starts_at) return false;
+          const start = new Date(exam.starts_at).getTime();
+          return (
+            Number.isFinite(start) &&
+            current >= start - 60 * 60_000 &&
+            current <= start + 15 * 60_000
+          );
+        }),
+      );
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    return () => window.clearInterval(timer);
+  }, [data?.exams]);
+
+  async function refreshSeating() {
+    setRefreshingSeating(true);
+    try {
+      const result = await api.post<{
+        ok: boolean;
+        throttled: boolean;
+        updated: boolean;
+        fetched: number;
+        retry_after_seconds: number;
+      }>("/seating/refresh");
+      if (result.throttled) {
+        toast.push(
+          `Seating was just checked. Try again in ${result.retry_after_seconds}s.`,
+          "info",
+        );
+      } else if (result.updated) {
+        toast.push("Seating info updated from PESU Academy.", "success");
+      } else {
+        toast.push("Seating info is already up to date.", "info");
+      }
+      await refetch(true);
+    } catch (err) {
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : "Could not refresh seating.",
+        "error",
+      );
+    } finally {
+      setRefreshingSeating(false);
+    }
+  }
 
   async function refreshTimetable() {
     setRefreshing(true);
@@ -192,6 +247,16 @@ export function ExamModePage() {
           >
             <RefreshCw className="size-3.5" />
             Refresh timetable
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void refreshSeating()}
+            loading={refreshingSeating}
+            className="gap-1.5"
+          >
+            <RefreshCw className="size-3.5" />
+            Refresh seating
           </Button>
           <a href={ICS_EXPORT_HREF} download className={SECONDARY_LINK}>
             <CalendarPlus className="size-3.5" aria-hidden="true" />

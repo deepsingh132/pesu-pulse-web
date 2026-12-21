@@ -88,6 +88,9 @@ describe("ExamMode seating labels", () => {
     expect(
       screen.getAllByText(/Seating notice pending/).length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: /Refresh seating/i }),
+    ).toBeInTheDocument();
   });
 
   it("labels Block, Terminal and normalized ISA-1 in the Today next-exam peek", () => {
