@@ -53,6 +53,17 @@ function examWhen(value: string | null): string {
   return `${shortDate(value)} · ${clockTime(value)}`;
 }
 
+function examBlockLabel(exam: Exam): string {
+  return exam.room ? `Block - ${exam.room}` : "Block TBA";
+}
+
+function examTerminalLabel(exam: Exam, pendingWhenUnknown = false): string {
+  if (exam.terminal) return `Terminal ${exam.terminal}`;
+  return pendingWhenUnknown && exam.source === "timetable"
+    ? "Seating notice pending"
+    : "Terminal TBA";
+}
+
 function examHeroMeta(exam: Exam): string {
   const parts: string[] = [exam.assessment || "Assessment"];
   if (exam.starts_at) {
@@ -63,7 +74,8 @@ function examHeroMeta(exam: Exam): string {
   } else {
     parts.push("Time TBA");
   }
-  parts.push(exam.room ? `Room ${exam.room}` : "Room TBA");
+  parts.push(examBlockLabel(exam));
+  parts.push(examTerminalLabel(exam));
   return parts.join(" · ");
 }
 
@@ -238,12 +250,16 @@ export function ExamModePage() {
                     title: `${next.subject_name} · ${next.assessment || "Exam"}`,
                     start: next.starts_at ?? new Date().toISOString(),
                     end: next.ends_at,
-                    details: `${next.assessment || "Assessment"} · ${
-                      next.room
-                        ? `${next.room}${next.terminal ? ` · ${next.terminal}` : ""}`
-                        : "Room and terminal TBA"
-                    }`,
-                    location: next.room || "",
+                    details: `${next.assessment || "Assessment"} · ${examBlockLabel(
+                      next,
+                    )} · ${examTerminalLabel(next)}`,
+                    location: next.room
+                      ? `${examBlockLabel(next)}${
+                          next.terminal
+                            ? `, ${examTerminalLabel(next)}`
+                            : ""
+                        }`
+                      : "",
                   })}
                   target="_blank"
                   rel="noreferrer"
@@ -377,8 +393,9 @@ export function ExamModePage() {
                 Exam schedule &amp; seating
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-muted">
-                ISA timetables from PESU announcements, plus published rooms
-                and terminals
+                ISA timetables and seating info update on every sync — still
+                confirm your block and terminal on the official portal or hall
+                ticket.
               </p>
             </div>
           </div>
@@ -418,11 +435,8 @@ export function ExamModePage() {
         ) : (
           <div className="divide-y divide-line/60">
             {exams.map((exam) => {
-              const terminal =
-                exam.terminal ||
-                (exam.source === "timetable"
-                  ? "Seating notice pending"
-                  : "Terminal TBA");
+              const block = examBlockLabel(exam);
+              const terminal = examTerminalLabel(exam, true);
               const sourceNote =
                 exam.source === "timetable" && exam.source_title
                   ? `From PESU announcement: ${exam.source_title}${
@@ -447,7 +461,7 @@ export function ExamModePage() {
                       {examWhen(exam.starts_at)}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-muted sm:hidden">
-                      {exam.room || "Room TBA"} · {terminal}
+                      {block} · {terminal}
                     </p>
                     {sourceNote ? (
                       <span className="sr-only">{sourceNote}</span>
@@ -455,7 +469,7 @@ export function ExamModePage() {
                   </div>
                   <div className="hidden shrink-0 text-right sm:block">
                     <p className="font-mono text-xs font-medium text-ink">
-                      {exam.room || "Room TBA"}
+                      {block}
                     </p>
                     <p className="mt-0.5 text-[11px] text-dim">{terminal}</p>
                   </div>
@@ -499,8 +513,9 @@ export function ExamModePage() {
       </div>
 
       <p className="pb-1 text-[11px] leading-relaxed text-dim">
-        Exam timetables refresh from PESU Academy announcements. Verify seat and
-        terminal on the official hall ticket.
+        Seating info is refreshed from PESU Academy on every sync. Always
+        confirm your block and terminal on the official portal or hall ticket
+        before the exam.
       </p>
     </div>
   );

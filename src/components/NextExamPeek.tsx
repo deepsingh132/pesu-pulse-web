@@ -216,7 +216,8 @@ export function NextExamContent({
   const meta = [
     exam.assessment || "Exam",
     examWhen(exam.starts_at),
-    exam.room || null,
+    exam.room ? `Block - ${exam.room}` : null,
+    exam.terminal ? `Terminal ${exam.terminal}` : null,
     examCount && examCount > 1 ? `${examCount} scheduled` : null,
   ]
     .filter(Boolean)

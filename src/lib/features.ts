@@ -187,10 +187,10 @@ export const FEATURES: FeatureTour[] = [
   {
     key: "exam_mode",
     title: "Exam mode, countdown and seating",
-    short: "Countdown, room, hall ticket, syllabus checklist and a study plan.",
+    short: "Countdown, block, terminal, hall ticket, syllabus checklist and a study plan.",
     body: "Exam mode collects the next exam, seating, hall-ticket link, previous papers, a private syllabus checklist and the cards due before it.",
     tips: [
-      "Check the countdown and room before leaving.",
+      "Check the countdown, block and terminal before leaving.",
       "Tick the syllabus topics you have revised.",
       "Use the card shortcut to start a focused review.",
     ],

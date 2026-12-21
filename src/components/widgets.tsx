@@ -678,12 +678,12 @@ export function SeatingCard({ exams, className }: { exams: Exam[]; className?: s
                 </p>
                 <p className="text-[11px] text-dim">
                   {exam.assessment}
-                  {exam.terminal ? ` · ${exam.terminal}` : ""}
+                  {exam.terminal ? ` · Terminal ${exam.terminal}` : ""}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
                   <Clock className="size-3" />
                   {clockTime(exam.starts_at)} — {clockTime(exam.ends_at)}
-                  {exam.room ? ` · ${exam.room}` : ""}
+                  {exam.room ? ` · Block - ${exam.room}` : ""}
                 </p>
               </div>
             </div>
@@ -692,7 +692,7 @@ export function SeatingCard({ exams, className }: { exams: Exam[]; className?: s
       ) : (
         <EmptyState
           title="No upcoming exams"
-          body="The ISA timetable appears here once PESU publishes it in announcements."
+          body="ISA timetables and seating info appear here once PESU publishes them."
         />
       )}
     </Card>

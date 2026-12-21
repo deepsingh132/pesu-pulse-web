@@ -165,9 +165,9 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       key: "exam",
       chapter: "Academics",
       title: "Exam mode",
-      body: "Exam mode brings the next exam into focus: countdown, room and seating, hall ticket, previous papers, a private syllabus checklist and the cards due before the exam.",
+      body: "Exam mode brings the next exam into focus: countdown, block and terminal from seating info, hall ticket, previous papers, a private syllabus checklist and the cards due before the exam.",
       tips: [
-        "Check the countdown, room and timing before you leave.",
+        "Check the countdown, block, terminal and timing before you leave.",
         "Tick syllabus topics as you revise them.",
         "Use the card shortcut to start a focused review session.",
       ],
