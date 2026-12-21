@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { getReduceMotion } from "../lib/a11y";
+import { assessmentLabel } from "../lib/exams";
 import { clockTime, shortDate } from "../lib/format";
 import type { Exam } from "../lib/types";
 import { useDocumentVisible } from "../lib/useDocumentVisible";
@@ -214,7 +215,7 @@ export function NextExamContent({
   examCount?: number;
 }) {
   const meta = [
-    exam.assessment || "Exam",
+    assessmentLabel(exam.assessment),
     examWhen(exam.starts_at),
     exam.room ? `Block - ${exam.room}` : null,
     exam.terminal ? `Terminal ${exam.terminal}` : null,

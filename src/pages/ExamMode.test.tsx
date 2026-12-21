@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ExamModePage } from "./ExamMode";
-import { NextExamContent } from "../components/NextExamPeek";
+import { NextExamContent, nextExamFor } from "../components/NextExamPeek";
 import type { Dashboard, Exam } from "../lib/types";
 
 const mock = vi.hoisted(() => ({
@@ -76,6 +76,8 @@ describe("ExamMode seating labels", () => {
     expect(screen.getAllByText(/Block - GJB AC N13/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Terminal 11/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Room GJB AC N13/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/ISA-1/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/ISA 1 Dec 2026/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/update on every sync/i).length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
@@ -88,7 +90,7 @@ describe("ExamMode seating labels", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("labels Block and Terminal in the Today next-exam peek", () => {
+  it("labels Block, Terminal and normalized ISA-1 in the Today next-exam peek", () => {
     render(
       <MemoryRouter>
         <NextExamContent exam={seatingExam} />
@@ -96,5 +98,42 @@ describe("ExamMode seating labels", () => {
     );
     expect(screen.getByText(/Block - GJB AC N13/)).toBeInTheDocument();
     expect(screen.getByText(/Terminal 11/)).toBeInTheDocument();
+    expect(screen.getByText(/ISA-1/)).toBeInTheDocument();
+    expect(screen.queryByText(/ISA 1 Dec 2026/i)).not.toBeInTheDocument();
+  });
+
+  it("moves the countdown to the next exam once the current one has ended", () => {
+    const now = Date.now();
+    const ended: Exam = {
+      ...seatingExam,
+      starts_at: new Date(now - 2 * 60 * 60_000).toISOString(),
+      ends_at: new Date(now - 60 * 60_000).toISOString(),
+    };
+    const upcoming: Exam = {
+      ...pendingExam,
+      subject_name: "Data Structures",
+      starts_at: new Date(now + 24 * 60 * 60_000).toISOString(),
+      ends_at: new Date(now + 25 * 60 * 60_000).toISOString(),
+    };
+    mock.dashboard = {
+      exams: [ended, upcoming],
+      subjects: [],
+      link: { linked: true },
+    } as unknown as Dashboard;
+    render(
+      <MemoryRouter>
+        <ExamModePage />
+      </MemoryRouter>,
+    );
+
+    expect(nextExamFor([ended, upcoming], now)?.subject_name).toBe(
+      "Data Structures",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Data Structures" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Programming with Python" }),
+    ).not.toBeInTheDocument();
   });
 });

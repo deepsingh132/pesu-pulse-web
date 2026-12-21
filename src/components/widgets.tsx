@@ -28,6 +28,7 @@ import type {
   Subject,
   Today,
 } from "../lib/types";
+import { assessmentLabel } from "../lib/exams";
 import {
   CLASS_STATUS,
   RISK_COLOR,
@@ -677,7 +678,7 @@ export function SeatingCard({ exams, className }: { exams: Exam[]; className?: s
                   {exam.subject_name}
                 </p>
                 <p className="text-[11px] text-dim">
-                  {exam.assessment}
+                  {assessmentLabel(exam.assessment)}
                   {exam.terminal ? ` · Terminal ${exam.terminal}` : ""}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">

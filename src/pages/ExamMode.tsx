@@ -33,6 +33,7 @@ import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { ICS_EXPORT_HREF, googleCalendarUrl } from "../lib/calendar";
+import { assessmentLabel } from "../lib/exams";
 import { clockTime, longDate, pct, shortDate } from "../lib/format";
 import type { Dashboard, Exam, FlashcardSummary } from "../lib/types";
 import { useApi } from "../lib/useApi";
@@ -65,7 +66,7 @@ function examTerminalLabel(exam: Exam, pendingWhenUnknown = false): string {
 }
 
 function examHeroMeta(exam: Exam): string {
-  const parts: string[] = [exam.assessment || "Assessment"];
+  const parts: string[] = [assessmentLabel(exam.assessment)];
   if (exam.starts_at) {
     const start = clockTime(exam.starts_at);
     const end = exam.ends_at ? clockTime(exam.ends_at) : null;
@@ -218,7 +219,7 @@ export function ExamModePage() {
               </p>
               {next ? (
                 <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber">
-                  {next.assessment || "Exam"}
+                  {assessmentLabel(next.assessment)}
                 </span>
               ) : null}
             </div>
@@ -247,12 +248,14 @@ export function ExamModePage() {
                 </div>
                 <a
                   href={googleCalendarUrl({
-                    title: `${next.subject_name} · ${next.assessment || "Exam"}`,
+                    title: `${next.subject_name} · ${assessmentLabel(
+                      next.assessment,
+                    )}`,
                     start: next.starts_at ?? new Date().toISOString(),
                     end: next.ends_at,
-                    details: `${next.assessment || "Assessment"} · ${examBlockLabel(
-                      next,
-                    )} · ${examTerminalLabel(next)}`,
+                    details: `${assessmentLabel(
+                      next.assessment,
+                    )} · ${examBlockLabel(next)} · ${examTerminalLabel(next)}`,
                     location: next.room
                       ? `${examBlockLabel(next)}${
                           next.terminal
@@ -457,7 +460,7 @@ export function ExamModePage() {
                       {exam.subject_name}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-dim">
-                      {exam.subject_code} · {exam.assessment || "Assessment"} ·{" "}
+                      {exam.subject_code} · {assessmentLabel(exam.assessment)} ·{" "}
                       {examWhen(exam.starts_at)}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-muted sm:hidden">
