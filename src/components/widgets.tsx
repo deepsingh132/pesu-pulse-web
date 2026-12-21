@@ -224,7 +224,16 @@ export function TodayCard({
 }) {
   const { nextExam, showExam, select, holdHandlers } =
     useNextExamPeek(exams);
-  const todayBody = today.is_holiday ? (
+  const examPeriodLabel = assessmentLabel(
+    today.exam_period?.assessment ?? "Exam",
+  );
+  const todayBody = today.exam_day ? (
+    <EmptyState
+      icon={<GraduationCap className="size-4" />}
+      title="No classes today"
+      body={`Classes are suspended for ${examPeriodLabel} exams.`}
+    />
+  ) : today.is_holiday ? (
     <EmptyState
       icon={<CalendarDays className="size-4" />}
       title={today.holiday?.name ?? "No classes"}
@@ -293,7 +302,9 @@ export function TodayCard({
             {nextExam ? (
               <PeekSwitch showExam={showExam} onSelect={select} />
             ) : null}
-            {today.is_holiday ? (
+            {today.exam_day ? (
+              <Badge tone="amber">Exam day</Badge>
+            ) : today.is_holiday ? (
               <Badge tone="amber">Holiday</Badge>
             ) : (
               <Badge tone="muted">{today.classes.length} classes</Badge>

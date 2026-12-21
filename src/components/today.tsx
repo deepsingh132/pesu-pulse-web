@@ -21,6 +21,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../lib/api";
+import { assessmentLabel } from "../lib/exams";
 import { useToast } from "../context/Toast";
 import { Badge, Card, cx } from "./ui";
 import {
@@ -89,6 +90,18 @@ function classLead(brief: TodayBrief): {
   tone: TodayTone;
   href: string;
 } {
+  if (brief.exam_day) {
+    const label = assessmentLabel(brief.exam_period?.assessment ?? "Exam");
+    return {
+      eyebrow: `${label} exam day`,
+      title: "No classes today",
+      detail: brief.exams_today?.length
+        ? `${brief.exams_today.length} exam${brief.exams_today.length === 1 ? "" : "s"} today · view exam mode for details`
+        : "Classes are suspended for exams.",
+      tone: "amber",
+      href: "/exam",
+    };
+  }
   if (brief.current_class) {
     const entry = brief.current_class;
     return {

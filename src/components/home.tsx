@@ -15,6 +15,7 @@ import type {
   Subject,
   TodayBrief,
 } from "../lib/types";
+import { assessmentLabel } from "../lib/exams";
 import { RISK_COLOR, clockTime, pct, shortDate } from "../lib/format";
 import {
   NextExamContent,
@@ -54,7 +55,118 @@ function relativeMinutes(minutes: number | null | undefined): string {
   return rest ? `in ${hours}h ${rest}m` : `in ${hours}h`;
 }
 
-function heroLead(brief: TodayBrief | null | undefined, data: Dashboard) {
+type HeroTone = "lime" | "amber";
+type HeroIcon = "class" | "exam" | "day";
+
+interface HeroLead {
+  eyebrow: string;
+  title: string;
+  detail: string;
+  href: string;
+  tone: HeroTone;
+  icon: HeroIcon;
+}
+
+function examRoomTerminal(exam: Exam): string {
+  return [
+    exam.room ? `Block - ${exam.room}` : "Block TBA",
+    exam.terminal
+      ? `Terminal ${exam.terminal}`
+      : exam.source === "timetable"
+        ? "Seating pending"
+        : "Terminal TBA",
+  ].join(" · ");
+}
+
+function examTimeRange(exam: Exam): string {
+  if (!exam.starts_at) return "Time TBA";
+  const start = clockTime(exam.starts_at);
+  const end = exam.ends_at ? clockTime(exam.ends_at) : "";
+  return end && end !== start ? `${start}–${end}` : start;
+}
+
+function examStatus(exam: Exam, now: number): "upcoming" | "ongoing" | "ended" {
+  if (!exam.starts_at) return "upcoming";
+  const start = new Date(exam.starts_at).getTime();
+  if (!Number.isFinite(start)) return "upcoming";
+  const end = exam.ends_at ? new Date(exam.ends_at).getTime() : start;
+  if (Number.isFinite(end) && now > end) return "ended";
+  if (now >= start) return "ongoing";
+  return "upcoming";
+}
+
+function examDayLead(data: Dashboard): HeroLead | null {
+  const today = data.today;
+  if (!today.exam_day) return null;
+  const periodLabel = assessmentLabel(today.exam_period?.assessment ?? "Exam");
+  const examsToday = today.exams_today ?? [];
+  const now = Date.now();
+  const current = examsToday.find(
+    (exam) => examStatus(exam, now) === "ongoing",
+  );
+  const upcoming = examsToday.find(
+    (exam) => examStatus(exam, now) === "upcoming",
+  );
+  if (current) {
+    return {
+      eyebrow: `EXAM IN PROGRESS · ${examTimeRange(current)}`,
+      title: current.subject_name,
+      detail: [
+        examRoomTerminal(current),
+        current.ends_at ? `ends ${clockTime(current.ends_at)}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      href: "/exam",
+      tone: "amber",
+      icon: "exam",
+    };
+  }
+  if (upcoming) {
+    const start = upcoming.starts_at
+      ? new Date(upcoming.starts_at).getTime()
+      : NaN;
+    const minutes = Number.isFinite(start)
+      ? Math.max(0, Math.ceil((start - now) / 60_000))
+      : null;
+    const relative = relativeMinutes(minutes);
+    return {
+      eyebrow: `EXAM TODAY · ${examTimeRange(upcoming)}`,
+      title: upcoming.subject_name,
+      detail: [
+        examRoomTerminal(upcoming),
+        relative
+          ? relative
+              .replace(/^in /, "Starts in ")
+              .replace(/^starting now$/, "Starting now")
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      href: "/exam",
+      tone: "amber",
+      icon: "exam",
+    };
+  }
+  const next = data.exams[0];
+  return {
+    eyebrow: `${periodLabel} EXAM DAY`,
+    title: "No classes today",
+    detail: next?.starts_at
+      ? `Classes suspended · Next: ${next.subject_name} · ${shortDate(next.starts_at)} · ${clockTime(next.starts_at)}`
+      : "Classes are suspended for exams today",
+    href: "/exam",
+    tone: "amber",
+    icon: "exam",
+  };
+}
+
+function heroLead(
+  brief: TodayBrief | null | undefined,
+  data: Dashboard,
+): HeroLead {
+  const examLead = examDayLead(data);
+  if (examLead) return examLead;
   if (brief?.current_class) {
     const entry = brief.current_class;
     return {
@@ -64,7 +176,8 @@ function heroLead(brief: TodayBrief | null | undefined, data: Dashboard) {
         .filter(Boolean)
         .join(" · "),
       href: "/timetable",
-      tone: "lime" as const,
+      tone: "lime",
+      icon: "class",
     };
   }
   if (brief?.next_class) {
@@ -80,7 +193,8 @@ function heroLead(brief: TodayBrief | null | undefined, data: Dashboard) {
         .filter(Boolean)
         .join(" · "),
       href: "/timetable",
-      tone: "lime" as const,
+      tone: "lime",
+      icon: "class",
     };
   }
   const upcoming = data.today.classes.find((entry) => entry.status !== "attended");
@@ -90,7 +204,8 @@ function heroLead(brief: TodayBrief | null | undefined, data: Dashboard) {
       title: upcoming.subject_name,
       detail: upcoming.room || "Room TBA",
       href: "/timetable",
-      tone: "lime" as const,
+      tone: "lime",
+      icon: "class",
     };
   }
   return {
@@ -102,7 +217,8 @@ function heroLead(brief: TodayBrief | null | undefined, data: Dashboard) {
       ? "Enjoy the day off"
       : "Check your timetable for the rest of the week",
     href: "/timetable",
-    tone: "lime" as const,
+    tone: "lime",
+    icon: "day",
   };
 }
 
@@ -159,9 +275,17 @@ export function HomeHero({
   );
   const lead = heroLead(brief, data);
   const LeadIcon =
-    lead.eyebrow.startsWith("IN CLASS") || lead.eyebrow.startsWith("NEXT")
-      ? Clock3
-      : CalendarDays;
+    lead.icon === "exam"
+      ? GraduationCap
+      : lead.icon === "class"
+        ? Clock3
+        : CalendarDays;
+  const accentText = lead.tone === "amber" ? "text-amber" : "text-lime";
+  const accentDot = lead.tone === "amber" ? "bg-amber" : "bg-lime";
+  const accentBadge =
+    lead.tone === "amber"
+      ? "bg-amber/10 text-amber"
+      : "bg-lime/10 text-lime";
 
   return (
     <section
@@ -184,8 +308,16 @@ export function HomeHero({
             inert={showExam}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase leading-4 tracking-[0.08em] text-lime">
-                <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
+              <p
+                className={cx(
+                  "flex items-center gap-1.5 text-[10px] font-semibold uppercase leading-4 tracking-[0.08em]",
+                  accentText,
+                )}
+              >
+                <span
+                  className={cx("size-1.5 rounded-full", accentDot)}
+                  aria-hidden="true"
+                />
                 {lead.eyebrow}
               </p>
               {nextExam ? (
@@ -193,7 +325,12 @@ export function HomeHero({
               ) : null}
             </div>
             <div className="mt-2 flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/10 text-lime">
+              <span
+                className={cx(
+                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                  accentBadge,
+                )}
+              >
                 <LeadIcon className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -272,6 +409,13 @@ export function HomeScheduleCard({
 }) {
   const plan = brief?.bunk_plan ?? [];
   const classes = data.today.classes;
+  const examDay = Boolean(data.today.exam_day);
+  const examPeriodLabel = assessmentLabel(
+    data.today.exam_period?.assessment ?? "Exam",
+  );
+  const examsToday = data.today.exams_today ?? [];
+  const now = Date.now();
+  const nextExam = data.exams[0];
   const safeCount = plan.filter((item) => item.safe_to_miss).length;
   const must = plan.find((item) => !item.safe_to_miss);
   const headline = plan.length
@@ -290,22 +434,94 @@ export function HomeScheduleCard({
             Today&apos;s schedule
           </h2>
           <p className="mt-0.5 text-[10px] leading-[14px] text-dim">
-            Classes &amp; bunk plan
+            {examDay
+              ? `${examPeriodLabel} exam day · classes suspended`
+              : "Classes & bunk plan"}
           </p>
         </div>
         <Link
-          to="/timetable"
+          to={examDay ? "/exam" : "/timetable"}
           className="inline-flex items-center gap-1 text-[11px] font-semibold leading-4 text-lime hover:underline"
         >
-          Timetable <ArrowRight className="size-3" aria-hidden="true" />
+          {examDay ? "Exam mode" : "Timetable"}{" "}
+          <ArrowRight className="size-3" aria-hidden="true" />
         </Link>
       </div>
-      {headline ? (
+      {!examDay && headline ? (
         <p className="border-t border-line/70 px-4 py-2.5 text-[11px] leading-4 text-muted sm:px-5">
           {headline}
         </p>
       ) : null}
-      {plan.length ? (
+      {examDay ? (
+        examsToday.length ? (
+          <div className="flex flex-1 flex-col border-t border-line/70">
+            <div className="divide-y divide-line/60">
+              {examsToday.map((exam, index) => {
+                const status = examStatus(exam, now);
+                return (
+                  <Link
+                    key={`${exam.subject_code}-${exam.starts_at ?? index}`}
+                    to="/exam"
+                    className="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/40 sm:px-5"
+                  >
+                    <div className="w-11 shrink-0 font-mono text-[11px] leading-4 text-ink">
+                      <p>{exam.starts_at ? clockTime(exam.starts_at) : "TBA"}</p>
+                      <p className="text-dim">
+                        {exam.ends_at ? clockTime(exam.ends_at) : ""}
+                      </p>
+                    </div>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-amber/25 bg-amber/10 text-amber">
+                      <GraduationCap className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-semibold leading-4 text-ink">
+                        {exam.subject_name}
+                      </p>
+                      <p className="truncate text-[10px] leading-[14px] text-dim">
+                        {assessmentLabel(exam.assessment)} ·{" "}
+                        {examRoomTerminal(exam)}
+                      </p>
+                    </div>
+                    <span
+                      className={cx(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-[14px]",
+                        status === "ended"
+                          ? "bg-elevated text-dim"
+                          : status === "ongoing"
+                            ? "bg-amber/15 text-amber"
+                            : "bg-lime/10 text-lime",
+                      )}
+                    >
+                      {status === "ended"
+                        ? "Done"
+                        : status === "ongoing"
+                          ? "Now"
+                          : "Next"}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+            <p className="mt-auto border-t border-line/70 px-4 py-2.5 text-[10px] leading-4 text-dim sm:px-5">
+              No classes today — {examPeriodLabel} exams are on. Tap an exam
+              for full details.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 border-t border-line/70 px-4 py-7 text-center">
+            <GraduationCap className="size-4 text-amber" aria-hidden="true" />
+            <p className="text-[12px] font-medium text-ink">
+              No classes today
+            </p>
+            <p className="max-w-sm text-[10px] leading-4 text-dim">
+              Classes are suspended for {examPeriodLabel} exams.
+              {nextExam?.starts_at
+                ? ` Next: ${nextExam.subject_name} · ${shortDate(nextExam.starts_at)} · ${clockTime(nextExam.starts_at)}.`
+                : ""}
+            </p>
+          </div>
+        )
+      ) : plan.length ? (
         <div className="divide-y divide-line/60 border-t border-line/70">
           {plan.map((entry) => (
             <div

@@ -425,11 +425,20 @@ export interface TodayClass {
   status: ClassStatus;
 }
 
+export interface ExamPeriod {
+  assessment: string;
+  start_date: string;
+  end_date: string;
+}
+
 export interface Today {
   date: string;
   day: number;
   is_holiday: boolean;
   holiday: { name: string; type: string } | null;
+  exam_day: boolean;
+  exam_period: ExamPeriod | null;
+  exams_today: Exam[];
   classes: TodayClass[];
 }
 
@@ -545,6 +554,9 @@ export interface TodayBrief {
   linked: boolean;
   is_holiday: boolean;
   holiday: { name: string; type: string } | null;
+  exam_day: boolean;
+  exam_period: ExamPeriod | null;
+  exams_today: Exam[];
   current_class: TodayClassBrief | null;
   next_class: TodayClassBrief | null;
   attendance: {
