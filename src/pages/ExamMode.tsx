@@ -248,16 +248,6 @@ export function ExamModePage() {
             <RefreshCw className="size-3.5" />
             Refresh timetable
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void refreshSeating()}
-            loading={refreshingSeating}
-            className="gap-1.5"
-          >
-            <RefreshCw className="size-3.5" />
-            Refresh seating
-          </Button>
           <a href={ICS_EXPORT_HREF} download className={SECONDARY_LINK}>
             <CalendarPlus className="size-3.5" aria-hidden="true" />
             Add to calendar
@@ -451,8 +441,8 @@ export function ExamModePage() {
       </div>
 
       <Card>
-        <div className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
-          <div className="flex min-w-0 items-start gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-4 sm:px-5">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-elevated text-amber">
               <CalendarClock className="size-4" aria-hidden="true" />
             </span>
@@ -467,14 +457,26 @@ export function ExamModePage() {
               </p>
             </div>
           </div>
-          {exams.length > 0 ? (
-            <Badge tone="muted" className="shrink-0">
-              {exams.length}
-              <span className="hidden sm:inline">
-                &nbsp;{exams.length === 1 ? "exam" : "exams"}
-              </span>
-            </Badge>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refreshSeating()}
+              loading={refreshingSeating}
+              className="gap-1.5"
+            >
+              <RefreshCw className="size-3.5" />
+              Refresh seating
+            </Button>
+            {exams.length > 0 ? (
+              <Badge tone="muted" className="shrink-0">
+                {exams.length}
+                <span className="hidden sm:inline">
+                  &nbsp;{exams.length === 1 ? "exam" : "exams"}
+                </span>
+              </Badge>
+            ) : null}
+          </div>
         </div>
         {exams.length === 0 ? (
           <EmptyState
