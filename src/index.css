@@ -154,15 +154,6 @@ html[data-theme="light"] .today-hero {
   );
 }
 
-html[data-theme="light"] .sidebar-promo {
-  border-color: var(--color-line);
-  background-color: var(--color-surface);
-}
-
-html[data-theme="light"] .sidebar-promo:hover {
-  background-color: var(--color-hover);
-}
-
 html[data-theme="light"] .attendance-check-card {
   border-color: var(--color-warning-border);
   background-color: var(--color-warning-bg);
@@ -1968,7 +1959,10 @@ dialog.pulse-dialog::backdrop {
 }
 @media (max-width: 1023px) {
   html[data-mini-chat="launcher"] [data-jago-companion] {
-    right: calc(0.75rem + 132px + 0.75rem) !important;
+    right: 0.75rem !important;
+    bottom: calc(
+      4rem + env(safe-area-inset-bottom) + 3rem + 0.5rem
+    ) !important;
   }
   html[data-mini-chat="dock"] [data-jago-companion],
   html[data-mini-chat="window"] [data-jago-companion] {

@@ -17,6 +17,7 @@ import { JagoCompanion } from "../components/JagoCompanion";
 import { api } from "../lib/api";
 import { FEATURES, featureByKey, type FeatureTour } from "../lib/features";
 import { useJagoFocusMode } from "../lib/focusMode";
+import { useJagoHidden } from "../lib/jago";
 import { useAuth } from "./Auth";
 import { usePlatformTour } from "./PlatformTour";
 
@@ -103,6 +104,7 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const jagoFocusMode = useJagoFocusMode();
+  const { hidden: jagoHidden } = useJagoHidden();
   const { active: platformTourActive } = usePlatformTour();
   const [states, setStates] = useState<Record<string, DiscoveryState>>({});
   const [context, setContext] = useState<DiscoveryContext>(EMPTY_CONTEXT);
@@ -221,6 +223,12 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
     [mark],
   );
 
+  // Hiding Jago (which is the default on phones) also clears any proactive
+  // Jago tip already on screen. Explicit feature tours still work.
+  useEffect(() => {
+    if (jagoHidden) setSurface(null);
+  }, [jagoHidden]);
+
   useEffect(() => {
     if (
       !user ||
@@ -228,6 +236,7 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
       shownRef.current ||
       pending ||
       surface ||
+      jagoHidden ||
       jagoFocusMode ||
       platformTourActive
     ) {
@@ -315,6 +324,7 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
     surface,
     mark,
     jagoFocusMode,
+    jagoHidden,
     platformTourActive,
   ]);
 

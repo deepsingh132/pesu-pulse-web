@@ -22,13 +22,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../context/Auth";
 import { isStaff } from "../lib/permissions";
 import { OfflineBanner } from "./OfflineBanner";
 import { EmailVerificationNotice } from "./EmailVerificationNotice";
-import { Jago } from "./Jago";
 import type { ChatThread } from "../lib/types";
 import {
   ensureChatPushSubscription,
@@ -196,19 +195,21 @@ function UserAvatar({
   );
 }
 
-function Brand() {
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime text-on-primary">
         <Activity aria-hidden="true" className="size-5" strokeWidth={2.5} />
       </span>
       <span className="flex min-w-0 flex-col gap-px">
-        <span className="block text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink">
+        <span className="block truncate text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink">
           PESU Pulse
         </span>
-        <span className="block text-[9px] font-semibold uppercase leading-3 tracking-[0.12em] text-dim">
-          Your class, in sync
-        </span>
+        {!compact ? (
+          <span className="block text-[9px] font-semibold uppercase leading-3 tracking-[0.12em] text-dim">
+            Your class, in sync
+          </span>
+        ) : null}
       </span>
     </div>
   );
@@ -573,10 +574,10 @@ export function Layout() {
         </div>
       </aside>
 
-      {/* mobile top bar */}
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-canvas/85 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
-        <Brand />
-        <div className="flex items-center gap-1.5">
+      {/* mobile top bar: compact brand + the three essentials */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line bg-canvas/85 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
+        <Brand compact />
+        <div className="flex shrink-0 items-center gap-1.5">
           <NavLink
             to="/notifications"
             aria-label={
@@ -598,13 +599,6 @@ export function Layout() {
               </span>
             ) : null}
           </NavLink>
-          <Link
-            to="/explore"
-            aria-label="Explore features with Jago"
-            className="sidebar-promo tap-target flex items-center justify-center rounded-full border border-lime/30 bg-lime/10 text-ink transition hover:bg-lime/15"
-          >
-            <Jago className="size-[28px]" />
-          </Link>
           <button
             type="button"
             aria-label="Search"
@@ -617,7 +611,7 @@ export function Layout() {
           <NavLink
             to="/settings"
             aria-label="Settings and profile"
-            className="rounded-full focus-visible:outline-offset-4"
+            className="tap-target flex items-center justify-center rounded-full focus-visible:outline-offset-4"
           >
             <UserAvatar
               photo={user?.photo}

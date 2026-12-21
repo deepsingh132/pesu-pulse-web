@@ -35,7 +35,7 @@ export function ExplorePage() {
     user?.gamification_enabled && (user.platform_features.rewards ?? false)
       ? (user.jago_cosmetic ?? "none")
       : "none";
-  const { hidden, setHidden } = useJagoHidden();
+  const { hidden, isDefault, setHidden } = useJagoHidden();
   const { enabled: thoughtsEnabled, setEnabled: setThoughtsEnabled } =
     useJagoThoughts();
   const completed = features.filter((feature) => states[feature.key]?.completed_at).length;
@@ -70,13 +70,20 @@ export function ExplorePage() {
                 <Sparkles className="size-3.5" /> Replay full tour
               </Button>
               {hidden ? (
-                <button
-                  type="button"
-                  onClick={() => setHidden(false)}
-                  className="text-[11px] text-lime hover:underline"
-                >
-                  Wake Jago
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setHidden(false)}
+                    className="text-[11px] text-lime hover:underline"
+                  >
+                    Wake Jago
+                  </button>
+                  {isDefault ? (
+                    <span className="text-[10px] leading-4 text-dim">
+                      Jago is off by default on phones to keep the screen clear.
+                    </span>
+                  ) : null}
+                </>
               ) : (
                 <>
                   <button

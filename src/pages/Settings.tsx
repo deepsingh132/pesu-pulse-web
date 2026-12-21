@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Compass,
   Download,
   Keyboard,
   LayoutGrid,
@@ -886,9 +887,18 @@ export function SettingsPage() {
                         Replay the spotlight walkthrough whenever you want.
                       </p>
                     </div>
-                    <SBtn onClick={startPlatformTour}>
-                      <Sparkles className="size-3.5" aria-hidden="true" /> Replay tour
-                    </SBtn>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to="/explore"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 text-[11px] font-medium text-ink transition hover:border-ink/25 hover:bg-hover"
+                      >
+                        <Compass className="size-3.5" aria-hidden="true" /> Explore
+                        features
+                      </Link>
+                      <SBtn onClick={startPlatformTour}>
+                        <Sparkles className="size-3.5" aria-hidden="true" /> Replay tour
+                      </SBtn>
+                    </div>
                   </div>
                 </div>
 
