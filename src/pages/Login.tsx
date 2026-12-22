@@ -237,61 +237,59 @@ export function LoginPage() {
         <ThemeToggleButton className="size-10 bg-surface/85 backdrop-blur" />
       </div>
 
-      <div className="relative hidden overflow-hidden border-r border-line bg-surface px-10 py-9 lg:grid lg:grid-rows-[1fr_auto_1fr] xl:px-12">
+      <div className="relative hidden overflow-hidden border-r border-line bg-surface px-6 py-9 lg:grid lg:grid-rows-[1fr_auto_1fr] xl:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-28 top-[20%] size-[440px] rounded-full opacity-[0.16] blur-[120px]"
           style={{ background: "var(--color-lime)" }}
         />
-        <div className="relative self-start">
+        <div className="relative mx-auto w-full max-w-lg self-start">
           <Brand />
         </div>
 
-        <div className="relative py-8">
-          <div className="relative max-w-xl">
-            <h1 className="text-[2.2rem] font-semibold leading-[1.12] tracking-tight xl:text-[2.7rem]">
-              Your whole semester,{" "}
-              <br />
-              on one pulse<span className="text-lime">.</span>
-            </h1>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">
-              Attendance, exam seating, materials, flashcards and classmates —
-              synced from PESU Academy and organised around what&rsquo;s next.
-            </p>
+        <div className="relative mx-auto w-full max-w-lg py-8">
+          <h1 className="text-[2.2rem] font-semibold leading-[1.12] tracking-tight xl:text-[2.7rem]">
+            Your whole semester,{" "}
+            <br />
+            on one pulse<span className="text-lime">.</span>
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            Attendance, exam seating, materials, flashcards and classmates —
+            synced from PESU Academy and organised around what&rsquo;s next.
+          </p>
 
-            <div className="mt-8 max-w-lg rounded-2xl border border-line bg-canvas/55">
-              <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink">
-                  Everything in one place
-                </span>
-                <PulseMark />
-              </div>
-              <div className="relative px-4 py-1.5">
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-8 left-8 top-8 w-px -translate-x-1/2 bg-line"
-                />
-                {FEATURES.map(({ icon: Icon, title, body, tone }) => (
-                  <div key={title} className="relative flex gap-3 py-2.5">
-                    <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lime">
-                      <Icon className={`size-[15px] ${tone}`} strokeWidth={2} />
-                    </span>
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-[13px] font-medium leading-tight text-ink">
-                        {title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                        {body}
-                      </p>
-                    </div>
+          <div className="mt-8 rounded-2xl border border-line bg-canvas/55">
+            <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink">
+                Everything in one place
+              </span>
+              <PulseMark />
+            </div>
+            <div className="relative px-4 py-1.5">
+              <span
+                aria-hidden="true"
+                className="absolute bottom-8 left-8 top-8 w-px -translate-x-1/2 bg-line"
+              />
+              {FEATURES.map(({ icon: Icon, title, body, tone }) => (
+                <div key={title} className="relative flex gap-3 py-2.5">
+                  <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lime">
+                    <Icon className={`size-[15px] ${tone}`} strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[13px] font-medium leading-tight text-ink">
+                      {title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                      {body}
+                    </p>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        <p className="relative self-end text-[11px] leading-relaxed text-dim">
+        <p className="relative mx-auto w-full max-w-lg self-end text-[11px] leading-relaxed text-dim">
           Unofficial project, not affiliated with PESU University.{" "}
           <Link to="/trust" className="text-sky hover:underline">
             See how your data is handled →
