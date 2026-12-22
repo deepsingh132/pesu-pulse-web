@@ -518,6 +518,33 @@ body {
   }
 }
 
+/* Onboarding social proof: classmates pop in one after another, then stay put. */
+.classmate-bubble {
+  opacity: 1;
+}
+
+@keyframes classmate-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .classmate-bubble {
+    animation: classmate-bubble-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1)
+      var(--bubble-delay, 0ms) both;
+  }
+}
+
 /* Honour the OS setting and the in-app preference. Essential indicators
    (a static spinner, progress values) still render, they just stop moving. */
 @media (prefers-reduced-motion: reduce) {

@@ -844,6 +844,12 @@ export interface PersonalInvitePayload {
   approval_required: boolean;
 }
 
+export interface SectionPreview {
+  names: string[];
+  total: number;
+  section_label: string | null;
+}
+
 export interface SectionMember {
   id: number;
   name: string;

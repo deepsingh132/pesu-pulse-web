@@ -1,16 +1,23 @@
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
+  BellRing,
+  BookOpen,
+  CalendarDays,
+  FileText,
+  Gauge,
+  GraduationCap,
   Link2,
   Loader2,
+  Mail,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { ClassmateProof } from "../components/ClassmateProof";
 import { LinkPesuForm } from "../components/LinkPesuForm";
 import { NotificationSetup } from "../components/NotificationSetup";
 import { SubjectDrawer } from "../components/subject";
@@ -46,6 +53,7 @@ import type {
   FlashcardSummary,
   GamificationProgress,
   ResultsPayload,
+  SectionPreview,
   Subject,
   SyncResult,
   TodayBrief,
@@ -415,63 +423,120 @@ export function DashboardPage() {
   );
 }
 
-function Onboarding({ onLinked }: { onLinked: () => void }) {
-  return (
-    <div
-      data-tour="dashboard-link"
-      className="grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_0.95fr]"
-    >
-      <Card>
-        <CardHeader
-          title="Link your PESU Academy account"
-          subtitle="One-time sign-in. We keep the session fresh for you."
-          icon={<Link2 className="size-4" />}
-          action={<Badge tone="lime">Step 1 of 1</Badge>}
-        />
-        <div className="p-5">
-          <LinkPesuForm onLinked={onLinked} />
-        </div>
-      </Card>
+const MISSING_FEATURES = [
+  {
+    icon: Gauge,
+    title: "Live attendance & bunk budget",
+    body: "Per-subject percentages, safe skips and recovery plans after every sync.",
+    tone: "text-lime",
+  },
+  {
+    icon: CalendarDays,
+    title: "Timetable & class reminders",
+    body: "Your weekly classes, rooms and a nudge before each lecture starts.",
+    tone: "text-lime",
+  },
+  {
+    icon: GraduationCap,
+    title: "Exams, seating, results & planning",
+    body: "Block, terminal, exam-day brief, ISA/ESA marks and SGPA targets.",
+    tone: "text-amber",
+  },
+  {
+    icon: FileText,
+    title: "Materials & PDF search",
+    body: "Slides, notes and question banks with in-PDF search and annotations.",
+    tone: "text-sky",
+  },
+  {
+    icon: BookOpen,
+    title: "Flashcards, mocks & AI Tutor",
+    body: "Spaced decks, ESA papers, Study Buddy mock ISAs and optional AI Tutor.",
+    tone: "text-lime",
+  },
+  {
+    icon: Users,
+    title: "Section hub, clubs & chat",
+    body: "Classmates, notices, polls, study groups, clubs, chat and Pulse Duels.",
+    tone: "text-sky",
+  },
+] as const;
 
-      <Card>
-        <CardHeader
-          title="What you unlock"
-          subtitle="Everything is fetched from the same API the official app uses."
-          icon={<Sparkles className="size-4" />}
-        />
-        <div className="space-y-3 p-5">
-          {[
-            {
-              title: "Bunk budget per subject",
-              body: "Exactly how many lectures you can miss before dropping under your target.",
-            },
-            {
-              title: "Live subject attendance",
-              body: "A background sync every 15 minutes, plus one tap to refresh from the portal.",
-            },
-            {
-              title: "Daily email brief",
-              body: "Overall %, every subject's bunk budget and today's timetable in your inbox.",
-            },
-            {
-              title: "Instant lecture alerts",
-              body: "An email for every lecture the portal marks — present or absent — with the cost of each absence.",
-            },
-          ].map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lime" />
-              <div>
-                <p className="text-[13px] font-medium text-ink">{item.title}</p>
-                <p className="text-xs leading-relaxed text-muted">{item.body}</p>
-              </div>
+function Onboarding({ onLinked }: { onLinked: () => void }) {
+  const preview = useApi<SectionPreview>("/section/preview");
+
+  return (
+    <div data-tour="dashboard-link" className="space-y-4">
+      <ClassmateProof preview={preview.data} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+        <Card>
+          <CardHeader
+            title="Link your PESU Academy account"
+            subtitle="One-time sign-in. We keep the session fresh for you."
+            icon={<Link2 className="size-4" />}
+            action={<Badge tone="lime">Step 1 of 1</Badge>}
+          />
+          <div className="p-5">
+            <LinkPesuForm onLinked={onLinked} />
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="You're missing out until you link"
+            subtitle="No sync, alerts or daily brief are running for your account yet."
+            icon={<BellRing className="size-4" />}
+          />
+          <div className="p-5">
+            <div className="rounded-xl border border-amber/25 bg-amber/[0.07] p-3.5">
+              <p className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <BellRing className="size-4 shrink-0 text-amber" aria-hidden="true" />
+                Instant alerts are off
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                No push when a lecture is marked absent, a new assignment appears,
+                a deadline is 24h or 2h away, exam seating changes, results drop
+                or class is about to start.
+              </p>
             </div>
-          ))}
-        </div>
-        <div className="border-t border-line/70 px-5 py-3 text-[11px] leading-relaxed text-dim">
-          Unofficial project. Credentials are encrypted at rest and sent only to
-          pesuacademy.com.
-        </div>
-      </Card>
+
+            <ul className="mt-4 space-y-3.5">
+              {MISSING_FEATURES.map(({ icon: Icon, title, body, tone }) => (
+                <li key={title} className="flex items-start gap-3">
+                  <span
+                    className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface ${tone}`}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium leading-tight text-ink">
+                      {title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                      {body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="border-t border-line/70 px-5 py-4 text-[11px] leading-relaxed text-dim">
+            <p className="flex items-start gap-2">
+              <Mail className="mt-0.5 size-3.5 shrink-0 text-lime" aria-hidden="true" />
+              <span>
+                <span className="font-medium text-ink">Daily email brief:</span>{" "}
+                attendance, classes, deadlines and exam pointers in one morning
+                email.
+              </span>
+            </p>
+            <p className="mt-2">
+              Unofficial project. Credentials are encrypted at rest and sent only
+              to pesuacademy.com.
+            </p>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
