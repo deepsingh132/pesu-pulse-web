@@ -492,6 +492,44 @@ body {
   }
 }
 
+/* Auth page pulse mark: a monitor-like sweep that redraws the waveform. */
+.auth-pulse-base {
+  opacity: 0.18;
+}
+
+.auth-pulse-trace {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: auth-pulse-trace 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes auth-pulse-trace {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  46% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  72% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
 /* Honour the OS setting and the in-app preference. Essential indicators
    (a static spinner, progress values) still render, they just stop moving. */
 @media (prefers-reduced-motion: reduce) {
@@ -516,6 +554,18 @@ html[data-reduce-motion="true"] *::after {
 html[data-reduce-motion="true"] .rise,
 html[data-reduce-motion="true"] .live-dot {
   animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-pulse-trace {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+html[data-reduce-motion="true"] .auth-pulse-trace {
+  animation: none !important;
+  stroke-dashoffset: 0;
+  opacity: 1;
 }
 
 /* Minimum touch target for icon-only controls (WCAG 2.5.8 and Android/

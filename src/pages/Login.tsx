@@ -64,7 +64,17 @@ function Brand() {
   );
 }
 
+const PULSE_PATH = "M0 7h15l2.5-5 3.5 10 4-12 4 10 3-5 2 2H54";
+
 function PulseMark() {
+  const stroke = {
+    d: PULSE_PATH,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
   return (
     <svg
       width="54"
@@ -73,14 +83,8 @@ function PulseMark() {
       aria-hidden="true"
       className="shrink-0 text-lime"
     >
-      <path
-        d="M0 7h15l2.5-5 3.5 10 4-12 4 10 3-5 2 2H54"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path {...stroke} className="auth-pulse-base" />
+      <path {...stroke} pathLength={1} className="auth-pulse-trace" />
     </svg>
   );
 }
