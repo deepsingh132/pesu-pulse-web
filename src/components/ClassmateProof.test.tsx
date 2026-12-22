@@ -23,7 +23,7 @@ describe("ClassmateProof", () => {
     expect(screen.getByText("Aarav Sharma")).toBeInTheDocument();
     expect(screen.getByText("Priya Nair")).toBeInTheDocument();
     expect(screen.getByText("Rohan Rao")).toBeInTheDocument();
-    expect(screen.getByText("+6 more")).toBeInTheDocument();
+    expect(screen.getByText("+6 more in your division")).toBeInTheDocument();
     expect(screen.getByText("MCA · CSE · A")).toBeInTheDocument();
     expect(screen.queryByText(/SRN|attendance %|linked \d/i)).not.toBeInTheDocument();
   });
