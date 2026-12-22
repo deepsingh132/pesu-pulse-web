@@ -1,5 +1,6 @@
 import { BellRing, Download, Share, Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { Button } from "./ui";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
@@ -60,19 +61,20 @@ function platformCopy() {
  */
 export function InstallNudge() {
   const install = useInstallPrompt();
+  const location = useLocation();
   const [snoozed, setSnoozed] = useState(true);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("embed");
-  const onOpenLanding =
-    typeof window !== "undefined" && window.location.pathname === "/open";
-  const onAuthPage =
-    typeof window !== "undefined" &&
-    ["/login", "/forgot-password", "/reset-password", "/verify-email"].includes(
-      window.location.pathname,
-    );
+  const onOpenLanding = location.pathname === "/open";
+  const onAuthPage = [
+    "/login",
+    "/forgot-password",
+    "/reset-password",
+    "/verify-email",
+  ].includes(location.pathname);
 
   useEffect(() => {
     try {
@@ -133,9 +135,8 @@ export function InstallNudge() {
               Install PESU Pulse for instant alerts
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">
-              Get a push the moment attendance is marked present or absent,
-              plus deadlines, results and class reminders — even when the app is
-              closed.
+              Get push alerts for attendance changes, exam seating, deadlines,
+              results and messages — even when the app is closed.
             </p>
             <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-sky">
               <CopyIcon className="mt-0.5 size-3.5 shrink-0" />

@@ -34,6 +34,48 @@ function renderInviteRegistration() {
   );
 }
 
+describe("LoginPage", () => {
+  it("frames the full platform without retired sign-in wording", () => {
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getAllByText(/Your whole semester, on one pulse/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        /Sign in to pick up your classes, exams, materials and study decks/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/keyring/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/leaderboard/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/bunk budget/i)).not.toBeInTheDocument();
+  });
+
+  it("explains email verification and sign-in on the register tab", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(
+      screen.getByText("Verify your email, then sign in with your new account."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Required. Shown on your profile and to classmates."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/link your PESU Academy/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/leaderboard/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/keyring/i)).not.toBeInTheDocument();
+  });
+});
+
 describe("LoginPage registration", () => {
   it("requires a non-blank name and submits the normalized value", async () => {
     auth.register.mockResolvedValue({ id: 1, email: "aarav@example.com" });

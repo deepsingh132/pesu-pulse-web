@@ -1,10 +1,12 @@
 import {
   Activity,
   ArrowRight,
+  BookOpen,
+  CalendarDays,
+  GraduationCap,
   KeyRound,
-  Mail,
   ShieldCheck,
-  Sparkles,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -18,6 +20,70 @@ import {
   normalizeDisplayName,
   validateDisplayName,
 } from "../lib/registration";
+
+const FEATURES = [
+  {
+    icon: CalendarDays,
+    title: "Today & attendance",
+    body: "Next class, bunk maths and absence alerts.",
+    tone: "text-lime",
+  },
+  {
+    icon: GraduationCap,
+    title: "Exams & seating",
+    body: "Countdown, block, terminal and last-hour pointers.",
+    tone: "text-amber",
+  },
+  {
+    icon: BookOpen,
+    title: "Materials & study",
+    body: "PDF search, flashcards, ESA papers and AI Tutor.",
+    tone: "text-lime",
+  },
+  {
+    icon: Users,
+    title: "Class & community",
+    body: "Section hub, chat, clubs and Pulse Duels.",
+    tone: "text-sky",
+  },
+] as const;
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary">
+        <Activity className="size-5" strokeWidth={2.5} />
+      </span>
+      <span className="leading-tight">
+        <span className="block text-sm font-semibold">PESU Pulse</span>
+        <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
+          your class, in sync
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function PulseMark() {
+  return (
+    <svg
+      width="54"
+      height="14"
+      viewBox="0 0 54 14"
+      aria-hidden="true"
+      className="shrink-0 text-lime"
+    >
+      <path
+        d="M0 7h15l2.5-5 3.5 10 4-12 4 10 3-5 2 2H54"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function LoginPage() {
   const { user, login, register, verifyMfa } = useAuth();
@@ -98,21 +164,21 @@ export function LoginPage() {
 
   if (challenge) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-5 py-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary">
-              <Activity className="size-5" strokeWidth={2.5} />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-sm font-semibold">PESU Pulse</span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
-                your class, in sync
-              </span>
-            </span>
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-5 py-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-36 left-1/2 size-[460px] -translate-x-1/2 rounded-full opacity-[0.12] blur-[120px]"
+          style={{ background: "var(--color-lime)" }}
+        />
+        <div className="fixed right-4 top-[calc(1rem+env(safe-area-inset-top))] z-50">
+          <ThemeToggleButton className="size-10 bg-surface/85 backdrop-blur" />
+        </div>
+        <div className="relative w-full max-w-sm">
+          <div className="mb-8">
+            <Brand />
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface p-6">
+          <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.6)]">
             <span className="flex size-11 items-center justify-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
               <KeyRound className="size-5" />
             </span>
@@ -166,59 +232,65 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-screen grid-cols-1 bg-canvas lg:grid-cols-[1.08fr_1fr]">
       <div className="fixed right-4 top-[calc(1rem+env(safe-area-inset-top))] z-50">
         <ThemeToggleButton className="size-10 bg-surface/85 backdrop-blur" />
       </div>
-      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface px-12 py-10 lg:flex">
+
+      <div className="relative hidden flex-col justify-between gap-8 overflow-hidden border-r border-line bg-surface px-10 py-9 lg:flex xl:px-12">
         <div
-          className="pointer-events-none absolute -left-24 top-1/3 size-[420px] rounded-full opacity-20 blur-[110px]"
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-28 top-[20%] size-[440px] rounded-full opacity-[0.16] blur-[120px]"
           style={{ background: "var(--color-lime)" }}
         />
-        <div className="relative flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary">
-            <Activity className="size-5" strokeWidth={2.5} />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold">PESU Pulse</span>
-            <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
-              your class, in sync
-            </span>
-          </span>
+        <div className="relative">
+          <Brand />
         </div>
 
-        <div className="relative max-w-lg">
-          <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight">
-            Know exactly how many classes you can{" "}
-            <span className="text-lime">skip</span>.
+        <div className="relative max-w-xl">
+          <h1 className="text-[2.2rem] font-semibold leading-[1.12] tracking-tight xl:text-[2.7rem]">
+            Your whole semester,{" "}
+            <br />
+            on one pulse<span className="text-lime">.</span>
           </h1>
-          <p className="mt-5 text-sm leading-relaxed text-muted">
-            PESU Pulse mirrors your PESU Academy attendance every 15 minutes,
-            turns it into a per-subject bunk budget, and mails you a briefing
-            before you leave for college.
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">
+            Attendance, exam seating, materials, flashcards and classmates —
+            synced from PESU Academy and organised around what&rsquo;s next.
           </p>
 
-          <div className="mt-10 space-y-4">
-            {[
-              ["Live bunk maths", "Targets, projections and recovery plans per subject."],
-              ["Daily email brief", "Overall %, every subject, today's classes."],
-              ["Instant absence alerts", "An email the moment a lecture is marked absent."],
-            ].map(([title, body]) => (
-              <div key={title} className="flex items-start gap-3">
-                <Sparkles className="mt-0.5 size-4 shrink-0 text-lime" />
-                <div>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-muted">{body}</p>
+          <div className="mt-8 max-w-lg rounded-2xl border border-line bg-canvas/55">
+            <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5">
+              <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-dim">
+                Everything in one place
+              </span>
+              <PulseMark />
+            </div>
+            <div className="relative px-4 py-1.5">
+              <span
+                aria-hidden="true"
+                className="absolute bottom-8 left-8 top-8 w-px -translate-x-1/2 bg-line"
+              />
+              {FEATURES.map(({ icon: Icon, title, body, tone }) => (
+                <div key={title} className="relative flex gap-3 py-2.5">
+                  <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lime">
+                    <Icon className={`size-[15px] ${tone}`} strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[13px] font-medium leading-tight text-ink">
+                      {title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                      {body}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
         <p className="relative text-[11px] leading-relaxed text-dim">
-          Unofficial project, not affiliated with PES University. PESU
-          credentials are encrypted at rest with a dedicated keyring and sent to
-          pesuacademy.com by our backend.{" "}
+          Unofficial project, not affiliated with PESU University.{" "}
           <Link to="/trust" className="text-sky hover:underline">
             See how your data is handled →
           </Link>
@@ -227,19 +299,19 @@ export function LoginPage() {
 
       <div className="flex flex-col justify-center px-5 py-10 sm:px-10">
         <div className="mx-auto w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-lime text-on-primary">
-              <Activity className="size-5" strokeWidth={2.5} />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-sm font-semibold">PESU Pulse</span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-dim">
-                your class, in sync
-              </span>
-            </span>
+          <div className="mb-8 lg:hidden">
+            <Brand />
+            <h1 className="mt-5 text-[1.7rem] font-semibold leading-[1.15] tracking-tight">
+              Your whole semester, on one pulse
+              <span className="text-lime">.</span>
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Attendance, exams, materials, study and classmates — synced from
+              PESU Academy.
+            </p>
           </div>
 
-          <div className="mb-6 inline-flex rounded-xl border border-line bg-surface p-1">
+          <div className="mb-7 grid grid-cols-2 rounded-xl border border-line bg-canvas p-1">
             {(
               [
                 ["login", "Sign in"],
@@ -253,9 +325,10 @@ export function LoginPage() {
                   setMode(key);
                   setError(null);
                 }}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                aria-pressed={mode === key}
+                className={`rounded-lg px-3.5 py-2 text-xs font-medium transition ${
                   mode === key
-                    ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+                    ? "bg-elevated text-ink shadow-[inset_0_0_0_1px_var(--color-line)]"
                     : "text-muted hover:text-ink"
                 }`}
               >
@@ -264,18 +337,21 @@ export function LoginPage() {
             ))}
           </div>
 
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-2xl font-semibold tracking-tight">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
             {mode === "login"
-              ? "Sign in to see your bunk budget."
-              : "Then link your PESU Academy login in one more step."}
+              ? "Sign in to pick up your classes, exams, materials and study decks."
+              : "Verify your email, then sign in with your new account."}
           </p>
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "register" ? (
-              <Field label="Your name" hint="Required. Shown on your profile and leaderboards.">
+              <Field
+                label="Your name"
+                hint="Required. Shown on your profile and to classmates."
+              >
                 <Input
                   name="name"
                   value={displayName}
@@ -356,25 +432,16 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 space-y-2 border-t border-line/70 pt-4 text-[11px] leading-relaxed text-dim">
-            <p className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5" /> New accounts need approval from
-              the instance admin before attendance features unlock.
-            </p>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line/70 pt-4 text-[11px] leading-relaxed text-dim">
             <p className="flex items-start gap-1.5">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" /> PESU passwords and
-              tokens are encrypted at rest with a dedicated keyring, never logged,
-              and only sent to PESU Academy by the backend.
-            </p>
-            <p className="flex items-center gap-1.5">
-              <Mail className="size-3.5" /> Emails use the instance’s configured
-              provider (Resend or SendGrid).
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+              <span>New accounts need admin approval before features unlock.</span>
             </p>
             <Link
               to="/trust"
-              className="inline-flex items-center gap-1.5 pt-1 font-medium text-sky hover:underline"
+              className="inline-flex items-center gap-1.5 font-medium text-sky hover:underline"
             >
-              <ShieldCheck className="size-3.5" /> Read the trust &amp; privacy page
+              Trust &amp; privacy →
             </Link>
           </div>
         </div>
