@@ -501,7 +501,7 @@ body {
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  animation: auth-pulse-trace 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: auth-pulse-trace 1.15s cubic-bezier(0.35, 0, 0.25, 1) 1.2s 1 forwards;
 }
 
 @keyframes auth-pulse-trace {
@@ -512,21 +512,9 @@ body {
   8% {
     opacity: 1;
   }
-  46% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  72% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  86% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
   100% {
     stroke-dashoffset: 0;
-    opacity: 0;
+    opacity: 1;
   }
 }
 
