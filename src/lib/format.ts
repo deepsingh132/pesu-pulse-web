@@ -44,6 +44,16 @@ export function longDate(iso: string | null | undefined): string {
   });
 }
 
+export function calendarDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = parseTimestamp(iso);
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function clockTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const date = parseTimestamp(iso);

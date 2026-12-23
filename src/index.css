@@ -518,6 +518,41 @@ body {
   }
 }
 
+/* Access gate step hand-off: a single calm 240ms reveal when verification
+   moves the active outline from Step 1 to Step 2. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .access-step-handoff {
+    animation: access-step-handoff 240ms ease-out both;
+  }
+}
+
+@keyframes access-step-handoff {
+  from {
+    opacity: 0.55;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.access-card {
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.3),
+    0 28px 40px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="light"] .access-card {
+  box-shadow:
+    0 2px 5px rgba(25, 35, 45, 0.08),
+    0 28px 40px rgba(25, 35, 45, 0.14);
+}
+
+html[data-theme="light"] .access-glow {
+  opacity: 0.72;
+}
+
 /* Onboarding social proof: names float inside soap-like bubbles that pop in
    from thin air, drift upward, then burst and disappear. Reduced-motion users
    get the same names as a static bubble cluster. */
