@@ -258,13 +258,13 @@ function StoryCard({
       <p className="mt-2 text-[13px] font-semibold leading-5 text-ink">
         {story.job_title || "Placement experience"}
       </p>
-      <div className="mt-1 flex min-w-0 items-center gap-1.5">
+      <div className="mt-1.5 flex min-w-0 items-center gap-2">
         <CompanyLogo
           name={story.company}
           logoUrl={story.company_logo_url}
           size="sm"
         />
-        <p className="min-w-0 truncate text-xs font-medium text-lime">
+        <p className="min-w-0 truncate text-[13px] font-medium text-lime">
           {story.company}
         </p>
       </div>
@@ -787,11 +787,11 @@ function StoryDetailView({
         <>
           <header className="space-y-2.5">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <CompanyLogo
                   name={shownDetail.company}
                   logoUrl={shownDetail.company_logo_url}
-                  size="md"
+                  size="lg"
                 />
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
                   {shownDetail.company}

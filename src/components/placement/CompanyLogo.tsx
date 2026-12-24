@@ -43,7 +43,7 @@ export function CompanyLogo({
 }: {
   name: string;
   logoUrl?: string | null;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -52,14 +52,19 @@ export function CompanyLogo({
     setFailed(false);
   }, [logoUrl]);
 
-  const dimensions = size === "md" ? "size-7 text-[10px]" : "size-5 text-[8px]";
+  const dimensions =
+    size === "lg"
+      ? "size-10 rounded-lg text-[12px]"
+      : size === "md"
+        ? "size-9 rounded-lg text-[11px]"
+        : "size-7 rounded-lg text-[10px]";
 
   if (logoUrl && !failed) {
     return (
       <span
         aria-hidden="true"
         className={cx(
-          "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-white p-[2px]",
+          "inline-flex shrink-0 items-center justify-center overflow-hidden border border-line bg-white p-[3px]",
           dimensions,
           className,
         )}
@@ -80,7 +85,7 @@ export function CompanyLogo({
     <span
       aria-hidden="true"
       className={cx(
-        "inline-flex shrink-0 items-center justify-center rounded-md border border-line font-semibold uppercase leading-none tracking-tight",
+        "inline-flex shrink-0 items-center justify-center border border-line font-semibold uppercase leading-none tracking-tight",
         dimensions,
         toneFor(name),
         className,
