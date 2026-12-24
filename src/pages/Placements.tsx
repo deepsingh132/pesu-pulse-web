@@ -1454,7 +1454,7 @@ export function PlacementsPage() {
                     </Button>
                   </div>
                 </div>
-              </> 
+              </>
             ) : (
               <div className="flex items-center gap-2 py-6 text-xs text-dim">
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
