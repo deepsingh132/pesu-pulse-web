@@ -650,8 +650,7 @@ function StoryDetailView({
                 {detail.job_title || "Placement experience"}
               </h1>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Shared by {detail.author}
-                {detail.anonymous ? " (anonymous)" : ""} ·{" "}
+                Shared by {detail.author} ·{" "}
                 {verdictLabel(detail.verdict)} ·{" "}
                 <span className="text-lime">▲ {detail.upvote}</span>{" "}
                 <span>▼ {detail.downvote}</span>
