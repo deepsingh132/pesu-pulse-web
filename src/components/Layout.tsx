@@ -270,8 +270,8 @@ export function Layout() {
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("embed");
-  const holidayHome =
-    !embedded && location.pathname === "/" && holidayThemeEnabled();
+  const holidayEnabled = !embedded && holidayThemeEnabled();
+  const holidayHome = holidayEnabled && location.pathname === "/";
   const hasNewFeature = (to: string) =>
     (NAV_FEATURES[to] ?? []).some((key) => {
       const state = discoveryStates[key];
@@ -497,7 +497,7 @@ export function Layout() {
         className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-line bg-surface pb-5 pl-4 pr-[15px] pt-6 lg:flex"
       >
         <div className="shrink-0">
-          <Brand holiday={holidayHome} />
+          <Brand holiday={holidayEnabled} />
         </div>
 
         <div className="mt-5 flex h-9 shrink-0 items-center gap-2">
