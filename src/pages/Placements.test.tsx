@@ -35,6 +35,7 @@ const companyStory: PlacementStorySummary = {
   id: 101,
   company_id: 10,
   company: "Acme",
+  company_logo_url: "/api/placements/companies/10/logo",
   author: "Anonymous",
   anonymous: true,
   job_title: "Software Engineer Intern",
@@ -128,6 +129,7 @@ const catalog: PlacementCatalog = {
       id: 10,
       name: "Acme",
       description: "Acme description",
+      logo_url: "/api/placements/companies/10/logo",
       story_count: 2,
       selected_count: 1,
       rejected_count: 1,
@@ -204,6 +206,11 @@ describe("PlacementsPage", () => {
     expect(
       screen.getByRole("link", { name: /Open Placement Tales/ }),
     ).toHaveAttribute("href", "https://pesu-placement-tales.vercel.app/");
+    expect(
+      document.querySelector(
+        'img[src="/api/placements/companies/10/logo"]',
+      ),
+    ).toHaveAttribute("loading", "lazy");
     expect(screen.getByText("Patterns across stories")).toBeInTheDocument();
     expect(screen.getByText("Outcome mix")).toBeInTheDocument();
 

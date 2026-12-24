@@ -27,6 +27,7 @@ import {
   cx,
 } from "../components/ui";
 import { PlacementMarkdown } from "../components/placement/PlacementMarkdown";
+import { CompanyLogo } from "../components/placement/CompanyLogo";
 import { ApiError, api } from "../lib/api";
 import { relativeTime } from "../lib/format";
 import {
@@ -63,35 +64,41 @@ function sourceMeta(overview: PlacementOverview | null): PlacementSourceMeta {
 
 function CreditLine({ source }: { source: PlacementSourceMeta }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-4 text-dim">
-      <span>
-        Community stories mirrored from{" "}
+    <div className="space-y-1">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-4 text-dim">
+        <span>
+          Community stories mirrored from{" "}
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted underline decoration-line underline-offset-2 hover:text-ink"
+          >
+            {source.name}
+          </a>{" "}
+          ({source.license} licensed)
+        </span>
+        <span aria-hidden="true">·</span>
         <a
-          href={source.url}
+          href={source.repository}
           target="_blank"
           rel="noopener noreferrer"
           className="text-muted underline decoration-line underline-offset-2 hover:text-ink"
         >
-          {source.name}
-        </a>{" "}
-        ({source.license} licensed)
-      </span>
-      <span aria-hidden="true">·</span>
-      <a
-        href={source.repository}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-muted underline decoration-line underline-offset-2 hover:text-ink"
-      >
-        Source repo
-      </a>
-      {source.last_synced_at ? (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>Updated {relativeTime(source.last_synced_at)}</span>
-        </>
-      ) : null}
-    </p>
+          Source repo
+        </a>
+        {source.last_synced_at ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>Updated {relativeTime(source.last_synced_at)}</span>
+          </>
+        ) : null}
+      </p>
+      <p className="text-[10px] leading-4 text-dim">
+        Company logos are trademarks of their respective owners, shown for
+        identification only.
+      </p>
+    </div>
   );
 }
 
@@ -251,7 +258,16 @@ function StoryCard({
       <p className="mt-2 text-[13px] font-semibold leading-5 text-ink">
         {story.job_title || "Placement experience"}
       </p>
-      <p className="text-xs font-medium text-lime">{story.company}</p>
+      <div className="mt-1 flex min-w-0 items-center gap-1.5">
+        <CompanyLogo
+          name={story.company}
+          logoUrl={story.company_logo_url}
+          size="sm"
+        />
+        <p className="min-w-0 truncate text-xs font-medium text-lime">
+          {story.company}
+        </p>
+      </div>
       <div className="mt-2">
         <StoryChips story={story} />
       </div>
@@ -451,13 +467,21 @@ function CompanyCard({
       className="group flex h-full min-w-0 flex-col rounded-xl border border-line bg-elevated/25 p-4 text-left transition hover:bg-elevated/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-ink">
-            {company.name}
-          </p>
-          <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted">
-            {company.description}
-          </p>
+        <div className="flex min-w-0 items-start gap-2">
+          <CompanyLogo
+            name={company.name}
+            logoUrl={company.logo_url}
+            size="md"
+            className="mt-0.5"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-ink">
+              {company.name}
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted">
+              {company.description}
+            </p>
+          </div>
         </div>
         <Badge tone="muted" className="shrink-0">
           {company.story_count} stor{company.story_count === 1 ? "y" : "ies"}
@@ -763,9 +787,16 @@ function StoryDetailView({
         <>
           <header className="space-y-2.5">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
-                {shownDetail.company}
-              </p>
+              <div className="flex items-center gap-2">
+                <CompanyLogo
+                  name={shownDetail.company}
+                  logoUrl={shownDetail.company_logo_url}
+                  size="md"
+                />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
+                  {shownDetail.company}
+                </p>
+              </div>
               <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[28px]">
                 {shownDetail.job_title || "Placement experience"}
               </h1>

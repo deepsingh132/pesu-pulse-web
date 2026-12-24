@@ -46,6 +46,7 @@ export interface PlacementCompanySummary {
   id: number;
   name: string;
   description: string;
+  logo_url: string | null;
   story_count: number;
   selected_count: number;
   rejected_count: number;
@@ -61,6 +62,7 @@ export interface PlacementStorySummary {
   id: number;
   company_id: number | null;
   company: string;
+  company_logo_url: string | null;
   author: string;
   anonymous: boolean;
   job_title: string;
