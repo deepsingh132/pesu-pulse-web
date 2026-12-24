@@ -105,6 +105,25 @@ function useHolidayReducedMotion(): boolean {
   return reduced;
 }
 
+function desktopHolidayNow(): boolean {
+  if (typeof window === "undefined") return true;
+  if (typeof window.matchMedia !== "function") return true;
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+/** The ambient snow layer is desktop-only: phones skip mounting and animating it. */
+function useDesktopHoliday(): boolean {
+  const [desktop, setDesktop] = useState(desktopHolidayNow);
+  useEffect(() => {
+    const media = window.matchMedia?.("(min-width: 1024px)");
+    if (!media) return;
+    const update = () => setDesktop(desktopHolidayNow());
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+  return desktop;
+}
+
 /** Santa hat perched on the brand mark in the desktop sidebar. */
 export function HolidaySantaHat() {
   return (
@@ -150,10 +169,11 @@ export function HolidayTree() {
 export function HolidayOverlay() {
   const rootRef = useRef<HTMLDivElement>(null);
   const reduced = useHolidayReducedMotion();
+  const desktop = useDesktopHoliday();
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || reduced) return;
+    if (!root || reduced || !desktop) return;
     if (typeof Element === "undefined" || typeof Element.prototype.animate !== "function") {
       return;
     }
@@ -226,7 +246,9 @@ export function HolidayOverlay() {
     return () => {
       for (const animation of animations) animation.cancel();
     };
-  }, [reduced]);
+  }, [reduced, desktop]);
+
+  if (!desktop) return null;
 
   return (
     <div

@@ -8,10 +8,23 @@ import {
 } from "./HolidayTheme";
 
 const animate = vi.fn(() => ({ cancel: vi.fn() }));
+const baseMatchMedia = window.matchMedia;
+let desktopViewport = true;
 
 beforeEach(() => {
   window.localStorage.clear();
   animate.mockClear();
+  desktopViewport = true;
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes("min-width: 1024px") ? desktopViewport : false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
     writable: true,
@@ -20,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  window.matchMedia = baseMatchMedia;
   delete (Element.prototype as { animate?: unknown }).animate;
 });
 
@@ -70,6 +84,13 @@ describe("holiday decorations", () => {
     expect(cancels.every((cancel) => cancel.mock.calls.length === 1)).toBe(
       true,
     );
+  });
+
+  it("skips mounting and animating the ambient layer on phone widths", () => {
+    desktopViewport = false;
+    render(<HolidayOverlay />);
+    expect(document.querySelector("[data-holiday-overlay]")).toBeNull();
+    expect(animate).not.toHaveBeenCalled();
   });
 
   it("keeps the resting frame and skips animation with reduced motion", async () => {
