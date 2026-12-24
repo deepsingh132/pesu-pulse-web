@@ -11,6 +11,7 @@ import type { FeatureCategory, FeatureTour } from "../lib/features";
 const ORDER: FeatureCategory[] = [
   "Start here",
   "Study",
+  "Career",
   "Attendance",
   "Section",
   "Privacy & data",

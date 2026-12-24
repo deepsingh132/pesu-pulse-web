@@ -27,6 +27,7 @@ import { MaterialsPage } from "./pages/Materials";
 import { MaterialViewerPage } from "./pages/MaterialViewer";
 import { AnnotationsPage } from "./pages/Annotations";
 import { EsaPapersPage } from "./pages/EsaPapers";
+import { PlacementsPage } from "./pages/Placements";
 import { StudyBuddyPage } from "./pages/StudyBuddy";
 import { AiTutorPage } from "./pages/AiTutor";
 import { SharePage } from "./pages/Share";
@@ -126,6 +127,7 @@ export default function App() {
         <Route path="ai-tutor" element={<AiTutorPage />} />
         <Route path="share" element={<SharePage />} />
         <Route path="explore" element={<ExplorePage />} />
+        <Route path="placements" element={<PlacementsPage />} />
         <Route path="study/review" element={<ReviewPage />} />
         <Route path="study/anki-prompt" element={<AnkiPromptPage />} />
         <Route path="study/analytics" element={<StudyAnalyticsPage />} />

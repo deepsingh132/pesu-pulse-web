@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
@@ -243,6 +244,20 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
       ],
       route: "/study/esa-papers",
       icon: FileText,
+      selectors: PAGE_TARGETS,
+    },
+    {
+      key: "placement_tales",
+      chapter: "Study",
+      title: "Placement Tales",
+      body: "Read interview experiences from PESU seniors — roles, rounds, pay and tips — filtered by company, verdict, branch, batch and placement type. Stories are mirrored from the public PESU Placement Tales archive and open fully inside Pulse, with a link to vote on the original.",
+      tips: [
+        "Check company patterns before an interview.",
+        "Read rejected experiences too — they show where rounds went wrong.",
+        "Use the original story link to vote it helpful.",
+      ],
+      route: "/placements",
+      icon: Briefcase,
       selectors: PAGE_TARGETS,
     },
     {
@@ -607,6 +622,7 @@ export function buildOnboardingSteps(user: User | null): OnboardingStep[] {
     ],
     annotations: ["/materials/annotations/recent?limit=200"],
     esa_papers: [],
+    placement_tales: [],
     shared_inbox: ["/share/items"],
     flashcards: [
       "/flashcards/decks",

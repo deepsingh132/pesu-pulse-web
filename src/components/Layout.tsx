@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   Compass,
   FileText,
@@ -89,6 +90,7 @@ const NAV_FEATURES: Record<string, string[]> = {
     "pdf_annotations",
     "esa_papers",
   ],
+  "/placements": ["placement_tales"],
   "/settings": ["offline_mode", "low_data", "byok", "chat_privacy"],
 };
 
@@ -101,6 +103,7 @@ const NOTIFICATIONS_NAV = {
 };
 const EXPLORE_NAV = { to: "/explore", label: "Explore", icon: Compass };
 const MATERIALS_NAV = { to: "/materials", label: "Materials", icon: FileText };
+const PLACEMENTS_NAV = { to: "/placements", label: "Placements", icon: Briefcase };
 
 // Longest prefix first so /study/12/review wins over /study.
 const PAGE_TITLES: Array<[string, string]> = [
@@ -108,6 +111,7 @@ const PAGE_TITLES: Array<[string, string]> = [
   ["/ai-tutor", "AI Tutor"],
   ["/share", "Shared inbox"],
   ["/explore", "Explore features"],
+  ["/placements", "Placement Tales"],
   ["/study/review", "Flashcard review"],
   ["/study/annotations", "PDF annotations"],
   ["/study/esa-papers", "ESA papers"],
@@ -377,6 +381,7 @@ export function Layout() {
   const moreItems = [
     NOTIFICATIONS_NAV,
     EXPLORE_NAV,
+    PLACEMENTS_NAV,
     ...(isStaff(user) ? [ADMIN_NAV] : []),
     NAV[4],
     NAV[5],

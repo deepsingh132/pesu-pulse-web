@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Bell,
   BookOpen,
+  Briefcase,
   CalendarDays,
   ClipboardCheck,
   CloudOff,
@@ -21,7 +22,13 @@ import {
   Users,
 } from "lucide-react";
 
-export type FeatureCategory = "Start here" | "Study" | "Attendance" | "Section" | "Privacy & data";
+export type FeatureCategory =
+  | "Start here"
+  | "Study"
+  | "Career"
+  | "Attendance"
+  | "Section"
+  | "Privacy & data";
 
 export interface FeatureTour {
   key: string;
@@ -117,6 +124,23 @@ export const FEATURES: FeatureTour[] = [
     icon: FileText,
     mascot: "One past paper is worth a hundred vague promises to revise.",
     cta: "Browse papers",
+  },
+  {
+    key: "placement_tales",
+    title: "Read real placement stories",
+    short: "Interview rounds, roles, pay and tips from PESU seniors.",
+    body: "Placement Tales brings the public PESU Placement Tales archive into Pulse. Filter by company, verdict, placement type, batch, branch and interview rounds; read the full sanitized stories inside Pulse and open the original to vote or read more.",
+    tips: [
+      "Check company pages before an interview to see repeat rounds.",
+      "Rejected experiences are included too — read them for red flags.",
+      "Open the original story to vote it helpful.",
+      "Counts are self-reported; treat small samples as directional.",
+    ],
+    href: "/placements",
+    category: "Career",
+    icon: Briefcase,
+    mascot: "Every senior's interview is a free mock for you.",
+    cta: "Read stories",
   },
   {
     key: "bulk_index",

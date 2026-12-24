@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   BarChart3,
+  Briefcase,
   CalendarClock,
   Check,
   Clock3,
@@ -1755,6 +1756,14 @@ export function StudyPage() {
                 cta="Browse papers"
                 icon={<FileText className="size-4" aria-hidden="true" />}
                 tone="amber"
+              />
+              <ToolCard
+                to="/placements"
+                title="Placement Tales"
+                description="Interview experiences, rounds and tips from PESU seniors."
+                cta="Read stories"
+                icon={<Briefcase className="size-4" aria-hidden="true" />}
+                tone="sky"
               />
               <ToolCard
                 to="/duels"

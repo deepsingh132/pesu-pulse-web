@@ -129,6 +129,12 @@ const ACTIONS: SearchItem[] = [
     kind: "explore",
   },
   {
+    title: "Placement Tales",
+    subtitle: "Interview stories from PESU seniors",
+    href: "/placements",
+    kind: "explore",
+  },
+  {
     title: "Replay platform tour",
     subtitle: "Spotlight walkthrough of every feature",
     href: "#platform-tour",
