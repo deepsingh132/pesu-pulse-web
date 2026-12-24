@@ -111,7 +111,7 @@ function desktopHolidayNow(): boolean {
   return window.matchMedia("(min-width: 1024px)").matches;
 }
 
-/** The ambient snow layer is desktop-only: phones skip mounting and animating it. */
+/** Responsive density: phones get a lighter snow subset, desktop gets the full layer. */
 function useDesktopHoliday(): boolean {
   const [desktop, setDesktop] = useState(desktopHolidayNow);
   useEffect(() => {
@@ -123,6 +123,13 @@ function useDesktopHoliday(): boolean {
   }, []);
   return desktop;
 }
+
+const ALL_CRYSTALS = HOLIDAY_CRYSTALS.map((item, index) => ({ item, index }));
+/** 8 of the 15 crystals, keeping the Figma positions. */
+const MOBILE_CRYSTALS = ALL_CRYSTALS.filter(({ index }) => index % 2 === 0);
+/** 15 of the 46 flurry dots (every third id), keeping the Figma positions. */
+const MOBILE_FLURRIES = HOLIDAY_FLURRIES.filter((item) => item.id % 3 === 0);
+const MOBILE_SNOW_OPACITY = 0.8;
 
 /** Santa hat perched on the brand mark in the desktop sidebar. */
 export function HolidaySantaHat() {
@@ -162,9 +169,11 @@ export function HolidayTree() {
 
 /**
  * Full-viewport festive layer for the Today/Home screen: hanging baubles,
- * twinkling stars, crystal snowflakes and flurry dots, all driven by the
- * 16-second timeline exported from Figma. Pointer events stay off; reduced
- * motion renders the resting frame without starting the loop.
+ * twinkling stars, crystal snowflakes and flurry dots, driven by the
+ * 16-second timeline exported from Figma. Desktop gets all 69 pieces; phones
+ * get a lighter subset (8 crystals + 15 flurry dots at lower opacity). Pointer
+ * events stay off; reduced motion renders the resting frame without starting
+ * the loop.
  */
 export function HolidayOverlay() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -173,7 +182,7 @@ export function HolidayOverlay() {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || reduced || !desktop) return;
+    if (!root || reduced) return;
     if (typeof Element === "undefined" || typeof Element.prototype.animate !== "function") {
       return;
     }
@@ -248,17 +257,19 @@ export function HolidayOverlay() {
     };
   }, [reduced, desktop]);
 
-  if (!desktop) return null;
+  const crystals = desktop ? ALL_CRYSTALS : MOBILE_CRYSTALS;
+  const flurries = desktop ? HOLIDAY_FLURRIES : MOBILE_FLURRIES;
 
   return (
     <div
       ref={rootRef}
       aria-hidden="true"
       data-holiday-overlay=""
+      data-holiday-density={desktop ? "full" : "light"}
       className="pointer-events-none fixed inset-0 z-[45] overflow-hidden select-none"
     >
       {/* Snow overlay */}
-      {HOLIDAY_CRYSTALS.map((item, index) => {
+      {crystals.map(({ item, index }) => {
         const [firstTime, tx, ty, rotate] = item.k[0] ?? [0, 0, 0, 0];
         return (
           <img
@@ -274,13 +285,14 @@ export function HolidayOverlay() {
               top: `${(item.top / HOLIDAY_FRAME_HEIGHT) * 100}%`,
               width: item.width,
               height: item.height,
+              opacity: desktop ? 1 : MOBILE_SNOW_OPACITY,
               transform: crystalTransform(tx, ty, rotate, true),
             }}
             data-first-offset={firstTime}
           />
         );
       })}
-      {HOLIDAY_FLURRIES.map((item) => {
+      {flurries.map((item) => {
         const [firstTime, tx, ty] = item.k[0] ?? [0, 0, 0];
         return (
           <span
@@ -294,7 +306,7 @@ export function HolidayOverlay() {
               width: item.w,
               height: item.h,
               backgroundColor: `rgb(${item.color[0]}, ${item.color[1]}, ${item.color[2]})`,
-              opacity: item.opacity,
+              opacity: desktop ? item.opacity : item.opacity * MOBILE_SNOW_OPACITY,
               transform: flurryTransform(tx, ty, true),
             }}
             data-first-offset={firstTime}
@@ -303,47 +315,49 @@ export function HolidayOverlay() {
       })}
 
       {/* Hanging ornaments + twinkling sparkles sit along the desktop top edge. */}
-      <div className="hidden lg:block">
-        {HOLIDAY_ORNAMENTS.map((item, index) => (
-          <img
-            key={item.asset}
-            src={ORNAMENT_ASSETS[item.asset]}
-            alt=""
-            draggable={false}
-            data-holiday="ornament"
-            data-index={index}
-            className="absolute max-w-none select-none"
-            style={
-              {
+      {desktop ? (
+        <div>
+          {HOLIDAY_ORNAMENTS.map((item, index) => (
+            <img
+              key={item.asset}
+              src={ORNAMENT_ASSETS[item.asset]}
+              alt=""
+              draggable={false}
+              data-holiday="ornament"
+              data-index={index}
+              className="absolute max-w-none select-none"
+              style={
+                {
+                  left: `${(item.x / HOLIDAY_FRAME_WIDTH) * 100}%`,
+                  top: item.y,
+                  width: item.w,
+                  height: item.h,
+                  transform: `rotate(${item.rotate[0]}deg)`,
+                } satisfies CSSProperties
+              }
+            />
+          ))}
+          {HOLIDAY_TWINKLES.map((item, index) => (
+            <img
+              key={item.asset}
+              src={TWINKLE_ASSETS[item.asset]}
+              alt=""
+              draggable={false}
+              data-holiday="twinkle"
+              data-index={index}
+              className="absolute max-w-none select-none"
+              style={{
                 left: `${(item.x / HOLIDAY_FRAME_WIDTH) * 100}%`,
-                top: item.y,
+                top: `${(item.y / HOLIDAY_FRAME_HEIGHT) * 100}%`,
                 width: item.w,
                 height: item.h,
-                transform: `rotate(${item.rotate[0]}deg)`,
-              } satisfies CSSProperties
-            }
-          />
-        ))}
-        {HOLIDAY_TWINKLES.map((item, index) => (
-          <img
-            key={item.asset}
-            src={TWINKLE_ASSETS[item.asset]}
-            alt=""
-            draggable={false}
-            data-holiday="twinkle"
-            data-index={index}
-            className="absolute max-w-none select-none"
-            style={{
-              left: `${(item.x / HOLIDAY_FRAME_WIDTH) * 100}%`,
-              top: `${(item.y / HOLIDAY_FRAME_HEIGHT) * 100}%`,
-              width: item.w,
-              height: item.h,
-              opacity: item.opacity[0],
-              transform: `scale(${item.scale[0]})`,
-            }}
-          />
-        ))}
-      </div>
+                opacity: item.opacity[0],
+                transform: `scale(${item.scale[0]})`,
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

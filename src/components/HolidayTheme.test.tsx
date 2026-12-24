@@ -86,11 +86,31 @@ describe("holiday decorations", () => {
     );
   });
 
-  it("skips mounting and animating the ambient layer on phone widths", () => {
+  it("renders a lighter snow subset on phone widths", async () => {
     desktopViewport = false;
     render(<HolidayOverlay />);
-    expect(document.querySelector("[data-holiday-overlay]")).toBeNull();
-    expect(animate).not.toHaveBeenCalled();
+    expect(
+      document.querySelector("[data-holiday-overlay]")?.getAttribute(
+        "data-holiday-density",
+      ),
+    ).toBe("light");
+    expect(document.querySelectorAll("[data-holiday='crystal']")).toHaveLength(8);
+    expect(document.querySelectorAll("[data-holiday='flurry']")).toHaveLength(15);
+    expect(document.querySelectorAll("[data-holiday='ornament']")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-holiday='twinkle']")).toHaveLength(0);
+    const firstCrystal = document.querySelector<HTMLElement>(
+      "[data-holiday='crystal']",
+    );
+    expect(firstCrystal?.style.opacity).toBe("0.8");
+    await waitFor(() => expect(animate).toHaveBeenCalledTimes(23));
+    expect(animate).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({
+        duration: 16000,
+        iterations: Infinity,
+        easing: "linear",
+      }),
+    );
   });
 
   it("keeps the resting frame and skips animation with reduced motion", async () => {
