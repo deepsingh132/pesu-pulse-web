@@ -39,7 +39,13 @@ import { initials } from "../lib/format";
 import { CommandPalette } from "./CommandPalette";
 import { MiniMessenger } from "./MiniMessenger";
 import { ProfileFrame } from "./ProfileFrame";
+import {
+  HolidayOverlay,
+  HolidaySantaHat,
+  HolidayTree,
+} from "./HolidayTheme";
 import { useDiscovery } from "../context/Discovery";
+import { holidayThemeEnabled } from "../lib/holiday";
 import { useTheme } from "../lib/theme";
 import { cx } from "./ui";
 
@@ -195,9 +201,16 @@ function UserAvatar({
   );
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({
+  compact = false,
+  holiday = false,
+}: {
+  compact?: boolean;
+  holiday?: boolean;
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
+    <div className="relative flex min-w-0 items-center gap-2.5">
+      {holiday && !compact ? <HolidaySantaHat /> : null}
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime text-on-primary">
         <Activity aria-hidden="true" className="size-5" strokeWidth={2.5} />
       </span>
@@ -257,6 +270,8 @@ export function Layout() {
   const embedded =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("embed");
+  const holidayHome =
+    !embedded && location.pathname === "/" && holidayThemeEnabled();
   const hasNewFeature = (to: string) =>
     (NAV_FEATURES[to] ?? []).some((key) => {
       const state = discoveryStates[key];
@@ -391,7 +406,8 @@ export function Layout() {
         end={to === "/"}
         className={({ isActive }) =>
           cx(
-            "group flex h-10 w-full items-center gap-2.5 rounded-[10px] border px-2.5 text-[13px] leading-[18px] transition",
+            "group flex w-full items-center gap-2.5 rounded-[10px] border px-2.5 text-[13px] leading-[18px] transition",
+            holidayHome ? "h-9" : "h-10",
             isActive
               ? "border-lime/[0.24] bg-lime/[0.08] font-semibold text-ink"
               : "border-transparent font-medium text-muted hover:bg-hover-subtle hover:text-ink",
@@ -481,7 +497,7 @@ export function Layout() {
         className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-line bg-surface pb-5 pl-4 pr-[15px] pt-6 lg:flex"
       >
         <div className="shrink-0">
-          <Brand />
+          <Brand holiday={holidayHome} />
         </div>
 
         <div className="mt-5 flex h-9 shrink-0 items-center gap-2">
@@ -524,20 +540,25 @@ export function Layout() {
         <nav
           aria-label="Main"
           data-tour="sidebar-nav"
-          className="mt-5 flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto pb-2"
+          className={cx(
+            "mt-5 flex min-h-0 flex-1 flex-col overflow-y-auto pb-2",
+            holidayHome ? "gap-5" : "gap-7",
+          )}
         >
-          <div className="flex flex-col gap-1">
+          <div className={cx("flex flex-col", holidayHome ? "gap-0.5" : "gap-1")}>
             {primaryItems.map(renderDesktopNavLink)}
           </div>
           <div className="flex flex-col gap-2">
             <p className="px-2.5 text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
               More
             </p>
-            <div className="flex flex-col gap-1">
+            <div className={cx("flex flex-col", holidayHome ? "gap-0.5" : "gap-1")}>
               {moreItems.map(renderDesktopNavLink)}
             </div>
           </div>
         </nav>
+
+        {holidayHome ? <HolidayTree /> : null}
 
         <div className="mt-4 shrink-0">
           <div className="h-px w-full bg-line" aria-hidden="true" />
@@ -706,6 +727,8 @@ export function Layout() {
           })}
         </div>
       </nav>
+
+      {holidayHome ? <HolidayOverlay /> : null}
 
       {!isChatPage ? (
         <MiniMessenger
