@@ -84,6 +84,23 @@ export interface PlacementStoryDetail extends PlacementStorySummary {
   related: PlacementStorySummary[];
 }
 
+export interface PlacementCatalogStory extends PlacementStorySummary {
+  markdown: string;
+}
+
+export interface PlacementCatalog extends PlacementOverview {
+  catalog: {
+    mode: "client" | "server";
+    reason: "too_many_stories" | "payload_too_large" | null;
+    gzip_bytes: number | null;
+    stories: PlacementCatalogStory[];
+    limits: {
+      max_stories: number;
+      max_gzip_kb: number;
+    };
+  };
+}
+
 export interface PlacementOverview {
   source: PlacementSourceMeta;
   totals: {

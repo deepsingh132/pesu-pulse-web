@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearPrefetchedApi } from "../lib/useApi";
 import type {
-  PlacementOverview,
+  PlacementCatalog,
   PlacementStoriesResponse,
   PlacementStoryDetail,
   PlacementStorySummary,
@@ -69,7 +69,30 @@ const rejectedStory: PlacementStorySummary = {
   excerpt: "Rejected after the first technical round.",
 };
 
-const overview: PlacementOverview = {
+const storyMarkdown = `# Interview & Offer — Acme
+## About Me
+- **Branch:** B.Tech CSE
+## Interview Experience
+- **Round 1**
+  - **Description:** Online assessment
+  - **Key questions:** Graphs and OS
+`;
+
+const catalogStories = [
+  { ...companyStory, markdown: storyMarkdown },
+  {
+    ...rejectedStory,
+    markdown: `# Interview & Offer — Acme
+## About Me
+- **Branch:** B.Tech AIML
+## Interview Experience
+- **Round 1**
+  - **Description:** Screening call
+`,
+  },
+];
+
+const catalog: PlacementCatalog = {
   source: {
     name: "PESU Placement Tales",
     url: "https://pesu-placement-tales.vercel.app/",
@@ -118,6 +141,13 @@ const overview: PlacementOverview = {
   ],
   top_stories: [companyStory, rejectedStory],
   recent_stories: [companyStory, rejectedStory],
+  catalog: {
+    mode: "client",
+    reason: null,
+    gzip_bytes: 1200,
+    stories: catalogStories,
+    limits: { max_stories: 300, max_gzip_kb: 400 },
+  },
 };
 
 const storiesResponse: PlacementStoriesResponse = {
@@ -132,14 +162,7 @@ const storiesResponse: PlacementStoriesResponse = {
 
 const detail: PlacementStoryDetail = {
   ...companyStory,
-  markdown: `# Interview & Offer — Acme
-## About Me
-- **Branch:** B.Tech CSE
-## Interview Experience
-- **Round 1**
-  - **Description:** Online assessment
-  - **Key questions:** Graphs and OS
-`,
+  markdown: storyMarkdown,
   related: [{ ...rejectedStory }],
 };
 
@@ -155,7 +178,7 @@ beforeEach(() => {
   clearPrefetchedApi();
   mocks.api.get.mockReset();
   mocks.api.get.mockImplementation((path: string) => {
-    if (path === "/placements/overview") return Promise.resolve(overview);
+    if (path === "/placements/catalog") return Promise.resolve(catalog);
     if (path.startsWith("/placements/stories?")) {
       return Promise.resolve(storiesResponse);
     }
@@ -168,7 +191,7 @@ beforeEach(() => {
 });
 
 describe("PlacementsPage", () => {
-  it("renders insights, credits and stories, and opens a readable story", async () => {
+  it("renders insights, credits and stories, and opens a story from the loaded catalog", async () => {
     renderPage();
 
     expect(
@@ -205,6 +228,11 @@ describe("PlacementsPage", () => {
       "https://pesu-placement-tales.vercel.app/browse/10/101",
     );
 
+    // The entire page used only the catalog request; no detail or list calls.
+    expect(mocks.api.get.mock.calls.map(([path]) => String(path))).toEqual([
+      "/placements/catalog",
+    ]);
+
     fireEvent.click(
       screen.getByRole("button", { name: /All placement stories/ }),
     );
@@ -213,64 +241,103 @@ describe("PlacementsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("refetches stories with selected filters and reset clears them", async () => {
+  it("searches and filters instantly on the client without extra API requests", async () => {
     renderPage();
     await screen.findByRole("heading", { name: "Placement Tales" });
-    await waitFor(() =>
-      expect(
-        mocks.api.get.mock.calls.some(([path]) =>
-          String(path).startsWith("/placements/stories?"),
-        ),
-      ).toBe(true),
-    );
+    expect(await screen.findByText("2 stories")).toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText("Search placement stories"), {
+      target: { value: "graphs" },
+    });
+    expect(screen.getByText("1 story matching your filters")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Search placement stories"), {
+      target: { value: "" },
+    });
     fireEvent.change(screen.getByLabelText("Verdict"), {
       target: { value: "rejected" },
     });
+    expect(screen.getByText("1 story matching your filters")).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText("Branch"), {
       target: { value: "B.Tech CSE" },
     });
+    expect(screen.getByText("No matching stories")).toBeInTheDocument();
 
-    await waitFor(() => {
-      const paths = mocks.api.get.mock.calls.map(([path]) => String(path));
-      expect(
-        paths.some(
-          (path) =>
-            path.includes("verdict=rejected") &&
-            path.includes("branch=B.Tech+CSE") &&
-            path.includes("page=1"),
-        ),
-      ).toBe(true);
-    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Clear filters/ })[0],
+    );
+    expect(screen.getByText("2 stories")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Clear filters/ }));
-    await waitFor(() => {
-      const paths = mocks.api.get.mock.calls.map(([path]) => String(path));
-      expect(
-        paths.some(
-          (path) =>
-            path.startsWith("/placements/stories?") &&
-            !path.includes("verdict=") &&
-            !path.includes("branch="),
-        ),
-      ).toBe(true);
-    });
+    expect(mocks.api.get.mock.calls.map(([path]) => String(path))).toEqual([
+      "/placements/catalog",
+    ]);
   });
 
-  it("shows the company directory and opens a company's stories", async () => {
+  it("shows the company directory and filters locally to a company's stories", async () => {
     renderPage();
     await screen.findByRole("heading", { name: "Placement Tales" });
-    fireEvent.click(screen.getByRole("tab", { name: "companies" }));
+    expect(await screen.findByText("2 stories")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("tab", { name: "companies" }));
     const companyButton = screen.getByRole("button", {
       name: /Acme description/,
     });
     expect(companyButton).toBeInTheDocument();
     fireEvent.click(companyButton);
 
+    expect(
+      await screen.findByText("2 stories matching your filters"),
+    ).toBeInTheDocument();
+    expect(mocks.api.get.mock.calls.map(([path]) => String(path))).toEqual([
+      "/placements/catalog",
+    ]);
+  });
+
+  it("falls back to paginated server search and detail when the catalog says so", async () => {
+    mocks.api.get.mockImplementation((path: string) => {
+      if (path === "/placements/catalog") {
+        return Promise.resolve({
+          ...catalog,
+          catalog: {
+            ...catalog.catalog,
+            mode: "server",
+            reason: "too_many_stories",
+            gzip_bytes: null,
+            stories: [],
+          },
+        });
+      }
+      if (path.startsWith("/placements/stories?")) {
+        return Promise.resolve(storiesResponse);
+      }
+      if (path === "/placements/stories/101") return Promise.resolve(detail);
+      return Promise.reject(new mocks.ApiError("not found", 404));
+    });
+
+    renderPage();
+    await screen.findByRole("heading", { name: "Placement Tales" });
+    expect(await screen.findByText("2 stories")).toBeInTheDocument();
+
     await waitFor(() => {
       const paths = mocks.api.get.mock.calls.map(([path]) => String(path));
-      expect(paths.some((path) => path.includes("company=10"))).toBe(true);
+      expect(
+        paths.some((path) => path.startsWith("/placements/stories?")),
+      ).toBe(true);
+    });
+
+    const cards = await screen.findAllByRole("button", {
+      name: /Software Engineer Intern/,
+    });
+    fireEvent.click(cards[cards.length - 1]);
+    expect(
+      await screen.findByRole("heading", {
+        name: "Software Engineer Intern",
+      }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      const paths = mocks.api.get.mock.calls.map(([path]) => String(path));
+      expect(paths).toContain("/placements/stories/101");
     });
   });
 });

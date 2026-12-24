@@ -34,6 +34,8 @@ import {
   placementStoriesPath,
   placementTypeLabel,
   verdictLabel,
+  type PlacementCatalog,
+  type PlacementCatalogStory,
   type PlacementCompanySummary,
   type PlacementOverview,
   type PlacementSourceMeta,
@@ -536,14 +538,104 @@ function RetryCard({
   );
 }
 
+type PlacementSort = "helpful" | "recent" | "batch" | "company";
+
+function toStorySummary(story: PlacementCatalogStory): PlacementStorySummary {
+  const { markdown, ...summary } = story;
+  void markdown;
+  return summary;
+}
+
+function storySearchText(story: PlacementCatalogStory): string {
+  return [
+    story.company,
+    story.job_title,
+    story.author,
+    story.branch,
+    story.batch_of ? `batch ${story.batch_of}` : "",
+    story.year_placed ? `year ${story.year_placed}` : "",
+    story.verdict,
+    verdictLabel(story.verdict),
+    ...story.placement_types.map(placementTypeLabel),
+    story.excerpt,
+    story.markdown,
+  ]
+    .join("\n")
+    .toLowerCase();
+}
+
+function storyTime(story: PlacementStorySummary): number {
+  if (!story.created_at) return 0;
+  const time = Date.parse(story.created_at);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function filterAndSortStories(
+  indexed: Array<{ story: PlacementCatalogStory; search: string }>,
+  filters: {
+    query: string;
+    company: number | "";
+    verdict: PlacementVerdict | "";
+    placementType: PlacementTypeKey | "";
+    batch: number | "";
+    branch: string;
+    sort: PlacementSort;
+  },
+): PlacementCatalogStory[] {
+  const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = indexed.filter(({ story, search }) => {
+    if (filters.company !== "" && story.company_id !== filters.company) {
+      return false;
+    }
+    if (filters.verdict && story.verdict !== filters.verdict) return false;
+    if (
+      filters.placementType &&
+      !story.placement_types.includes(filters.placementType)
+    ) {
+      return false;
+    }
+    if (filters.batch !== "" && story.batch_of !== filters.batch) return false;
+    if (filters.branch && story.branch.toLowerCase() !== filters.branch.toLowerCase()) {
+      return false;
+    }
+    return terms.every((term) => search.includes(term));
+  });
+  const stories = filtered.map(({ story }) => story);
+  stories.sort((a, b) => {
+    if (filters.sort === "helpful") {
+      return (
+        b.upvote - a.upvote ||
+        a.downvote - b.downvote ||
+        b.id - a.id
+      );
+    }
+    if (filters.sort === "recent") {
+      return storyTime(b) - storyTime(a) || b.id - a.id;
+    }
+    if (filters.sort === "batch") {
+      return (
+        (b.batch_of ?? -1) - (a.batch_of ?? -1) ||
+        b.upvote - a.upvote ||
+        b.id - a.id
+      );
+    }
+    return (
+      a.company.localeCompare(b.company, undefined, { sensitivity: "base" }) ||
+      b.upvote - a.upvote ||
+      b.id - a.id
+    );
+  });
+  return stories;
+}
+
 function StoryDetailView({
   storyId,
-  overview,
+  catalog,
   onBack,
   onSelectStory,
 }: {
   storyId: number;
-  overview: PlacementOverview | null;
+  catalog: PlacementCatalog | null;
   onBack: () => void;
   onSelectStory: (id: number) => void;
 }) {
@@ -551,9 +643,30 @@ function StoryDetailView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const source = sourceMeta(overview);
+  const source = sourceMeta(catalog);
+  const serverMode = catalog?.catalog.mode === "server";
+
+  const clientDetail = useMemo<PlacementStoryDetail | null>(() => {
+    if (!catalog || catalog.catalog.mode !== "client") return null;
+    const found = catalog.catalog.stories.find((story) => story.id === storyId);
+    if (!found) return null;
+    const related = catalog.catalog.stories
+      .filter(
+        (story) => story.id !== found.id && story.company_id === found.company_id,
+      )
+      .sort((a, b) => b.upvote - a.upvote || b.id - a.id)
+      .slice(0, 3)
+      .map(toStorySummary);
+    return { ...found, related };
+  }, [catalog, storyId]);
 
   useEffect(() => {
+    if (!serverMode) {
+      setLoading(false);
+      setError(null);
+      setDetail(null);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -578,7 +691,9 @@ function StoryDetailView({
     return () => {
       cancelled = true;
     };
-  }, [storyId, attempt]);
+  }, [storyId, attempt, serverMode]);
+
+  const shownDetail = serverMode ? detail : clientDetail;
 
   const scrollToTop = () => {
     if (
@@ -594,9 +709,9 @@ function StoryDetailView({
   }, [storyId]);
 
   const markdownBody = useMemo(() => {
-    if (!detail?.markdown) return "";
-    return detail.markdown.replace(/^#\s+[^\n]*\n+/, "").trim();
-  }, [detail?.markdown]);
+    if (!shownDetail?.markdown) return "";
+    return shownDetail.markdown.replace(/^#\s+[^\n]*\n+/, "").trim();
+  }, [shownDetail?.markdown]);
 
   return (
     <div className="space-y-4">
@@ -609,9 +724,9 @@ function StoryDetailView({
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           All placement stories
         </button>
-        {detail ? (
+        {shownDetail ? (
           <a
-            href={detail.source_url}
+            href={shownDetail.source_url}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-ink"
@@ -622,7 +737,7 @@ function StoryDetailView({
         ) : null}
       </div>
 
-      {loading && !detail ? (
+      {loading && !shownDetail ? (
         <Card className="space-y-3 p-5">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-8 w-3/4" />
@@ -633,10 +748,15 @@ function StoryDetailView({
             ))}
           </div>
         </Card>
-      ) : error || !detail ? (
+      ) : error || !shownDetail ? (
         <RetryCard
           title="Could not load this story"
-          body={error ?? "The story may no longer be in the mirror."}
+          body={
+            error ??
+            (serverMode
+              ? "The story may no longer be in the mirror."
+              : "This story is not in the current placement snapshot.")
+          }
           onRetry={() => setAttempt((value) => value + 1)}
         />
       ) : (
@@ -644,21 +764,21 @@ function StoryDetailView({
           <header className="space-y-2.5">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime">
-                {detail.company}
+                {shownDetail.company}
               </p>
               <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[28px]">
-                {detail.job_title || "Placement experience"}
+                {shownDetail.job_title || "Placement experience"}
               </h1>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Shared by {detail.author} ·{" "}
-                {verdictLabel(detail.verdict)} ·{" "}
-                <span className="text-lime">▲ {detail.upvote}</span>{" "}
-                <span>▼ {detail.downvote}</span>
+                Shared by {shownDetail.author} ·{" "}
+                {verdictLabel(shownDetail.verdict)} ·{" "}
+                <span className="text-lime">▲ {shownDetail.upvote}</span>{" "}
+                <span>▼ {shownDetail.downvote}</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <VerdictBadge verdict={detail.verdict} />
-              <StoryChips story={detail} />
+              <VerdictBadge verdict={shownDetail.verdict} />
+              <StoryChips story={shownDetail} />
             </div>
             <CreditLine source={source} />
           </header>
@@ -667,15 +787,15 @@ function StoryDetailView({
             <PlacementMarkdown markdown={markdownBody} />
           </Card>
 
-          {detail.related.length > 0 ? (
+          {shownDetail.related.length > 0 ? (
             <Card>
               <CardHeader
-                title={`More from ${detail.company}`}
+                title={`More from ${shownDetail.company}`}
                 subtitle="Other shared experiences at this company"
                 icon={<Building2 className="size-4" aria-hidden="true" />}
               />
               <div className="divide-y divide-line/60">
-                {detail.related.map((item) => (
+                {shownDetail.related.map((item) => (
                   <MiniStoryRow
                     key={item.id}
                     story={item}
@@ -692,7 +812,7 @@ function StoryDetailView({
               the original story.
             </span>
             <a
-              href={detail.source_url}
+              href={shownDetail.source_url}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-muted hover:text-ink"
@@ -713,11 +833,13 @@ export function PlacementsPage() {
   const storyId =
     rawStoryId && /^\d+$/.test(rawStoryId) ? Number(rawStoryId) : null;
   const {
-    data: overview,
+    data: catalog,
     error: overviewError,
     loading: overviewLoading,
     refetch: refetchOverview,
-  } = useApi<PlacementOverview>("/placements/overview");
+  } = useApi<PlacementCatalog>("/placements/catalog");
+  const overview = catalog;
+  const serverMode = catalog?.catalog.mode === "server";
 
   const [mode, setMode] = useState<"stories" | "companies">("stories");
   const [query, setQuery] = useState("");
@@ -727,22 +849,22 @@ export function PlacementsPage() {
   const [placementType, setPlacementType] = useState<PlacementTypeKey | "">("");
   const [batch, setBatch] = useState<number | "">("");
   const [branch, setBranch] = useState("");
-  const [sort, setSort] = useState<"helpful" | "recent" | "batch" | "company">(
-    "helpful",
-  );
+  const [sort, setSort] = useState<PlacementSort>("helpful");
   const [page, setPage] = useState(1);
   const [stories, setStories] = useState<PlacementStoriesResponse | null>(null);
   const [storiesLoading, setStoriesLoading] = useState(false);
   const [storiesError, setStoriesError] = useState<string | null>(null);
   const [storiesAttempt, setStoriesAttempt] = useState(0);
 
+  // Only the large-snapshot fallback uses the debounced server endpoint.
   useEffect(() => {
+    if (!serverMode) return;
     const timer = window.setTimeout(() => setDebouncedQuery(query), 250);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, serverMode]);
 
   useEffect(() => {
-    if (!overview || storyId !== null) return;
+    if (!overview || !serverMode || storyId !== null) return;
     let cancelled = false;
     setStoriesLoading(true);
     const path = placementStoriesPath({
@@ -779,6 +901,7 @@ export function PlacementsPage() {
     };
   }, [
     overview,
+    serverMode,
     storyId,
     debouncedQuery,
     company,
@@ -790,6 +913,60 @@ export function PlacementsPage() {
     page,
     storiesAttempt,
   ]);
+
+  const indexedStories = useMemo(() => {
+    if (!catalog || catalog.catalog.mode !== "client") return [];
+    return catalog.catalog.stories.map((story) => ({
+      story,
+      search: storySearchText(story),
+    }));
+  }, [catalog]);
+
+  const filteredStories = useMemo(() => {
+    if (!catalog || catalog.catalog.mode !== "client") return [];
+    return filterAndSortStories(indexedStories, {
+      query,
+      company,
+      verdict,
+      placementType,
+      batch,
+      branch,
+      sort,
+    });
+  }, [
+    catalog,
+    indexedStories,
+    query,
+    company,
+    verdict,
+    placementType,
+    batch,
+    branch,
+    sort,
+  ]);
+
+  const clientStoryResult = useMemo<PlacementStoriesResponse | null>(() => {
+    if (!catalog || catalog.catalog.mode !== "client") return null;
+    const total = filteredStories.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
+    const currentPage = Math.min(page, pages);
+    const start = (currentPage - 1) * PAGE_LIMIT;
+    return {
+      items: filteredStories
+        .slice(start, start + PAGE_LIMIT)
+        .map(toStorySummary),
+      page: currentPage,
+      limit: PAGE_LIMIT,
+      total,
+      pages,
+      has_previous: currentPage > 1,
+      has_next: currentPage < pages,
+    };
+  }, [catalog, filteredStories, page]);
+
+  const storyResult = serverMode ? stories : clientStoryResult;
+  const storyLoading = serverMode ? storiesLoading : false;
+  const storyError = serverMode ? storiesError : null;
 
   const source = sourceMeta(overview);
   const openStory = (id: number) => {
@@ -851,10 +1028,53 @@ export function PlacementsPage() {
   }, [overview]);
 
   if (storyId !== null) {
+    if (overviewError && !overview) {
+      return (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={closeStory}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-dim transition hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            All placement stories
+          </button>
+          <RetryCard
+            title="Could not load placement stories"
+            body={overviewError}
+            onRetry={() => void refetchOverview()}
+          />
+        </div>
+      );
+    }
+    if (overviewLoading || !overview) {
+      return (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={closeStory}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-dim transition hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            All placement stories
+          </button>
+          <Card className="space-y-3 p-5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <div className="space-y-2 pt-4">
+              {[0, 1, 2, 3, 4, 5].map((row) => (
+                <Skeleton key={row} className="h-4 w-full" />
+              ))}
+            </div>
+          </Card>
+        </div>
+      );
+    }
     return (
       <StoryDetailView
         storyId={storyId}
-        overview={overview}
+        catalog={catalog}
         onBack={closeStory}
         onSelectStory={openStory}
       />
@@ -1130,11 +1350,7 @@ export function PlacementsPage() {
                     label="Sort stories"
                     value={sort}
                     onChange={(value) =>
-                      setFilter(() =>
-                        setSort(
-                          value as "helpful" | "recent" | "batch" | "company",
-                        ),
-                      )
+                      setFilter(() => setSort(value as PlacementSort))
                     }
                   >
                     <option value="helpful">Most helpful</option>
@@ -1145,8 +1361,8 @@ export function PlacementsPage() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-dim">
-                    {stories
-                      ? `${stories.total} stor${stories.total === 1 ? "y" : "ies"}`
+                    {storyResult
+                      ? `${storyResult.total} stor${storyResult.total === 1 ? "y" : "ies"}`
                       : "Loading stories…"}
                     {filtersActive ? " matching your filters" : ""}
                   </p>
@@ -1172,19 +1388,19 @@ export function PlacementsPage() {
           </div>
 
           {mode === "stories" ? (
-            storiesError ? (
+            storyError ? (
               <RetryCard
                 title="Could not load matching stories"
-                body={storiesError}
+                body={storyError}
                 onRetry={() => setStoriesAttempt((value) => value + 1)}
               />
-            ) : storiesLoading && !stories ? (
+            ) : storyLoading && !storyResult ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {[0, 1, 2, 3].map((item) => (
                   <Skeleton key={item} className="h-[190px]" />
                 ))}
               </div>
-            ) : stories && stories.items.length === 0 ? (
+            ) : storyResult && storyResult.items.length === 0 ? (
               <EmptyState
                 icon={<Search className="size-4" aria-hidden="true" />}
                 title="No matching stories"
@@ -1197,15 +1413,15 @@ export function PlacementsPage() {
                   ) : undefined
                 }
               />
-            ) : stories ? (
+            ) : storyResult ? (
               <>
                 <div
                   className={cx(
                     "grid gap-3 sm:grid-cols-2",
-                    storiesLoading && "opacity-60 transition-opacity",
+                    storyLoading && "opacity-60 transition-opacity",
                   )}
                 >
-                  {stories.items.map((story) => (
+                  {storyResult.items.map((story) => (
                     <StoryCard
                       key={story.id}
                       story={story}
@@ -1215,16 +1431,14 @@ export function PlacementsPage() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <p className="text-[11px] text-dim">
-                    Page {stories.page} of {stories.pages}
+                    Page {storyResult.page} of {storyResult.pages}
                   </p>
                   <div className="flex gap-1.5">
                     <Button
                       size="sm"
                       variant="secondary"
-                      disabled={!stories.has_previous || storiesLoading}
-                      onClick={() =>
-                        setPage((current) => Math.max(1, current - 1))
-                      }
+                      disabled={!storyResult.has_previous || storyLoading}
+                      onClick={() => setPage(Math.max(1, storyResult.page - 1))}
                     >
                       <ChevronLeft className="size-3.5" aria-hidden="true" />
                       Previous
@@ -1232,15 +1446,15 @@ export function PlacementsPage() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      disabled={!stories.has_next || storiesLoading}
-                      onClick={() => setPage((current) => current + 1)}
+                      disabled={!storyResult.has_next || storyLoading}
+                      onClick={() => setPage(storyResult.page + 1)}
                     >
                       Next
                       <ChevronRight className="size-3.5" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
-              </>
+              </> 
             ) : (
               <div className="flex items-center gap-2 py-6 text-xs text-dim">
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
