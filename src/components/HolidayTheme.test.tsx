@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setThemeMode } from "../lib/theme";
 import {
   HolidayOverlay,
   HolidaySantaHat,
@@ -12,6 +16,7 @@ const baseMatchMedia = window.matchMedia;
 let desktopViewport = true;
 
 beforeEach(() => {
+  setThemeMode("dark");
   window.localStorage.clear();
   animate.mockClear();
   desktopViewport = true;
@@ -84,6 +89,51 @@ describe("holiday decorations", () => {
     expect(cancels.every((cancel) => cancel.mock.calls.length === 1)).toBe(
       true,
     );
+  });
+
+  it("switches snow crystals, flurries and snow mound to the Figma frosted-blue light palette", () => {
+    setThemeMode("light");
+    render(
+      <>
+        <HolidayTree />
+        <HolidayOverlay />
+      </>,
+    );
+    expect(
+      document
+        .querySelector("[data-holiday-overlay]")
+        ?.getAttribute("data-holiday-theme"),
+    ).toBe("light");
+    const crystals = [...document.querySelectorAll<HTMLImageElement>(
+      "[data-holiday='crystal']",
+    )];
+    expect(crystals).toHaveLength(15);
+    const firstSrc = decodeURIComponent(crystals[0].getAttribute("src") ?? "");
+    expect(firstSrc).toMatch(/\/light\/|#2F7FBF/i);
+    for (let index = 1; index <= 15; index += 1) {
+      const name = `snow-${String(index).padStart(2, "0")}.svg`;
+      const expected = index % 2 === 1 ? "#2F7FBF" : "#246FA5";
+      const svg = readFileSync(
+        resolve(process.cwd(), "src/assets/holiday/light", name),
+        "utf8",
+      );
+      expect(svg).toContain(expected);
+      expect(svg).not.toMatch(/white|#E8F4FF/i);
+    }
+
+    const flurryColors = new Set(
+      [...document.querySelectorAll<HTMLElement>("[data-holiday='flurry']")].map(
+        (node) => node.style.backgroundColor,
+      ),
+    );
+    expect(flurryColors.has("rgb(47, 127, 191)")).toBe(true);
+    expect(flurryColors.has("rgb(36, 111, 165)")).toBe(true);
+    expect(flurryColors.has("rgb(92, 143, 31)")).toBe(true);
+
+    const mound = document.querySelector<HTMLElement>(
+      "[data-holiday-snow-mound]",
+    );
+    expect(mound?.style.backgroundColor).toBe("rgba(169, 210, 242, 0.224)");
   });
 
   it("renders a lighter snow subset on phone widths", async () => {

@@ -16,6 +16,21 @@ import snow12 from "../assets/holiday/snow-12.svg";
 import snow13 from "../assets/holiday/snow-13.svg";
 import snow14 from "../assets/holiday/snow-14.svg";
 import snow15 from "../assets/holiday/snow-15.svg";
+import snowLight01 from "../assets/holiday/light/snow-01.svg";
+import snowLight02 from "../assets/holiday/light/snow-02.svg";
+import snowLight03 from "../assets/holiday/light/snow-03.svg";
+import snowLight04 from "../assets/holiday/light/snow-04.svg";
+import snowLight05 from "../assets/holiday/light/snow-05.svg";
+import snowLight06 from "../assets/holiday/light/snow-06.svg";
+import snowLight07 from "../assets/holiday/light/snow-07.svg";
+import snowLight08 from "../assets/holiday/light/snow-08.svg";
+import snowLight09 from "../assets/holiday/light/snow-09.svg";
+import snowLight10 from "../assets/holiday/light/snow-10.svg";
+import snowLight11 from "../assets/holiday/light/snow-11.svg";
+import snowLight12 from "../assets/holiday/light/snow-12.svg";
+import snowLight13 from "../assets/holiday/light/snow-13.svg";
+import snowLight14 from "../assets/holiday/light/snow-14.svg";
+import snowLight15 from "../assets/holiday/light/snow-15.svg";
 import tree from "../assets/holiday/tree.svg";
 import twinkle1 from "../assets/holiday/twinkle-1.svg";
 import twinkle2 from "../assets/holiday/twinkle-2.svg";
@@ -26,6 +41,7 @@ import ornament3 from "../assets/holiday/ornament-3.svg";
 import ornament4 from "../assets/holiday/ornament-4.svg";
 import ornament5 from "../assets/holiday/ornament-5.svg";
 import { getReduceMotion } from "../lib/a11y";
+import { useTheme } from "../lib/theme";
 import {
   HOLIDAY_CRYSTALS,
   HOLIDAY_DURATION_MS,
@@ -67,6 +83,39 @@ const CRYSTAL_ASSETS: Record<string, string> = {
   "snow-14": snow14,
   "snow-15": snow15,
 };
+
+/** Frosted-blue Figma light-mode snow palette (node 2263:3943). */
+const LIGHT_CRYSTAL_ASSETS: Record<string, string> = {
+  "snow-01": snowLight01,
+  "snow-02": snowLight02,
+  "snow-03": snowLight03,
+  "snow-04": snowLight04,
+  "snow-05": snowLight05,
+  "snow-06": snowLight06,
+  "snow-07": snowLight07,
+  "snow-08": snowLight08,
+  "snow-09": snowLight09,
+  "snow-10": snowLight10,
+  "snow-11": snowLight11,
+  "snow-12": snowLight12,
+  "snow-13": snowLight13,
+  "snow-14": snowLight14,
+  "snow-15": snowLight15,
+};
+
+const LIGHT_FLURRY_COLORS: Record<string, [number, number, number]> = {
+  "255,255,255": [47, 127, 191],
+  "232,244,255": [36, 111, 165],
+  "227,255,157": [92, 143, 31],
+};
+
+function flurryColor(
+  color: [number, number, number],
+  light: boolean,
+): [number, number, number] {
+  if (!light) return color;
+  return LIGHT_FLURRY_COLORS[color.join(",")] ?? color;
+}
 
 /** 963px Figma frame height converted to viewport-height units. */
 function yVh(px: number): number {
@@ -146,6 +195,8 @@ export function HolidaySantaHat() {
 
 /** Sidebar Christmas tree, snow mound, glow and caption. */
 export function HolidayTree() {
+  const { resolved: resolvedTheme } = useTheme();
+  const light = resolvedTheme === "light";
   return (
     <div
       data-holiday-tree=""
@@ -153,7 +204,15 @@ export function HolidayTree() {
       className="relative mx-auto -mb-[13px] h-[167px] w-full max-w-[216px] shrink-0 select-none"
     >
       <span className="pointer-events-none absolute left-[28px] top-[2px] size-40 rounded-full bg-amber/10 blur-[48px]" />
-      <span className="pointer-events-none absolute left-[54px] top-[136px] h-4 w-[108px] rounded-full bg-sky/25 blur-[3px]" />
+      <span
+        data-holiday-snow-mound=""
+        className="pointer-events-none absolute left-[54px] top-[136px] h-4 w-[108px] rounded-full bg-sky/25 blur-[3px]"
+        style={
+          light
+            ? { backgroundColor: "rgba(169, 210, 242, 0.224)" }
+            : undefined
+        }
+      />
       <img
         src={tree}
         alt=""
@@ -179,6 +238,8 @@ export function HolidayOverlay() {
   const rootRef = useRef<HTMLDivElement>(null);
   const reduced = useHolidayReducedMotion();
   const desktop = useDesktopHoliday();
+  const { resolved: resolvedTheme } = useTheme();
+  const light = resolvedTheme === "light";
 
   useEffect(() => {
     const root = rootRef.current;
@@ -259,6 +320,7 @@ export function HolidayOverlay() {
 
   const crystals = desktop ? ALL_CRYSTALS : MOBILE_CRYSTALS;
   const flurries = desktop ? HOLIDAY_FLURRIES : MOBILE_FLURRIES;
+  const crystalAssets = light ? LIGHT_CRYSTAL_ASSETS : CRYSTAL_ASSETS;
 
   return (
     <div
@@ -266,6 +328,7 @@ export function HolidayOverlay() {
       aria-hidden="true"
       data-holiday-overlay=""
       data-holiday-density={desktop ? "full" : "light"}
+      data-holiday-theme={light ? "light" : "dark"}
       className="pointer-events-none fixed inset-0 z-[45] overflow-hidden select-none"
     >
       {/* Snow overlay */}
@@ -274,7 +337,7 @@ export function HolidayOverlay() {
         return (
           <img
             key={item.asset}
-            src={CRYSTAL_ASSETS[item.asset]}
+            src={crystalAssets[item.asset]}
             alt=""
             draggable={false}
             data-holiday="crystal"
@@ -294,6 +357,7 @@ export function HolidayOverlay() {
       })}
       {flurries.map((item) => {
         const [firstTime, tx, ty] = item.k[0] ?? [0, 0, 0];
+        const [red, green, blue] = flurryColor(item.color, light);
         return (
           <span
             key={item.id}
@@ -305,7 +369,7 @@ export function HolidayOverlay() {
               top: `${(item.y / HOLIDAY_FRAME_HEIGHT) * 100}%`,
               width: item.w,
               height: item.h,
-              backgroundColor: `rgb(${item.color[0]}, ${item.color[1]}, ${item.color[2]})`,
+              backgroundColor: `rgb(${red}, ${green}, ${blue})`,
               opacity: desktop ? item.opacity : item.opacity * MOBILE_SNOW_OPACITY,
               transform: flurryTransform(tx, ty, true),
             }}
