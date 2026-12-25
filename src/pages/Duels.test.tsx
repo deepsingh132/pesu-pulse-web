@@ -305,6 +305,79 @@ describe("Pulse Duel Solo-dolo UI", () => {
     expect(screen.queryByLabelText("Opponent")).not.toBeInTheDocument();
   });
 
+  it("offers single-unit selection for combined ISA decks", async () => {
+    const baseDeck = decksPayload().decks[0];
+    state.responses = {
+      "/duels": listPayload(),
+      "/duels/decks": {
+        ...decksPayload(),
+        decks: [
+          {
+            ...baseDeck,
+            title: "Combined ISA deck",
+            active_count: 20,
+            unit_options: [
+              {
+                unit: 1,
+                label: "Unit 1",
+                isa: 1,
+                active_count: 8,
+                playable: true,
+              },
+              {
+                unit: 2,
+                label: "Unit 2",
+                isa: 1,
+                active_count: 12,
+                playable: true,
+              },
+              {
+                unit: 3,
+                label: "Unit 3",
+                isa: 2,
+                active_count: 3,
+                playable: false,
+              },
+            ],
+          },
+        ],
+      },
+      "/section": { section: null, members: [] },
+    };
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DuelsPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Full deck · 20 cards/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    const unitOne = screen.getByRole("button", { name: /Unit 1 · 8 cards/ });
+    expect(unitOne).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("button", { name: /Unit 3 · 3 cards/ }),
+    ).toBeDisabled();
+    expect(screen.getByRole("option", { name: "10 questions" })).toBeInTheDocument();
+
+    await user.click(unitOne);
+    expect(unitOne).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Unit 1 has 8 active cards.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "10 questions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "5 questions" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /Full deck · 20 cards/ }),
+    );
+    expect(unitOne).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("option", { name: "10 questions" })).toBeInTheDocument();
+  });
+
   it("renders an active solo run against personal best without opponent or pause UI", () => {
     state.responses = { "/duels/7": activeSoloState() };
     render(

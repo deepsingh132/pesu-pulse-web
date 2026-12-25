@@ -2105,6 +2105,7 @@ export interface DuelState {
   mode: DuelMode;
   max_players: number;
   deck_title: string;
+  unit?: number | null;
   total_questions: number;
   seconds_per_question: number;
   current_index: number;
@@ -2144,6 +2145,7 @@ export interface DuelSummary {
   total_questions: number;
   seconds_per_question: number;
   deck_title: string;
+  unit?: number | null;
   opponent: DuelPlayer | null;
   players: DuelPlayer[];
   my_score: number;
@@ -2184,6 +2186,14 @@ export interface DuelListPayload {
   rules: DuelRules;
 }
 
+export interface DuelUnitOption {
+  unit: number;
+  label: string;
+  isa: number;
+  active_count: number;
+  playable: boolean;
+}
+
 export interface DuelDeck {
   id: number;
   title: string;
@@ -2193,6 +2203,7 @@ export interface DuelDeck {
   source?: string;
   is_portal?: boolean;
   active_count: number;
+  unit_options?: DuelUnitOption[];
   is_mine: boolean;
   author_name: string;
   share_scope: string;
@@ -2232,6 +2243,7 @@ export interface DuelPreview {
     photo: string | null;
   };
   deck_title: string;
+  unit?: number | null;
   mode: DuelMode;
   max_players: number;
   player_count: number;

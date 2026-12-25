@@ -54,6 +54,7 @@ import type {
   DuelReactionEvent,
   DuelState,
   DuelSummary,
+  DuelUnitOption,
   PortalMcqDeckResult,
   SectionPayload,
 } from "../lib/types";
@@ -65,6 +66,8 @@ const RESULT_TONE = {
   loss: { label: "Loss", tone: "danger" as const },
   draw: { label: "Draw", tone: "muted" as const },
 };
+
+const EMPTY_UNIT_OPTIONS: DuelUnitOption[] = [];
 
 function formatElapsed(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return "—";
@@ -193,6 +196,7 @@ export function DuelsPage() {
   const { data: deckData, refetch: refetchDecks } = useApi<DuelDecksPayload>("/duels/decks");
   const { data: sectionData } = useApi<SectionPayload>("/section");
   const [deckId, setDeckId] = useState("");
+  const [unit, setUnit] = useState<number | "">("");
   const [mode, setMode] = useState<DuelMode>("duel");
   const [questionCount, setQuestionCount] = useState(10);
   const [secondsPerQuestion, setSecondsPerQuestion] = useState(15);
@@ -208,13 +212,20 @@ export function DuelsPage() {
     (member) => !member.is_self && !member.blocked && !member.blocked_by_me,
   );
   const selectedDeck = decks.find((deck) => String(deck.id) === deckId);
+  const unitOptions = selectedDeck?.unit_options ?? EMPTY_UNIT_OPTIONS;
+  const selectedUnit =
+    unit === "" ? null : unitOptions.find((item) => item.unit === unit) ?? null;
+  const availableCardCount =
+    selectedUnit?.active_count ??
+    selectedDeck?.active_count ??
+    Number.MAX_SAFE_INTEGER;
   const rawQuestionOptions =
     data?.rules.question_count_options ?? [5, 10, 15, 20, 25, 30];
   const rawTimerOptions =
     data?.rules.seconds_per_question_options ?? [10, 15, 20, 30, 45, 60];
   const maxPlayers = data?.rules.max_players ?? 8;
   const questionOptions = rawQuestionOptions.filter(
-    (count) => count <= (selectedDeck?.active_count ?? Number.MAX_SAFE_INTEGER),
+    (count) => count <= availableCardCount,
   );
   const maxInvites = Math.max(1, maxPlayers - 1);
 
@@ -224,9 +235,16 @@ export function DuelsPage() {
   }, [deckId, playable]);
 
   useEffect(() => {
+    if (unit === "") return;
+    if (!unitOptions.some((item) => item.unit === unit && item.playable)) {
+      setUnit("");
+    }
+  }, [unit, unitOptions]);
+
+  useEffect(() => {
     if (!data) return;
     const options = rawQuestionOptions.filter(
-      (count) => count <= (selectedDeck?.active_count ?? count),
+      (count) => count <= availableCardCount,
     );
     if (options.length && !options.includes(questionCount)) {
       const fallbackDefault = data.rules.question_count ?? 10;
@@ -243,7 +261,7 @@ export function DuelsPage() {
     }
   }, [
     data,
-    selectedDeck?.active_count,
+    availableCardCount,
     questionCount,
     secondsPerQuestion,
     rawQuestionOptions,
@@ -291,6 +309,7 @@ export function DuelsPage() {
       }
       await refetchDecks();
       setDeckId(String(result.deck.id));
+      setUnit("");
       toast.push(
         `${result.deck.title} ready · ${result.questions} course MCQs${
           result.warning ? ` · ${result.warning}` : ""
@@ -320,6 +339,7 @@ export function DuelsPage() {
         mode,
         total_questions: questionCount,
         seconds_per_question: secondsPerQuestion,
+        ...(unit !== "" ? { unit } : {}),
         ...(mode === "duel" && opponentId
           ? { opponent_id: Number(opponentId) }
           : {}),
@@ -712,7 +732,10 @@ export function DuelsPage() {
                 >
                   <select
                     value={deckId}
-                    onChange={(event) => setDeckId(event.target.value)}
+                    onChange={(event) => {
+                      setDeckId(event.target.value);
+                      setUnit("");
+                    }}
                     className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
                   >
                     {playable.map((deck: DuelDeck) => (
@@ -723,6 +746,55 @@ export function DuelsPage() {
                     ))}
                   </select>
                 </Field>
+                {unitOptions.length > 1 ? (
+                  <fieldset>
+                    <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
+                      Questions from
+                    </legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={unit === ""}
+                        onClick={() => setUnit("")}
+                        className={cx(
+                          "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition",
+                          unit === ""
+                            ? "border-lime/45 bg-lime/[0.08] text-ink"
+                            : "border-line bg-elevated/40 text-muted hover:bg-elevated hover:text-ink",
+                        )}
+                      >
+                        Full deck · {selectedDeck?.active_count ?? 0} cards
+                      </button>
+                      {unitOptions.map((option) => (
+                        <button
+                          key={option.unit}
+                          type="button"
+                          aria-pressed={unit === option.unit}
+                          disabled={!option.playable}
+                          title={
+                            option.playable
+                              ? `Play only ${option.label.toLowerCase()} questions`
+                              : `Needs at least ${rules.min_question_count} active cards with at least four different answers.`
+                          }
+                          onClick={() => setUnit(option.unit)}
+                          className={cx(
+                            "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45",
+                            unit === option.unit
+                              ? "border-lime/45 bg-lime/[0.08] text-ink"
+                              : "border-line bg-elevated/40 text-muted hover:bg-elevated hover:text-ink",
+                          )}
+                        >
+                          {option.label} · {option.active_count} cards
+                          {!option.playable ? " · too few" : ""}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-dim">
+                      This combined ISA deck covers multiple units. Pick one
+                      unit to play only that part, or keep the full deck.
+                    </p>
+                  </fieldset>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/70 bg-elevated/40 px-3 py-2.5">
                   <p className="min-w-0 flex-1 text-[10px] leading-relaxed text-dim">
                     {selectedDeck?.is_portal
@@ -750,7 +822,11 @@ export function DuelsPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Questions"
-                    hint="The deck must have at least this many active cards."
+                    hint={
+                      selectedUnit
+                        ? `${selectedUnit.label} has ${selectedUnit.active_count} active cards.`
+                        : "The deck must have at least this many active cards."
+                    }
                   >
                     <select
                       value={questionCount}
@@ -1192,8 +1268,8 @@ export function DuelsPage() {
         for each player to press Ready, and a 30s reconnect window applies
         before a forfeit. Solo-dolo starts immediately, uses the same questions
         and timer without opponents, lobby, chat or reactions, and compares
-        your run with your own best score and finish time for that deck and
-        timer setup. Completing a duel or Solo-dolo run earns{" "}
+        your run with your own best score and finish time for that deck/unit
+        and timer setup. Completing a duel or Solo-dolo run earns{" "}
         {rules.complete_xp} XP, winning a multiplayer duel adds {rules.win_xp},
         capped at {rules.daily_xp_cap} XP per day. Duels never change FSRS/SM-2
         schedules, daily goals or streaks.
@@ -2154,14 +2230,17 @@ export function DuelRoomPage() {
       : personalBest && previousBest !== null
         ? "New personal best!"
         : "Solo-dolo complete";
+    const soloScope = data.unit
+      ? `this deck's Unit ${data.unit} and timer`
+      : "this deck and timer";
     const soloMessage = !soloCompleted
       ? endReasonLabel(data.end_reason, true)
       : personalBest
         ? previousBest === null
-          ? "You set your first Solo-dolo benchmark for this deck and timer. Run it again to beat your own score and time."
+          ? `You set your first Solo-dolo benchmark for ${soloScope}. Run it again to beat your own score and time.`
           : `You beat your previous best of ${previousBest}/${data.total_questions} · ${formatElapsed(solo?.previous_best_elapsed_ms)}.`
         : previousBest !== null
-          ? `Your best for this deck and timer is ${bestScore ?? previousBest}/${data.total_questions} · ${formatElapsed(bestElapsed)}.`
+          ? `Your best for ${soloScope} is ${bestScore ?? previousBest}/${data.total_questions} · ${formatElapsed(bestElapsed)}.`
           : "Run complete.";
     return (
       <div className="space-y-5">
@@ -2255,7 +2334,7 @@ export function DuelRoomPage() {
                 </Link>
               </div>
               <p className="mt-4 max-w-sm text-[11px] leading-relaxed text-dim">
-                Same deck · {data.total_questions} questions · {totalSeconds}s
+                Same setup · {data.total_questions} questions · {totalSeconds}s
                 each. Beat your score first, then your finish time.
               </p>
             </div>
