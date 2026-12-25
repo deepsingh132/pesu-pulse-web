@@ -8,6 +8,9 @@ import { getReduceMotion } from "../lib/a11y";
 import { useJagoHidden, useJagoThoughts } from "../lib/jago";
 import { pickJagoThought, type JagoThoughtContext } from "../lib/jagoThoughts";
 import { useLowData } from "../lib/lowData";
+import { holidayThemeEnabled } from "../lib/holiday";
+import { isEmbedded, useTheme } from "../lib/theme";
+import { cx } from "./ui";
 
 interface DiscoveryState {
   seen_at: string | null;
@@ -52,6 +55,18 @@ const THOUGHT_DOTS = [
 
 type Presence = "here" | "leaving" | "away" | "returning";
 
+/** Soft amber halo behind Jago's holiday companion frame (Figma 2269:290). */
+export function JagoHolidayHalo({ light }: { light: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-jago-halo=""
+      className="pointer-events-none absolute left-1/2 top-1/2 size-[140px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F5C451] blur-[36px] lg:size-40"
+      style={{ opacity: light ? 0.15 : 0.1 }}
+    />
+  );
+}
+
 function motionAllowed(): boolean {
   if (typeof window === "undefined") return false;
   return (
@@ -77,6 +92,9 @@ export function JagoCompanion({
   const { enabled: thoughtsEnabled } = useJagoThoughts();
   const { enabled: lowData } = useLowData();
   const { user } = useAuth();
+  const { resolved: resolvedTheme } = useTheme();
+  const holiday = !isEmbedded() && holidayThemeEnabled();
+  const light = resolvedTheme === "light";
   const cosmetic =
     user?.gamification_enabled && (user.platform_features.rewards ?? false)
       ? (user.jago_cosmetic ?? "none")
@@ -286,6 +304,7 @@ export function JagoCompanion({
       data-jago-companion=""
       data-jago-state={presence}
       data-jago-suppressed={suppressed ? "true" : "false"}
+      data-jago-holiday={holiday ? "true" : "false"}
       className={`fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-3 z-40 transition-[translate,opacity] duration-[1400ms] ease-in-out will-change-transform lg:bottom-6 lg:right-6 ${
         offstage
           ? "pointer-events-none translate-x-[150%] opacity-0"
@@ -397,19 +416,30 @@ export function JagoCompanion({
       ) : null}
 
       <div className="relative ml-auto w-fit">
+        {holiday ? <JagoHolidayHalo light={light} /> : null}
         <button
           type="button"
           onClick={poke}
           aria-label="Jago: tap for a feature tip"
           tabIndex={offstage ? -1 : 0}
-          className="relative flex h-[96px] w-[80px] items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
+          className={cx(
+            "relative flex items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]",
+            holiday
+              ? "h-[112px] w-[97px] lg:h-[125px] lg:w-[108px]"
+              : "h-[96px] w-[80px]",
+          )}
         >
           <JagoFullBody
-            className="h-[84px] w-auto"
+            className={
+              holiday
+                ? "h-[112px] w-[97px] lg:h-[125px] lg:w-[108px]"
+                : "h-[84px] w-auto"
+            }
             animated={!lowData}
             animation={animation}
             sugarcane={sugarcane}
             cosmetic={cosmetic}
+            holiday={holiday}
           />
         </button>
       </div>

@@ -14,6 +14,7 @@ import cheeksThinking from "../assets/jago/cheeks-thinking.svg";
 import cosmeticScarf from "../assets/jago/cosmetic-scarf.svg";
 import cosmeticScholar from "../assets/jago/cosmetic-scholar.svg";
 import cosmeticShades from "../assets/jago/cosmetic-shades.svg";
+import holidayHat from "../assets/holiday/jago-santa-hat.svg";
 import earLeft from "../assets/jago/ear-left.svg";
 import earRight from "../assets/jago/ear-right.svg";
 import eyeLeftCheer from "../assets/jago/eye-left-cheer.svg";
@@ -71,6 +72,7 @@ export const JAGO_ASSETS = {
   eyeRightThinking,
   feet,
   headShape,
+  holidayHat,
   ideaSparkle,
   mouthCheer,
   mouthGreeting,

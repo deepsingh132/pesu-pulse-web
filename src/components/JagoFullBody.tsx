@@ -303,12 +303,14 @@ export function JagoFullBody({
   animation = "idle",
   sugarcane = false,
   cosmetic = "none",
+  holiday = false,
 }: {
   className?: string;
   animated?: boolean;
   animation?: JagoBodyAnimation;
   sugarcane?: boolean;
   cosmetic?: string;
+  holiday?: boolean;
 }) {
   const pose: JagoPose =
     animation === "wave"
@@ -336,7 +338,7 @@ export function JagoFullBody({
     armLeft: partSpecFor(pose, "armLeft"),
     armRight: partSpecFor(pose, "armRight"),
   };
-  const scholar = cosmetic === "scholar";
+  const scholar = cosmetic === "scholar" && !holiday;
   const shades = cosmetic === "shades";
   const scarf = cosmetic === "scarf";
   const showCane = sugarcane || animation === "eat";
@@ -347,6 +349,7 @@ export function JagoFullBody({
       data-jago-animation={animation}
       data-jago-pose={pose}
       data-jago-cosmetic={cosmetic}
+      data-jago-holiday={holiday ? "true" : "false"}
       role="img"
       aria-label="Jago the PESU Pulse elephant"
       className={cx(
@@ -389,6 +392,21 @@ export function JagoFullBody({
           <Part spec={specs.trunk} className="jago2-trunk" />
           {scholar ? <Part spec={SCHOLAR_SPEC} className="jago2-cosmetic" /> : null}
           {shades ? <Part spec={SHADES_SPEC} className="jago2-cosmetic" /> : null}
+          {holiday ? (
+            <img
+              src={JAGO_ASSETS.holidayHat}
+              alt=""
+              draggable={false}
+              aria-hidden="true"
+              className="jago2-holiday-hat pointer-events-none absolute max-w-none select-none"
+              style={{
+                left: "1.296%",
+                top: "0.48%",
+                width: "100%",
+                height: "100%",
+              }}
+            />
+          ) : null}
         </span>
         {showCane ? <Sugarcane /> : null}
         {animation === "trumpet" ? <TrumpetSound /> : null}
