@@ -76,7 +76,8 @@ describe("Jago companion v2", () => {
     const { container, rerender } = render(<JagoHolidayHalo light />);
     const halo = container.querySelector("[data-jago-halo]");
     expect(halo).toHaveStyle({ opacity: "0.15" });
-    expect(halo?.className).toContain("blur-[36px]");
+    expect(halo?.className).toContain("blur-[24px]");
+    expect(halo?.className).toContain("size-[108px]");
     expect(halo?.className).toContain("bg-[#F5C451]");
 
     rerender(<JagoHolidayHalo light={false} />);

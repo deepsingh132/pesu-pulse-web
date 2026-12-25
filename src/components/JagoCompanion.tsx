@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { JAGO_ASSETS } from "./jagoAssets";
-import { JagoFullBody, type JagoBodyAnimation } from "./JagoFullBody";
-import { useAuth } from "../context/Auth";
+import { JagoFullBody, type JagoBodyAnimation } from "./JagoFullBody";import { useAuth } from "../context/Auth";
 import type { FeatureTour } from "../lib/features";
 import { getReduceMotion } from "../lib/a11y";
 import { useJagoHidden, useJagoThoughts } from "../lib/jago";
@@ -10,7 +9,6 @@ import { pickJagoThought, type JagoThoughtContext } from "../lib/jagoThoughts";
 import { useLowData } from "../lib/lowData";
 import { holidayThemeEnabled } from "../lib/holiday";
 import { isEmbedded, useTheme } from "../lib/theme";
-import { cx } from "./ui";
 
 interface DiscoveryState {
   seen_at: string | null;
@@ -61,7 +59,7 @@ export function JagoHolidayHalo({ light }: { light: boolean }) {
     <span
       aria-hidden="true"
       data-jago-halo=""
-      className="pointer-events-none absolute left-1/2 top-1/2 size-[140px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F5C451] blur-[36px] lg:size-40"
+      className="pointer-events-none absolute left-1/2 top-1/2 size-[108px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F5C451] blur-[24px]"
       style={{ opacity: light ? 0.15 : 0.1 }}
     />
   );
@@ -422,19 +420,10 @@ export function JagoCompanion({
           onClick={poke}
           aria-label="Jago: tap for a feature tip"
           tabIndex={offstage ? -1 : 0}
-          className={cx(
-            "relative flex items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]",
-            holiday
-              ? "h-[112px] w-[97px] lg:h-[125px] lg:w-[108px]"
-              : "h-[96px] w-[80px]",
-          )}
+          className="relative flex h-[96px] w-[80px] items-end justify-center rounded-2xl bg-transparent transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)]"
         >
           <JagoFullBody
-            className={
-              holiday
-                ? "h-[112px] w-[97px] lg:h-[125px] lg:w-[108px]"
-                : "h-[84px] w-auto"
-            }
+            className="h-[84px] w-auto"
             animated={!lowData}
             animation={animation}
             sugarcane={sugarcane}
