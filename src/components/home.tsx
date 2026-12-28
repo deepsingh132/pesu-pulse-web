@@ -1,10 +1,18 @@
+import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpenCheck,
+  Bot,
+  Briefcase,
   CalendarDays,
   Clock3,
+  Download,
+  FileText,
   GraduationCap,
   MapPin,
+  Sparkles,
+  Swords,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -12,17 +20,22 @@ import type {
   Dashboard,
   Exam,
   FlashcardSummary,
+  HomeDiscoverySuggestion,
   Subject,
   TodayBrief,
 } from "../lib/types";
 import { assessmentLabel } from "../lib/exams";
+import {
+  discoveryCardKey,
+  type HomeDiscoveryFeatureKey,
+} from "../lib/featureUsage";
 import { RISK_COLOR, clockTime, pct, shortDate } from "../lib/format";
 import {
   NextExamContent,
   PeekSwitch,
   useNextExamPeek,
 } from "./NextExamPeek";
-import { ProgressBar, Skeleton, cx } from "./ui";
+import { ProgressBar, cx } from "./ui";
 
 function formatTime12(value: string | null | undefined): string {
   if (!value) return "Time TBA";
@@ -819,13 +832,8 @@ export function HomeStudyCard({
   );
 }
 
-export function HomeExamsCard({
-  exams,
-  loading,
-}: {
-  exams: Exam[];
-  loading?: boolean;
-}) {
+export function HomeExamsCard({ exams }: { exams: Exam[] }) {
+  if (!exams.length) return null;
   return (
     <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
       <div className="flex items-start justify-between gap-2 px-4 pb-2.5 pt-4">
@@ -844,50 +852,155 @@ export function HomeExamsCard({
           All exams <ArrowRight className="size-3" aria-hidden="true" />
         </Link>
       </div>
-      {loading && !exams.length ? (
-        <div className="space-y-2 px-4 pb-4 pt-2">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : exams.length ? (
-        <div>
-          {exams.slice(0, 3).map((exam, index) => (
-            <Link
-              key={`${exam.subject_code}-${index}`}
-              to="/exam"
-              className={cx(
-                "flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/40",
-                index > 0 && "border-t border-line/60",
-              )}
-            >
-              <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-elevated/50">
-                <span className="text-[8px] font-medium uppercase leading-3 text-dim">
-                  {exam.starts_at ? shortDate(exam.starts_at).split(" ")[1] : "—"}
-                </span>
-                <span className="font-mono text-[13px] font-semibold leading-4 text-ink">
-                  {exam.starts_at ? shortDate(exam.starts_at).split(" ")[0] : "—"}
-                </span>
+      <div>
+        {exams.slice(0, 3).map((exam, index) => (
+          <Link
+            key={`${exam.subject_code}-${index}`}
+            to="/exam"
+            className={cx(
+              "flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/40",
+              index > 0 && "border-t border-line/60",
+            )}
+          >
+            <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-elevated/50">
+              <span className="text-[8px] font-medium uppercase leading-3 text-dim">
+                {exam.starts_at ? shortDate(exam.starts_at).split(" ")[1] : "—"}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] font-semibold leading-4 text-ink">
-                  {exam.subject_name}
-                </span>
-                <span className="mt-0.5 block truncate text-[10px] leading-[14px] text-dim">
-                  {exam.assessment}
-                  {exam.starts_at
-                    ? ` · ${clockTime(exam.starts_at)}${exam.ends_at ? `–${clockTime(exam.ends_at)}` : ""}`
-                    : ""}
-                </span>
+              <span className="font-mono text-[13px] font-semibold leading-4 text-ink">
+                {exam.starts_at ? shortDate(exam.starts_at).split(" ")[0] : "—"}
               </span>
-            </Link>
-          ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12px] font-semibold leading-4 text-ink">
+                {exam.subject_name}
+              </span>
+              <span className="mt-0.5 block truncate text-[10px] leading-[14px] text-dim">
+                {exam.assessment}
+                {exam.starts_at
+                  ? ` · ${clockTime(exam.starts_at)}${exam.ends_at ? `–${clockTime(exam.ends_at)}` : ""}`
+                  : ""}
+              </span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const HOME_DISCOVERY_CARDS: Record<
+  HomeDiscoveryFeatureKey,
+  {
+    title: string;
+    body: string;
+    href: string;
+    cta: string;
+    icon: LucideIcon;
+  }
+> = {
+  study_buddy: {
+    title: "Sit a full ISA before the real one",
+    body: "A 40-mark mock paper from your decks, with instant scoring and model answers.",
+    href: "/study-buddy",
+    cta: "Open Study Buddy",
+    icon: GraduationCap,
+  },
+  pulse_duel: {
+    title: "Turn flashcards into a quick duel",
+    body: "Challenge a friend or play Solo-dolo with timed rounds from your decks.",
+    href: "/duels",
+    cta: "Open Pulse Duel",
+    icon: Swords,
+  },
+  ai_tutor: {
+    title: "Ask AI about your own pages",
+    body: "Cited answers from your PDFs and decks — optional and off by default.",
+    href: "/ai-tutor",
+    cta: "Open AI Tutor",
+    icon: Bot,
+  },
+  syllabus: {
+    title: "Turn the syllabus into a checklist",
+    body: "Break each subject into topics you can tick off before the exam.",
+    href: "/exam",
+    cta: "Open Exam Mode",
+    icon: BookOpenCheck,
+  },
+  material_downloads: {
+    title: "Take your slides offline",
+    body: "Download slides, notes and question banks for low-signal study sessions.",
+    href: "/materials",
+    cta: "Open materials",
+    icon: Download,
+  },
+  placement_tales: {
+    title: "See how seniors actually got placed",
+    body: "Real interview rounds, roles and tips from the PESU Placement Tales archive.",
+    href: "/placements",
+    cta: "Read stories",
+    icon: Briefcase,
+  },
+  esa_papers: {
+    title: "Practise with real ESA papers",
+    body: "Previous end-semester papers by subject and year from the PES-ESA archive.",
+    href: "/study/esa-papers",
+    cta: "Browse papers",
+    icon: FileText,
+  },
+};
+
+function discoveryReason(card: HomeDiscoverySuggestion): string {
+  if (card.reason_code === "stale" && card.days_since_used != null) {
+    return card.days_since_used === 1
+      ? "Last opened yesterday"
+      : `Last opened ${card.days_since_used} days ago`;
+  }
+  return "You haven't tried this yet";
+}
+
+export function HomeDiscoveryCard({
+  card,
+}: {
+  card: HomeDiscoverySuggestion | null | undefined;
+}) {
+  const key = discoveryCardKey(card);
+  if (!card || !key) return null;
+  const meta = HOME_DISCOVERY_CARDS[key];
+  const Icon = meta.icon;
+  return (
+    <section
+      className="overflow-hidden rounded-[14px] border border-line bg-surface"
+      aria-label="Suggested feature"
+      data-discovery-feature={key}
+    >
+      <div className="flex items-start gap-2.5 px-4 pb-2.5 pt-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-lime/20 bg-lime/10 text-lime">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim">
+            Suggested for you
+          </p>
+          <h2 className="mt-1 text-[14px] font-semibold leading-[18px] text-ink">
+            {meta.title}
+          </h2>
         </div>
-      ) : (
-        <div className="flex items-center gap-2 px-4 pb-5 pt-2 text-[11px] text-dim">
-          <GraduationCap className="size-4" aria-hidden="true" />
-          No upcoming exams yet.
+      </div>
+      <div className="px-4 pb-4">
+        <p className="text-[11px] leading-4 text-muted">{meta.body}</p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <p className="flex min-w-0 items-center gap-1.5 text-[10px] leading-[14px] text-dim">
+            <Sparkles className="size-3 shrink-0 text-lime" aria-hidden="true" />
+            <span className="truncate">{discoveryReason(card)}</span>
+          </p>
+          <Link
+            to={meta.href}
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold leading-4 text-lime hover:underline"
+          >
+            {meta.cta} <ArrowRight className="size-3" aria-hidden="true" />
+          </Link>
         </div>
-      )}
+      </div>
     </section>
   );
 }

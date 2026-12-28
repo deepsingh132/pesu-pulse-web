@@ -1,8 +1,9 @@
-import { Check, CheckCircle2, ChevronDown, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useToast } from "../context/Toast";
 import { Modal, ModalButton } from "./ui";
+import { Select } from "./controls";
 import { ApiError, api } from "../lib/api";
 import type { AiByokKey, AiTutorStatus } from "../lib/types";
 
@@ -140,25 +141,25 @@ export function ByokManager({
       {open ? (
         <div className="mt-3 space-y-2 border-t border-line/60 pt-3">
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-dim">
-                Provider
-              </span>
-              <select
-                value={provider}
-                onChange={(event) => {
-                  setProvider(event.target.value as AiByokKey["provider"]);
-                  setModel("");
-                }}
-                className="h-8 rounded-lg border border-line bg-elevated px-2 text-[11px] text-ink outline-none focus:border-sky/50"
-              >
-                {PROVIDERS.map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Provider"
+              hideLabel
+              ariaLabel="Provider"
+              dense
+              value={provider}
+              onChange={(event) => {
+                setProvider(event.target.value as AiByokKey["provider"]);
+                setModel("");
+              }}
+              sheetTitle="Provider"
+              sheetSubtitle="Bring-your-own-key provider"
+            >
+              {PROVIDERS.map((item) => (
+                <option key={item.key} value={item.key}>
+                  {item.label}
+                </option>
+              ))}
+            </Select>
             <label className="flex flex-col gap-1">
               <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-dim">
                 Model (optional)
@@ -365,29 +366,24 @@ export function ByokModal({
         ) : null}
 
         <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-2">
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-[11px] leading-4 text-muted">Provider</span>
-            <span className="relative block">
-              <select
-                value={provider}
-                onChange={(event) => {
-                  setProvider(event.target.value as AiByokKey["provider"]);
-                  setModel("");
-                }}
-                className="h-[34px] w-full appearance-none rounded-[8px] border border-line bg-elevated px-3 pr-8 text-[12px] font-medium text-ink outline-none focus:border-sky/50"
-              >
-                {PROVIDERS.map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
-                aria-hidden="true"
-              />
-            </span>
-          </label>
+          <Select
+            label="Provider"
+            value={provider}
+            onChange={(event) => {
+              setProvider(event.target.value as AiByokKey["provider"]);
+              setModel("");
+            }}
+            dense
+            className="min-w-0"
+            sheetTitle="Provider"
+            sheetSubtitle="Bring-your-own-key provider"
+          >
+            {PROVIDERS.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-[11px] leading-4 text-muted">
               Model (optional)

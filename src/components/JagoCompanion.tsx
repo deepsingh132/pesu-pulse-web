@@ -102,7 +102,9 @@ export function JagoCompanion({
   const [animation, setAnimation] = useState<JagoBodyAnimation>("idle");
   const [sugarcane, setSugarcane] = useState(false);
   const [thought, setThought] = useState<string | null>(null);
-  const [presence, setPresence] = useState<Presence>("here");
+  const [presence, setPresence] = useState<Presence>(() =>
+    suppressed ? "away" : "here",
+  );
   const timer = useRef<number | undefined>(undefined);
   const tripTimer = useRef<number | undefined>(undefined);
   const presenceTimer = useRef<number | undefined>(undefined);

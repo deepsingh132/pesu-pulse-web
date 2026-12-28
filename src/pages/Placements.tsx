@@ -26,6 +26,7 @@ import {
   Skeleton,
   cx,
 } from "../components/ui";
+import { Select } from "../components/controls";
 import { PlacementMarkdown } from "../components/placement/PlacementMarkdown";
 import { CompanyLogo } from "../components/placement/CompanyLogo";
 import { ApiError, api } from "../lib/api";
@@ -437,17 +438,18 @@ function FilterSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="min-w-0">
-      <span className="sr-only">{label}</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-line bg-elevated px-2.5 text-xs text-ink outline-none transition focus:border-lime/60"
-      >
-        {children}
-      </select>
-    </label>
+    <Select
+      ariaLabel={label}
+      hideLabel
+      dense
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      sheetTitle={label}
+      sheetSubtitle="Filter placement stories"
+      className="min-w-0"
+    >
+      {children}
+    </Select>
   );
 }
 

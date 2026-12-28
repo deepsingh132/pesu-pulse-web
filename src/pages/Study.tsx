@@ -54,6 +54,15 @@ import {
   annotationViewerHref,
 } from "../components/PdfAnnotations";
 import { CardContent } from "../components/QuestionText";
+import {
+  FileDropzone,
+  FileErrorCallout,
+  FileInspectCard,
+  FileReadyLine,
+  NumberStepper,
+  Select,
+  confirmDialog,
+} from "../components/controls";
 import { JagoCoach } from "../components/JagoCoach";
 import { PortalAvailabilityNote } from "../components/PortalAvailabilityNote";
 import { useAuth } from "../context/Auth";
@@ -348,9 +357,9 @@ function ResourceDownloads() {
                                   </p>
                                   <p
                                     className="mt-0.5 truncate text-[10px] text-dim"
-                                    title={included
+                                    data-tooltip={included
                                       .map((unit) => unit.title)
-                                      .join(" · ")}
+                                      .join(" · ")} data-tooltip-variant="overflow"
                                   >
                                     {included.length > 0
                                       ? included
@@ -393,7 +402,7 @@ function ResourceDownloads() {
                                     >
                                       <p
                                         className="min-w-0 truncate text-xs sm:text-[11px] text-muted"
-                                        title={unit.title}
+                                        data-tooltip={unit.title} data-tooltip-variant="overflow"
                                       >
                                         <span className="font-semibold text-ink">
                                           Unit {unitIndex + 1}
@@ -514,7 +523,7 @@ function StudyMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={iconOnly ? label : undefined}
-        title={iconOnly ? label : undefined}
+        data-tooltip={iconOnly ? label : undefined}
         onClick={() => setOpen((value) => !value)}
         className={cx(
           triggerClassName ?? BTN_SECONDARY,
@@ -793,7 +802,7 @@ function CurrentSubjectCard() {
                               ? "bg-lime/[0.06] text-ink"
                               : "text-muted hover:bg-elevated hover:text-ink",
                           )}
-                          title={`${subject.title}${subject.code ? ` · ${subject.code}` : ""}`}
+                          data-tooltip={`${subject.title}${subject.code ? ` · ${subject.code}` : ""}`} data-tooltip-variant="overflow"
                         >
                           <span className="min-w-0 flex-1">
                             <span
@@ -940,6 +949,8 @@ export function StudyPage() {
   const [importSubjectTitle, setImportSubjectTitle] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const [inspectBusy, setInspectBusy] = useState(false);
+  const [inspectProgress, setInspectProgress] = useState(0);
+  const [inspectError, setInspectError] = useState<string | null>(null);
   const [inspection, setInspection] = useState<DeckInspection | null>(null);
   const [prefillSource, setPrefillSource] = useState<{
     title: string;
@@ -951,7 +962,6 @@ export function StudyPage() {
     decks: SharedDeck[];
   }>(importOpen ? "/section/decks" : null);
   const sharedDecks = sharedImportData?.decks ?? [];
-  const importInput = useRef<HTMLInputElement | null>(null);
   const [goal, setGoal] = useState(() => {
     try {
       return Math.max(1, Number(localStorage.getItem("pesu-pulse-card-goal")) || 20);
@@ -969,6 +979,22 @@ export function StudyPage() {
       /* private mode */
     }
   }
+
+  useEffect(() => {
+    if (!inspectBusy) {
+      setInspectProgress(0);
+      return;
+    }
+    setInspectProgress(12);
+    const timer = window.setInterval(() => {
+      setInspectProgress((current) =>
+        current >= 92
+          ? current
+          : Math.min(92, current + Math.max(2, Math.round((92 - current) * 0.16))),
+      );
+    }, 180);
+    return () => window.clearInterval(timer);
+  }, [inspectBusy]);
 
   const progress = Math.min(1, stats.reviewed_today / goal);
   const weakSubjects = (attendance?.subjects ?? [])
@@ -1161,6 +1187,7 @@ export function StudyPage() {
     const targetFile = fileOverride ?? importFile;
     if (!targetFile) return;
     setInspectBusy(true);
+    setInspectError(null);
     try {
       const form = new FormData();
       form.append("file", targetFile);
@@ -1224,12 +1251,12 @@ export function StudyPage() {
         "success",
       );
     } catch (err) {
-      toast.push(
+      const message =
         err instanceof ApiError
           ? err.message
-          : "Could not read this deck file.",
-        "error",
-      );
+          : "Could not read this deck file.";
+      setInspectError(message);
+      toast.push(message, "error");
     } finally {
       setInspectBusy(false);
     }
@@ -1262,7 +1289,20 @@ export function StudyPage() {
   }
 
   async function removeDeck(deck: FlashcardDeck) {
-    if (!window.confirm(`Delete “${deck.title}” and all its cards?`)) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this deck?",
+      subtitle: deck.title,
+      callout: {
+        title: "This cannot be undone.",
+        body: `Deleting removes the deck and all its cards from your account.`,
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete deck",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/flashcards/decks/${deck.id}`);
       toast.push("Deck deleted.", "success");
@@ -1380,30 +1420,21 @@ export function StudyPage() {
                 <div className="flex flex-wrap items-baseline gap-x-1">
                   <p className="text-[21px] font-bold leading-7 tracking-[-0.01em] text-ink sm:text-2xl sm:leading-[30px]">
                     {stats.reviewed_today}
-                    <span className="sm:hidden">/</span>
+                    <span className="text-[11px] font-medium text-muted">
+                      {" "}
+                      / {goal}
+                    </span>
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium leading-4 text-muted sm:text-[11px]">
-                    <span className="hidden sm:inline">of</span>
-                    <label htmlFor="card-goal" className="sr-only">
-                      Daily goal (cards)
-                    </label>
-                    <input
-                      id="card-goal"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={200}
-                      value={goal}
-                      title="Cards to review per day"
-                      onFocus={(event) => event.currentTarget.select()}
-                      onChange={(event) =>
-                        updateGoal(Number(event.target.value))
-                      }
-                      className="w-8 rounded border border-transparent bg-transparent px-0.5 text-center text-[10px] font-medium leading-4 text-muted outline-none transition [appearance:textfield] hover:border-line focus:border-lime/60 focus:text-ink sm:text-[11px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                    />
-                    <span className="hidden sm:inline">daily goal</span>
-                  </span>
                 </div>
+                <NumberStepper
+                  value={goal}
+                  onChange={updateGoal}
+                  min={1}
+                  max={200}
+                  dense
+                  ariaLabel="Daily goal (cards)"
+                  className="mt-1 w-full max-w-[148px]"
+                />
                 <p className="mt-0.5 text-[9px] leading-3 text-dim sm:text-[10px] sm:leading-[14px]">
                   {progress >= 1 ? (
                     <span className="text-lime sm:hidden">Goal met · </span>
@@ -1542,7 +1573,7 @@ export function StudyPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <p
                               className="min-w-0 truncate text-[13px] font-semibold leading-5 text-ink"
-                              title={deck.title}
+                              data-tooltip={deck.title} data-tooltip-variant="overflow"
                             >
                               {deck.title}
                             </p>
@@ -1800,7 +1831,7 @@ export function StudyPage() {
                       >
                         <span
                           className="truncate text-xs font-medium leading-4 text-ink"
-                          title={item.title}
+                          data-tooltip={item.title} data-tooltip-variant="overflow"
                         >
                           {item.title}
                         </span>
@@ -1935,51 +1966,69 @@ export function StudyPage() {
             <span className="h-px flex-1 bg-line" />
           </div>
 
-          <input
-            ref={importInput}
-            id="study-import-file"
-            type="file"
+          <FileDropzone
+            inputId="study-import-file"
+            inputLabel="Import deck file"
             accept=".apkg,.zip,.csv,.tsv,.txt,.json,application/zip,application/json,text/csv,text/tab-separated-values"
-            onChange={(event) => {
-              const nextFile = event.target.files?.[0] ?? null;
+            title={
+              importFile
+                ? `Drop a replacement deck here or browse`
+                : "Drop a deck here or browse"
+            }
+            formats=".apkg · .zip · .csv · .tsv · .txt · .json"
+            hint="Up to 25 MB · checked before import"
+            disabled={inspectBusy || importBusy}
+            onFile={(nextFile) => {
               setImportFile(nextFile);
               setInspection(null);
-              if (nextFile) void prefillFromDeck(nextFile);
+              setInspectError(null);
+              void prefillFromDeck(nextFile);
             }}
-            aria-label="Import deck file"
-            className="sr-only"
           />
-          <button
-            type="button"
-            onClick={() => importInput.current?.click()}
-            disabled={inspectBusy || importBusy}
-            className="flex w-full items-center gap-2.5 rounded-[10px] border border-line bg-elevated/40 px-3 py-2.5 text-left transition hover:border-sky/40 disabled:opacity-60"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-line bg-surface text-sky">
-              {inspectBusy ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Upload className="size-4" aria-hidden="true" />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12px] font-medium leading-4 text-ink">
-                {importFile ? importFile.name : "Choose a deck file"}
+
+          {importFile ? (
+            <p className="flex items-center justify-between gap-2 text-[10px] leading-[14px] text-dim">
+              <span className="truncate">
+                Selected: <span className="font-medium text-ink">{importFile.name}</span>
               </span>
-              <span className="mt-0.5 block truncate text-[10px] leading-[14px] text-dim">
-                {importFile
-                  ? inspectBusy
-                    ? "Reading file…"
-                    : inspection
-                      ? `${DECK_FORMAT_LABEL[inspection.format]} · tap to replace`
-                      : "Tap to replace"
-                  : "Anki .apkg, CSV/TSV, ZIP or isa_papers.json"}
-              </span>
-            </span>
-            <span className="inline-flex h-7 shrink-0 items-center rounded-[8px] border border-line bg-surface px-2.5 text-[11px] font-semibold leading-4 text-ink">
-              Choose file
-            </span>
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportFile(null);
+                  setInspection(null);
+                  setInspectError(null);
+                }}
+                disabled={importBusy}
+                className="shrink-0 font-medium text-sky hover:underline disabled:opacity-50"
+              >
+                Remove
+              </button>
+            </p>
+          ) : null}
+
+          {inspectBusy && importFile ? (
+            <FileInspectCard
+              name={importFile.name}
+              meta={`${
+                importFile.size >= 1024 * 1024
+                  ? `${(importFile.size / (1024 * 1024)).toFixed(1)} MB`
+                  : `${Math.max(1, Math.round(importFile.size / 1024))} KB`
+              } · inspecting deck…`}
+              progress={inspectProgress || 12}
+              onCancel={() => {
+                setImportFile(null);
+                setInspection(null);
+                setInspectError(null);
+              }}
+            />
+          ) : null}
+
+          {inspectError ? (
+            <FileErrorCallout
+              title="That file isn't a supported deck."
+              body={`${inspectError} Use .apkg, .zip, .csv, .tsv, .txt or .json.`}
+            />
+          ) : null}
 
           {inspection ? (
             <div
@@ -2055,6 +2104,22 @@ export function StudyPage() {
                   {warning}
                 </p>
               ))}
+              <div className="mt-2">
+                <FileReadyLine>
+                  Ready to import · {inspection.card_count ?? 0} card
+                  {(inspection.card_count ?? 0) === 1 ? "" : "s"}
+                  {inspection.paper_count
+                    ? ` · ${inspection.paper_count} mock ISA paper${
+                        inspection.paper_count === 1 ? "" : "s"
+                      }`
+                    : ""}
+                  {inspection.warnings.length
+                    ? ` · ${inspection.warnings.length} warning${
+                        inspection.warnings.length === 1 ? "" : "s"
+                      }`
+                    : " · 0 warnings"}
+                </FileReadyLine>
+              </div>
               <p className="mt-1.5 text-[10px] leading-[14px] text-dim">
                 Reads package title, tags and mock ISA papers. Nothing is saved
                 until you press Import.
@@ -2322,7 +2387,20 @@ export function DeckPage() {
   }
 
   async function removeCard(card: Flashcard) {
-    if (!window.confirm("Delete this card?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this card?",
+      subtitle: deck.title,
+      callout: {
+        title: "This cannot be undone.",
+        body: "The card will be removed from this deck and future reviews.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete card",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/flashcards/cards/${card.id}`);
       toast.push("Card deleted.", "success");
@@ -2333,7 +2411,20 @@ export function DeckPage() {
   }
 
   async function removeDeck() {
-    if (!window.confirm(`Delete “${deck.title}” and all its cards?`)) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this deck?",
+      subtitle: deck.title,
+      callout: {
+        title: "This cannot be undone.",
+        body: "Deleting removes the deck and all its cards from your account.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete deck",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/flashcards/decks/${deck.id}`);
       toast.push("Deck deleted.", "success");
@@ -2685,7 +2776,7 @@ export function DeckPage() {
                             to={`/ai-tutor?deck_id=${deck.id}&card_id=${card.id}&title=${encodeURIComponent(deck.title)}`}
                             className="rounded-md p-1.5 text-sky transition hover:bg-elevated"
                             aria-label={`Ask AI about card ${index + 1}`}
-                            title="Ask AI about this card"
+                            data-tooltip="Ask AI about this card"
                           >
                             <Sparkles className="size-3.5" aria-hidden="true" />
                           </Link>
@@ -2939,7 +3030,7 @@ export function DeckPage() {
             <a
               href={`/api/flashcards/decks/${deck.id}/export.apkg`}
               className="flex items-center gap-2.5 px-4 py-3 transition hover:bg-elevated/50"
-              title="Export a text-first Anki package"
+              data-tooltip="Export a text-first Anki package"
             >
               <Download className="size-4 shrink-0 text-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1">
@@ -3151,26 +3242,24 @@ export function DeckPage() {
             </p>
             {chatThreads.length ? (
               <div className="mt-2 flex items-center gap-2">
-                <span className="relative block min-w-0 flex-1">
-                  <select
-                    value={chatThreadId}
-                    onChange={(event) =>
-                      setChatThreadId(Number(event.target.value))
-                    }
-                    aria-label="Chat conversation"
-                    className="h-[34px] w-full appearance-none rounded-[8px] border border-line bg-elevated px-3 pr-7 text-[11px] text-ink outline-none focus:border-sky/60"
-                  >
-                    {chatThreads.map((thread) => (
-                      <option key={thread.id} value={thread.id}>
-                        {thread.title}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
-                    aria-hidden="true"
-                  />
-                </span>
+                <Select
+                  ariaLabel="Chat conversation"
+                  hideLabel
+                  dense
+                  value={chatThreadId}
+                  onChange={(event) =>
+                    setChatThreadId(Number(event.target.value))
+                  }
+                  sheetTitle="Chat conversation"
+                  sheetSubtitle="Send the deck link in a private chat"
+                  className="min-w-0 flex-1"
+                >
+                  {chatThreads.map((thread) => (
+                    <option key={thread.id} value={thread.id}>
+                      {thread.title}
+                    </option>
+                  ))}
+                </Select>
                 <button
                   type="button"
                   onClick={() => void sendShareToChat()}
@@ -3599,7 +3688,7 @@ export function ReviewPage() {
                 href={sourceHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={`Open ${current.source_material.title || "source"} at page ${current.source_material.page}`}
+                data-tooltip={`Open ${current.source_material.title || "source"} at page ${current.source_material.page}`}
                 className="inline-flex items-center gap-1 rounded-full border border-sky/30 bg-sky/10 px-2.5 py-1 text-[10px] font-medium leading-[14px] text-sky transition hover:bg-sky/15"
               >
                 <ExternalLink className="size-3" aria-hidden="true" />

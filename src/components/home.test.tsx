@@ -2,7 +2,12 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { HomeHero, HomeScheduleCard } from "./home";
+import {
+  HomeDiscoveryCard,
+  HomeExamsCard,
+  HomeHero,
+  HomeScheduleCard,
+} from "./home";
 import type { Dashboard, Exam, TodayClass } from "../lib/types";
 
 function makeExam(overrides: Partial<Exam> = {}): Exam {
@@ -166,5 +171,77 @@ describe("exam-day home cards", () => {
     expect(
       screen.getByRole("link", { name: /Timetable/i }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("HomeExamsCard", () => {
+  it("only renders when an upcoming exam schedule is available", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <HomeExamsCard exams={[]} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("Upcoming exams")).not.toBeInTheDocument();
+    expect(screen.queryByText("No upcoming exams yet.")).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <HomeExamsCard exams={[makeExam()]} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Upcoming exams")).toBeInTheDocument();
+    expect(screen.getByText("Data Structures Using C")).toBeInTheDocument();
+  });
+});
+
+describe("HomeDiscoveryCard", () => {
+  it("renders nothing without a suggestion or for an unknown feature", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HomeDiscoveryCard card={null} />
+        <HomeDiscoveryCard
+          card={{ feature_key: "unknown", reason_code: "never_used", days_since_used: null }}
+        />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders a never-used suggestion with a working link", () => {
+    render(
+      <MemoryRouter>
+        <HomeDiscoveryCard
+          card={{
+            feature_key: "study_buddy",
+            reason_code: "never_used",
+            days_since_used: null,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Suggested for you")).toBeInTheDocument();
+    expect(screen.getByText("Sit a full ISA before the real one")).toBeInTheDocument();
+    expect(screen.getByText("You haven't tried this yet")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Open Study Buddy/i }),
+    ).toHaveAttribute("href", "/study-buddy");
+  });
+
+  it("shows staleness for features not opened in a long time", () => {
+    render(
+      <MemoryRouter>
+        <HomeDiscoveryCard
+          card={{
+            feature_key: "esa_papers",
+            reason_code: "stale",
+            days_since_used: 23,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Practise with real ESA papers")).toBeInTheDocument();
+    expect(screen.getByText("Last opened 23 days ago")).toBeInTheDocument();
   });
 });

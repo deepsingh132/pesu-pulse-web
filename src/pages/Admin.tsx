@@ -40,6 +40,13 @@ import {
   cx,
 } from "../components/ui";
 import { AdminMfaGate } from "../components/AdminMfaGate";
+import {
+  Checkbox,
+  NumberStepper,
+  Select,
+  confirmDialog,
+  promptDialog,
+} from "../components/controls";
 import { AuditPager } from "../components/AuditPager";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
@@ -157,7 +164,7 @@ function SortableHeader({
       <button
         type="button"
         onClick={() => onSort(column)}
-        title={`Sort by ${label}${
+        data-tooltip={`Sort by ${label}${
           active ? ` (${order === "asc" ? "ascending" : "descending"})` : ""
         }`}
         className={cx(
@@ -343,7 +350,7 @@ function InvitePanel() {
       />
 
       <div className="space-y-4 px-4 pb-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_110px_130px_auto]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_124px_152px_auto] sm:items-start">
           <Field label="Label (optional)">
             <Input
               value={label}
@@ -352,26 +359,24 @@ function InvitePanel() {
               maxLength={80}
             />
           </Field>
-          <Field label="Uses">
-            <Input
-              type="number"
-              min={1}
-              max={500}
-              value={uses}
-              onChange={(event) => setUses(Number(event.target.value))}
-            />
-          </Field>
-          <Field label="Expires in (days)">
-            <Input
-              type="number"
-              min={0}
-              max={365}
-              value={days}
-              onChange={(event) => setDays(Number(event.target.value))}
-              placeholder="0 = never"
-            />
-          </Field>
-          <div className="flex items-end">
+          <NumberStepper
+            label="Uses"
+            value={uses}
+            onChange={setUses}
+            min={1}
+            max={500}
+            helper="Between 1 and 500"
+          />
+          <NumberStepper
+            label="Expires in (days)"
+            value={days}
+            onChange={setDays}
+            min={0}
+            max={365}
+            suffix="days"
+            helper="0 = never expires"
+          />
+          <div className="flex items-end sm:pt-[15px]">
             <Button onClick={() => void generate()} loading={busy} size="sm">
               <Plus className="size-3.5" />
               Generate
@@ -582,7 +587,19 @@ function OfficialNoticesPanel({
   }
 
   async function remove(id: number) {
-    if (!window.confirm("Delete this notice?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this notice?",
+      callout: {
+        title: "This cannot be undone.",
+        body: "The notice will disappear from the section board immediately.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete notice",
+    });
+    if (!confirmed) return;
     setBusy(`delete:${id}`);
     try {
       await api.del(`/admin/notices/${id}`);
@@ -618,7 +635,18 @@ function OfficialNoticesPanel({
 
   async function edit(notice: StaffNotice) {
     if (!canManageOfficial || !notice.is_official) return;
-    const next = window.prompt("Edit official notice", notice.body);
+    const next = await promptDialog({
+      title: "Edit official notice",
+      subtitle: "Visible to everyone in this section.",
+      label: "NOTICE",
+      defaultValue: notice.body,
+      placeholder: "Official announcement…",
+      hint: "Keep it short and clear. Pinned notices stay at the top of the board.",
+      icon: Megaphone,
+      tone: "sky",
+      confirmLabel: "Save notice",
+      maxLength: 1000,
+    });
     if (next === null) return;
     if (!next.trim()) return;
     setBusy(`edit:${notice.id}`);
@@ -661,31 +689,32 @@ function OfficialNoticesPanel({
             }}
           >
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              <Field label="Section">
-                <select
-                  value={sectionKey}
-                  onChange={(event) => setSectionKey(event.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
-                >
-                  {sections.length === 0 ? (
-                    <option value="">No sections with linked accounts</option>
-                  ) : null}
-                  {sections.map((section) => (
-                    <option key={section.key} value={section.key}>
-                      {section.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <label className="flex items-end gap-2 pb-2 text-xs text-muted">
-                <input
-                  type="checkbox"
+              <Select
+                label="Section"
+                value={sectionKey}
+                onChange={(event) => setSectionKey(event.target.value)}
+                searchable
+                sheetTitle="Section"
+                sheetSubtitle="Choose the section that sees this notice"
+                className="min-w-0"
+              >
+                {sections.length === 0 ? (
+                  <option value="">No sections with linked accounts</option>
+                ) : null}
+                {sections.map((section) => (
+                  <option key={section.key} value={section.key}>
+                    {section.label}
+                  </option>
+                ))}
+              </Select>
+              <div className="flex items-end pb-0.5 sm:justify-end">
+                <Checkbox
                   checked={pinned}
-                  onChange={(event) => setPinned(event.target.checked)}
-                  className="size-4 accent-[var(--color-lime)]"
+                  onChange={setPinned}
+                  label="Pin to top"
+                  description="Keep this notice above the section feed."
                 />
-                Pin to top
-              </label>
+              </div>
             </div>
             <Field label="Notice">
               <textarea
@@ -1180,24 +1209,28 @@ export function AdminPage() {
             subtitle="These students can sign in, but every feature API is blocked until you approve."
             icon={<Users className="size-4" />}
             action={
-              <label className="flex items-center gap-2 text-[11px] text-dim">
+              <div className="flex items-center gap-2 text-[11px] text-dim">
                 <span>Sort</span>
-                <select
-                  aria-label="Sort pending approvals"
+                <Select
+                  ariaLabel="Sort pending approvals"
+                  hideLabel
+                  dense
                   value={pendingSort}
                   onChange={(event) => {
                     setPendingSort(event.target.value as PendingSortKey);
                     setPendingPage(1);
                   }}
-                  className="rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-ink outline-none focus:border-lime/60"
+                  sheetTitle="Sort pending approvals"
+                  sheetSubtitle="Order the approval queue"
+                  className="w-[164px]"
                 >
                   {PENDING_SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </div>
             }
           />
           {pendingApi.error && pendingApi.data ? (
@@ -1264,7 +1297,7 @@ export function AdminPage() {
                     hidden={candidate.can_moderate === false}
                     loading={busy === `${candidate.id}:active`}
                     disabled={!candidate.email_verified}
-                    title={
+                    data-tooltip={
                       !candidate.email_verified
                         ? "Wait for the student to verify their email"
                         : undefined
@@ -1443,7 +1476,7 @@ export function AdminPage() {
                       {account.status_reason ? (
                         <p
                           className="mt-1 max-w-[180px] truncate text-[10px] text-dim"
-                          title={account.status_reason}
+                          data-tooltip={account.status_reason} data-tooltip-variant="overflow"
                         >
                           {account.status_reason}
                         </p>
@@ -1500,7 +1533,7 @@ export function AdminPage() {
                                   size="sm"
                                   loading={busy === `${account.id}:active`}
                                   disabled={!account.email_verified}
-                                  title={
+                                  data-tooltip={
                                     !account.email_verified
                                       ? "Wait for the student to verify their email"
                                       : undefined
@@ -1647,7 +1680,7 @@ export function AdminPage() {
                       {duelSummary ? (
                         <p
                           className="min-w-0 truncate text-xs text-muted"
-                          title={duelSummary}
+                          data-tooltip={duelSummary} data-tooltip-variant="overflow"
                         >
                           {duelSummary}
                         </p>
@@ -1824,26 +1857,14 @@ export function AdminPage() {
               </span>
             </label>
             {dialog.status !== "active" ? (
-              <label className="flex items-start gap-2.5 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
-                <input
-                  type="checkbox"
+              <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+                <Checkbox
                   checked={revokeSessions}
-                  onChange={(event) => setRevokeSessions(event.target.checked)}
-                  className="peer sr-only"
+                  onChange={setRevokeSessions}
+                  label="Sign out all devices now"
+                  description="Recommended when suspending or declining an account. They can sign in again to see this decision."
                 />
-                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-transparent transition peer-checked:border-lime peer-checked:bg-lime peer-checked:text-on-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime">
-                  <Check className="size-3" strokeWidth={3} aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold leading-4 text-ink">
-                    Sign out all devices now
-                  </span>
-                  <span className="mt-0.5 block text-[10px] leading-[14px] text-dim">
-                    Recommended when suspending or declining an account. They
-                    can sign in again to see this decision.
-                  </span>
-                </span>
-              </label>
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -1957,44 +1978,22 @@ export function AdminPage() {
               {(rolesApi.data?.roles ?? []).map((role) => {
                 const selected = roleSelection.includes(role.key);
                 return (
-                  <label
+                  <div
                     key={role.key}
                     className={cx(
-                      "flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 transition",
+                      "rounded-[10px] border px-3 py-2.5 transition",
                       selected
                         ? "border-lime/35 bg-lime/[0.04]"
                         : "border-line bg-elevated/40 hover:bg-elevated",
                     )}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selected}
                       onChange={() => toggleRole(role.key)}
-                      className="peer sr-only"
+                      label={role.label}
+                      description={role.description}
                     />
-                    <span
-                      className={cx(
-                        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime",
-                        selected
-                          ? "border-lime bg-lime text-on-primary"
-                          : "border-line bg-surface text-transparent",
-                      )}
-                    >
-                      <Check
-                        className="size-3"
-                        strokeWidth={3}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[11px] font-semibold leading-4 text-ink">
-                        {role.label}
-                      </span>
-                      <span className="mt-0.5 block text-[10px] leading-[14px] text-dim">
-                        {role.description}
-                      </span>
-                    </span>
-                  </label>
+                  </div>
                 );
               })}
               {rolesApi.loading && !rolesApi.data ? (

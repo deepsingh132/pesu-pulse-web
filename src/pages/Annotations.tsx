@@ -24,6 +24,7 @@ import {
   cx,
 } from "../components/ui";
 import { useToast } from "../context/Toast";
+import { confirmDialog } from "../components/controls";
 import { ApiError, api } from "../lib/api";
 import { shortDate } from "../lib/format";
 import type { PdfAnnotation, PdfAnnotationsPayload } from "../lib/types";
@@ -233,7 +234,20 @@ export function AnnotationsPage() {
   }, [visible]);
 
   async function remove(annotation: PdfAnnotation) {
-    if (!window.confirm("Delete this annotation?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this annotation?",
+      subtitle: `${annotationKindLabel(annotation.kind)} · ${annotation.title}`,
+      callout: {
+        title: "This cannot be undone.",
+        body: "The annotation will be removed from this PDF.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete annotation",
+    });
+    if (!confirmed) return;
     setRemoved((current) => new Set(current).add(annotation.id));
     try {
       await api.del(`/materials/annotations/${annotation.id}`);

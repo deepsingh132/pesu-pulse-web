@@ -96,8 +96,8 @@ export function AnnotationToolbar({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface px-2 py-2">
-      <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-surface px-2.5 py-2">
+      <span className="hidden px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-dim sm:inline">
         Annotate
       </span>
       {tools.map((entry) => {
@@ -108,17 +108,17 @@ export function AnnotationToolbar({
             type="button"
             aria-label={entry.label}
             aria-pressed={tool === entry.key}
-            title={entry.hint}
+            data-tooltip={entry.hint}
             onClick={() => onTool(entry.key)}
             className={cx(
-              "tap-target inline-flex items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium transition",
+              "tap-target inline-flex items-center gap-1 rounded-lg px-1.5 text-[10px] font-medium transition sm:gap-1.5 sm:px-2 sm:text-[11px]",
               tool === entry.key
                 ? "bg-lime/15 text-lime"
                 : "text-muted hover:bg-elevated hover:text-ink",
             )}
           >
             <Icon className="size-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{entry.label}</span>
+            <span>{entry.label}</span>
           </button>
         );
       })}
@@ -136,7 +136,7 @@ export function AnnotationToolbar({
               role="radio"
               aria-checked={eraserSize === entry.value}
               aria-label={entry.hint}
-              title={entry.hint}
+              data-tooltip={entry.hint}
               onClick={() => onEraserSize(entry.value)}
               className={cx(
                 "tap-target flex items-center justify-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold transition",
@@ -184,7 +184,6 @@ export function AnnotationToolbar({
           type="button"
           onClick={onOpenList}
           className="tap-target inline-flex items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium text-muted transition hover:bg-elevated hover:text-ink"
-          aria-label={`Open annotations list (${count})`}
         >
           <List className="size-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Annotations</span>
@@ -201,7 +200,7 @@ export function AnnotationToolbar({
             hidden ? "text-amber" : "text-muted hover:bg-elevated hover:text-ink",
           )}
           aria-label={hidden ? "Show annotations" : "Hide annotations"}
-          title={hidden ? "Show annotations" : "Hide annotations"}
+          data-tooltip={hidden ? "Show annotations" : "Hide annotations"}
         >
           {hidden ? (
             <EyeOff className="size-3.5" aria-hidden="true" />
@@ -734,7 +733,7 @@ export function AnnotationOverlay({
                     key={`${annotation.id}-${index}`}
                     type="button"
                     aria-label={`${annotationKindLabel(annotation.kind)} on page ${page}`}
-                    title={annotation.body || annotationKindLabel(annotation.kind)}
+                    data-tooltip={annotation.body || annotationKindLabel(annotation.kind)}
                     onClick={() => onOpen(annotation)}
                     className="absolute z-10 rounded-sm border-2 mix-blend-multiply transition hover:brightness-95"
                     style={{
@@ -757,7 +756,7 @@ export function AnnotationOverlay({
                   key={annotation.id}
                   type="button"
                   aria-label={`Note on page ${page}`}
-                  title={annotation.body || "Open note"}
+                  data-tooltip={annotation.body || "Open note"}
                   onClick={() => onOpen(annotation)}
                   className="absolute z-20 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-black/70 shadow-lg transition hover:scale-110"
                   style={{

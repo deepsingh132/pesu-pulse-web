@@ -491,20 +491,20 @@ function MiniMessageTicks({
 
   if (state === "sending") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Clock3 className="size-[12.5px] text-on-primary/50" strokeWidth={1.5} aria-hidden="true" />
       </span>
     );
   }
   if (state === "sent") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Check className="size-[12.5px] text-on-primary/70" strokeWidth={1.5} aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span role="img" aria-label={title} title={title}>
+    <span role="img" aria-label={title} data-tooltip={title}>
       <CheckCheck
         className="size-[12.5px] text-on-primary/70"
         strokeWidth={1.5}
@@ -838,7 +838,7 @@ function ChatListWindow({
             type="button"
             onClick={onCompose}
             aria-label="New message"
-            title="New message"
+            data-tooltip="New message"
             className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
           >
             <PenLine className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -848,7 +848,7 @@ function ChatListWindow({
             id="mini-chat-toggle-list"
             onClick={(event) => onMinimize(event.detail === 0)}
             aria-label="Minimize conversation"
-            title="Minimize conversation"
+            data-tooltip="Minimize conversation"
             aria-expanded={true}
             aria-controls="mini-chat-panel-list"
             className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
@@ -859,7 +859,7 @@ function ChatListWindow({
             type="button"
             onClick={(event) => onClose(event.detail === 0)}
             aria-label="Close conversation"
-            title="Close conversation"
+            data-tooltip="Close conversation"
             className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
           >
             <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
@@ -1055,7 +1055,7 @@ function ChatsDockBar({
           id="mini-chat-toggle-list"
           onClick={(event) => onExpand(event.detail === 0)}
           aria-label="Expand conversation"
-          title="Expand conversation"
+          data-tooltip="Expand conversation"
           aria-expanded={false}
           aria-controls="mini-chat-panel-list"
           className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
@@ -1066,7 +1066,7 @@ function ChatsDockBar({
           type="button"
           onClick={(event) => onClose(event.detail === 0)}
           aria-label="Close conversation"
-          title="Close conversation"
+          data-tooltip="Close conversation"
           className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
         >
           <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
@@ -1103,7 +1103,7 @@ function WindowHeader({
         type="button"
         onClick={onBack}
         aria-label="Back to chats"
-        title="Back to chats"
+        data-tooltip="Back to chats"
         className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-elevated"
       >
         <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -1150,7 +1150,7 @@ function WindowHeader({
           type="button"
           onClick={onPopOut}
           aria-label="Open in Chat"
-          title="Open in Chat"
+          data-tooltip="Open in Chat"
           className={iconButton}
         >
           <ExternalLink className="size-4" strokeWidth={1.5} aria-hidden="true" />
@@ -1160,7 +1160,7 @@ function WindowHeader({
           id={`mini-chat-toggle-${thread.id}`}
           onClick={(event) => onMinimize(event.detail === 0)}
           aria-label="Minimize conversation"
-          title="Minimize conversation"
+          data-tooltip="Minimize conversation"
           aria-expanded={true}
           aria-controls={`mini-chat-panel-${thread.id}`}
           className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
@@ -1171,7 +1171,7 @@ function WindowHeader({
           type="button"
           onClick={(event) => onClose(event.detail === 0)}
           aria-label="Close conversation"
-          title="Close conversation"
+          data-tooltip="Close conversation"
           className={iconButton}
         >
           <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
@@ -1242,7 +1242,7 @@ function DockBar({
           id={`mini-chat-toggle-${thread.id}`}
           onClick={(event) => onExpand(event.detail === 0)}
           aria-label="Expand conversation"
-          title="Expand conversation"
+          data-tooltip="Expand conversation"
           aria-expanded={false}
           aria-controls={`mini-chat-panel-${thread.id}`}
           className="flex size-[30px] shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-hover"
@@ -1253,7 +1253,7 @@ function DockBar({
           type="button"
           onClick={(event) => onClose(event.detail === 0)}
           aria-label="Close conversation"
-          title="Close conversation"
+          data-tooltip="Close conversation"
           className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-ink"
         >
           <X className="size-[15px]" strokeWidth={1.5} aria-hidden="true" />
@@ -1277,7 +1277,7 @@ function Launcher({
       ref={buttonRef}
       type="button"
       onClick={(event) => onClick(event.detail === 0)}
-      title="Open chats"
+      data-tooltip="Open chats"
       className="mini-chat-launcher pointer-events-auto inline-flex h-12 min-w-[132px] items-center gap-2 rounded-full border border-lime/25 bg-elevated pl-[7px] pr-3 text-left shadow-[0_2px_4px_0_rgba(0,0,0,0.30),0_14px_18px_0_rgba(0,0,0,0.48)] transition hover:border-lime/40"
     >
       <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-lime/25 bg-lime/10 text-lime">
@@ -2252,7 +2252,7 @@ export function MiniMessenger({
                     type="submit"
                     disabled={activeSending || !activeDraft.trim()}
                     aria-label="Send message"
-                    title="Send message"
+                    data-tooltip="Send message"
                     className="flex size-8 shrink-0 items-center justify-center rounded-full bg-lime text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed"
                   >
                     {activeSending ? (

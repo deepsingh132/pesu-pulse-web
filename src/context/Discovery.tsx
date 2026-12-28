@@ -9,12 +9,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { Jago } from "../components/Jago";
 import { Button, Modal } from "../components/ui";
 import { JagoCompanion } from "../components/JagoCompanion";
 import { api } from "../lib/api";
+import {
+  featureKeyForPath,
+  takeFeatureUsageReport,
+} from "../lib/featureUsage";
 import { FEATURES, featureByKey, type FeatureTour } from "../lib/features";
 import { useJagoFocusMode } from "../lib/focusMode";
 import { useJagoHidden } from "../lib/jago";
@@ -103,6 +107,7 @@ function writeTime(key: string, value: number) {
 export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const jagoFocusMode = useJagoFocusMode();
   const { hidden: jagoHidden } = useJagoHidden();
   const { active: platformTourActive } = usePlatformTour();
@@ -112,6 +117,17 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const [surface, setSurface] = useState<Surface | null>(null);
   const [pending, setPending] = useState<FeatureTour | null>(null);
   const shownRef = useRef(false);
+
+  // Basic last-used timestamps for the home discovery rotation.
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return;
+    const featureKey = featureKeyForPath(location.pathname);
+    if (!featureKey || !takeFeatureUsageReport(userId, featureKey)) return;
+    void api
+      .post("/discovery/home/used", { feature_key: featureKey })
+      .catch(() => undefined);
+  }, [location.pathname, user?.id]);
 
   useEffect(() => {
     if (!user) return;

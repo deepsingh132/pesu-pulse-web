@@ -92,7 +92,7 @@ function Bars({
           <div
             key={`${labels[index]}-${index}`}
             className="group flex min-w-0 flex-1 flex-col items-center gap-1.5"
-            title={`${labels[index]}: ${value}`}
+            data-tooltip={`${labels[index]}: ${value}`}
           >
             <div className="relative flex h-32 w-full items-end justify-center sm:h-36">
               <div

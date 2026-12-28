@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoginPage } from "./Login";
 
@@ -19,6 +19,25 @@ vi.mock("../context/Auth", () => ({
     verifyMfa: auth.verifyMfa,
   }),
 }));
+
+const desktopMatchMedia = window.matchMedia;
+
+afterEach(() => {
+  window.matchMedia = desktopMatchMedia;
+});
+
+function mockMobileViewport() {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query.includes("max-width: 1023px"),
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
 
 beforeEach(() => {
   auth.register.mockReset();
@@ -108,6 +127,129 @@ describe("LoginPage registration", () => {
         password: "supersecret123",
         display_name: "Aarav Sharma",
         invite_code: "ABC12345",
+      }),
+    );
+  });
+});
+
+describe("LoginPage mobile redesign", () => {
+  beforeEach(() => {
+    mockMobileViewport();
+  });
+
+  it("renders the compact capability strip, auth dock and register fields", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector(".auth-mobile")).not.toBeNull();
+    expect(
+      screen.getByRole("group", { name: "Pulse capabilities" }),
+    ).toBeInTheDocument();
+    for (const label of ["Today", "Exams", "Study", "Class"]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Everything in one place")).not.toBeInTheDocument();
+    expect(screen.getByText("New accounts need admin approval.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByLabelText("Your name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Invite code")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "Pulse capabilities" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Verify your email, then sign in with your new account."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows login failures as an alert", async () => {
+    auth.login.mockRejectedValue(new Error("Denied"));
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Email"), "demo@example.com");
+    await user.type(screen.getByLabelText("Password"), "demo1234");
+    await user.click(
+      container.querySelector('button[type="submit"]') as HTMLButtonElement,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong.",
+    );
+  });
+
+  it("supports recovery-code MFA sign-in from the mobile verification dock", async () => {
+    auth.login.mockResolvedValue({
+      mfa_required: true,
+      challenge: "challenge-1",
+      expires_in: 300,
+    });
+    auth.verifyMfa.mockResolvedValue({ id: 1, email: "demo@example.com" });
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Email"), "demo@example.com");
+    await user.type(screen.getByLabelText("Password"), "demo1234");
+    await user.click(
+      container.querySelector('button[type="submit"]') as HTMLButtonElement,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /Two-factor verification/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Digit \d of 6/)).toHaveLength(6);
+    expect(
+      container.querySelector('button[type="submit"]') as HTMLButtonElement,
+    ).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "recovery code" }));
+    await user.type(screen.getByLabelText("Recovery code"), "abcd1-2345e");
+    await user.click(
+      container.querySelector('button[type="submit"]') as HTMLButtonElement,
+    );
+
+    await waitFor(() =>
+      expect(auth.verifyMfa).toHaveBeenCalledWith(
+        "challenge-1",
+        "ABCD1-2345E",
+      ),
+    );
+  });
+
+  it("submits the normalized mobile registration payload", async () => {
+    auth.register.mockResolvedValue({ id: 1, email: "aarav@example.com" });
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/login?invite=K7QM3XPZ"]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Your name"), "  Aarav   Sharma  ");
+    await user.type(screen.getByLabelText("Email"), "aarav@example.com");
+    await user.type(screen.getByLabelText("Password"), "supersecret123");
+    await user.click(
+      container.querySelector('button[type="submit"]') as HTMLButtonElement,
+    );
+
+    await waitFor(() =>
+      expect(auth.register).toHaveBeenCalledWith({
+        email: "aarav@example.com",
+        password: "supersecret123",
+        display_name: "Aarav Sharma",
+        invite_code: "K7QM3XPZ",
       }),
     );
   });

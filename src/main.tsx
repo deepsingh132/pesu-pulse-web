@@ -8,6 +8,7 @@ import { AuthProvider } from "./context/Auth";
 import { ToastProvider } from "./context/Toast";
 import { applyA11yPreferences } from "./lib/a11y";
 import "./index.css";
+import "./components/controls/controls.css";
 
 applyA11yPreferences();
 

@@ -132,7 +132,7 @@ export function ReplyHoverButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      title="Reply"
+      data-tooltip="Reply"
       className={cx(
         "absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-line bg-surface p-1.5 text-muted opacity-0 shadow-sm transition hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 sm:flex",
         mine ? "-left-9" : "-right-9",
@@ -215,7 +215,7 @@ export function ReplyComposerBar({
         type="button"
         onClick={onCancel}
         aria-label="Cancel reply"
-        title="Cancel reply"
+        data-tooltip="Cancel reply"
         className="tap-target flex shrink-0 items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink"
       >
         <X className="size-3.5" aria-hidden="true" />

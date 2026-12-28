@@ -261,14 +261,12 @@ describe("PlacementsPage", () => {
     fireEvent.change(screen.getByLabelText("Search placement stories"), {
       target: { value: "" },
     });
-    fireEvent.change(screen.getByLabelText("Verdict"), {
-      target: { value: "rejected" },
-    });
+    fireEvent.click(screen.getByLabelText("Verdict"));
+    fireEvent.click(screen.getByRole("option", { name: "Rejected" }));
     expect(screen.getByText("1 story matching your filters")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Branch"), {
-      target: { value: "B.Tech CSE" },
-    });
+    fireEvent.click(screen.getByLabelText("Branch"));
+    fireEvent.click(screen.getByRole("option", { name: /B\.Tech CSE/ }));
     expect(screen.getByText("No matching stories")).toBeInTheDocument();
 
     fireEvent.click(

@@ -59,7 +59,7 @@ export function ClassmateProof({ preview }: { preview: SectionPreview | null }) 
             <span>Already in sync</span>
             {preview.section_label ? (
               <span
-                title={preview.section_label}
+                data-tooltip={preview.section_label} data-tooltip-variant="overflow"
                 className="max-w-full truncate rounded-full border border-lime/20 bg-lime/10 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-lime"
               >
                 {preview.section_label}
@@ -104,7 +104,7 @@ export function ClassmateProof({ preview }: { preview: SectionPreview | null }) 
                       "--cycle": slot.cycle,
                     } as CSSProperties
                   }
-                  title={name}
+                  data-tooltip={name} data-tooltip-variant="overflow"
                 >
                   <span className="proof-bubble-burst" aria-hidden="true" />
                   <span className="proof-bubble-name">{name}</span>

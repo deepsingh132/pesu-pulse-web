@@ -399,7 +399,7 @@ function UpdatesCard({
                 <button
                   type="button"
                   aria-label={`Delete notification: ${item.title}`}
-                  title="Delete notification"
+                  data-tooltip="Delete notification"
                   onClick={() => void remove(item)}
                   disabled={deleting.has(item.id)}
                   className="tap-target my-1 mr-1 flex shrink-0 items-center justify-center rounded-lg px-2 text-dim transition hover:bg-danger/10 hover:text-danger focus-visible:text-danger disabled:opacity-40"

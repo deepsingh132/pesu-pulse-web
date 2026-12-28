@@ -69,8 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
     const onAccessChanged = () => void refresh();
+    const onStaffMfaRequired = () => void refresh();
     window.addEventListener("pesu:access-changed", onAccessChanged);
-    return () => window.removeEventListener("pesu:access-changed", onAccessChanged);
+    window.addEventListener("pesu:staff-mfa-required", onStaffMfaRequired);
+    return () => {
+      window.removeEventListener("pesu:access-changed", onAccessChanged);
+      window.removeEventListener("pesu:staff-mfa-required", onStaffMfaRequired);
+    };
   }, [refresh]);
 
   const login = useCallback(async (email: string, password: string) => {

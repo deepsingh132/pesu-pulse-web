@@ -63,7 +63,7 @@ export function NotificationBell({ className }: { className?: string }) {
     <button
       type="button"
       aria-label="Enable notifications"
-      title="Enable notifications"
+      data-tooltip="Enable notifications"
       onClick={() => void enable()}
       disabled={busy}
       className={cx(

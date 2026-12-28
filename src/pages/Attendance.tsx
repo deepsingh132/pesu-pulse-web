@@ -14,6 +14,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Sparkline, StatRing } from "../components/charts";
 import { SubjectDrawer } from "../components/subject";
 import { Button, EmptyState, Modal, ModalButton, Skeleton, cx } from "../components/ui";
+import { ChoiceChips, RangeSlider } from "../components/controls";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { RISK_COLOR, RISK_LABEL } from "../lib/format";
@@ -280,7 +281,7 @@ export function AttendancePage() {
           </a>
           <Link
             to="/settings"
-            title="Change target in Settings"
+            data-tooltip="Change target in Settings"
             className={cx(HEADER_BTN, "gap-1.5")}
           >
             <Target className="size-3.5" aria-hidden="true" />
@@ -559,35 +560,29 @@ export function AttendancePage() {
                 <span className="text-xs font-normal leading-4 text-dim sm:text-[11px]">
                   Try
                 </span>
-                {[1, 2, 3, 5]
-                  .filter((count) => count <= remainingTotal)
-                  .map((count) => (
-                    <button
-                      key={count}
-                      type="button"
-                      aria-pressed={miss === count}
-                      onClick={() => setOverallMiss(count)}
-                      className={cx(
-                        "inline-flex h-6 min-w-[30px] items-center justify-center rounded-md border px-2 text-xs font-medium leading-4 transition",
-                        miss === count
-                          ? "border-lime/40 bg-lime/10 text-success"
-                          : "border-line bg-elevated text-muted hover:text-ink",
-                      )}
-                    >
-                      {count}
-                    </button>
-                  ))}
+                <ChoiceChips
+                  size="sm"
+                  tone="lime"
+                  ariaLabel="Quick try counts"
+                  value={String(miss)}
+                  onChange={(value) => setOverallMiss(Number(value))}
+                  options={[1, 2, 3, 5]
+                    .filter((count) => count <= remainingTotal)
+                    .map((count) => ({
+                      value: String(count),
+                      label: String(count),
+                    }))}
+                />
               </div>
             </div>
-            <input
-              type="range"
-              aria-label="Overall classes to miss"
-              aria-valuetext={`${miss} class${miss === 1 ? "" : "es"} missed`}
+            <RangeSlider
+              ariaLabel="Overall classes to miss"
+              hideHeader
               min={0}
               max={remainingTotal}
               value={miss}
-              onChange={(event) => setOverallMiss(Number(event.target.value))}
-              className="attendance-range h-3.5 w-full cursor-pointer"
+              onChange={setOverallMiss}
+              tone="lime"
             />
           </div>
 

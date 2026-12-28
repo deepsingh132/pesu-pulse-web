@@ -276,27 +276,27 @@ function MessageTicks({
 
   if (state === "sending") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Clock3 className="size-3 text-on-primary/45" />
       </span>
     );
   }
   if (state === "sent") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Check className="size-3 text-on-primary/55" />
       </span>
     );
   }
   if (state === "delivered") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <CheckCheck className="size-3 text-on-primary/55" />
       </span>
     );
   }
   return (
-    <span role="img" aria-label={title} title={title}>
+    <span role="img" aria-label={title} data-tooltip={title}>
       <CheckCheck className="size-3 text-[#075985] drop-shadow-[0_0_3px_rgba(124,199,255,0.9)]" />
     </span>
   );
@@ -429,20 +429,20 @@ function HeaderAction({
   onClick,
   primary,
   className,
-  title,
+  hint,
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
   primary?: boolean;
   className?: string;
-  title?: string;
+  hint?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      title={title}
+      data-tooltip={hint}
       className={cx(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[11px] transition",
         primary
@@ -1338,7 +1338,7 @@ export function ChatPage() {
                 type="button"
                 onClick={() => setMessageSearchOpen((value) => !value)}
                 aria-label="Search in conversation"
-                title="Search messages"
+                data-tooltip="Search messages"
                 className={cx(
                   iconButton,
                   messageSearchOpen && "border-lime/40 bg-lime/10 text-lime",
@@ -1353,7 +1353,7 @@ export function ChatPage() {
               aria-label="Conversation options"
               aria-haspopup="menu"
               aria-expanded={moreOpen}
-              title="More options"
+              data-tooltip="More options"
               className={iconButton}
             >
               <MoreHorizontal className="size-4" aria-hidden="true" />
@@ -1408,7 +1408,7 @@ export function ChatPage() {
             type="button"
             onClick={() => void toggleBlock()}
             disabled={blockBusy}
-            title={
+            data-tooltip={
               active.blocked_by_me
                 ? `Unblock ${active.title}`
                 : `Block ${active.title}`
@@ -1542,7 +1542,7 @@ export function ChatPage() {
           <HeaderAction
             icon={<BellRing className="size-3.5" aria-hidden="true" />}
             label="Alerts"
-            title={
+            hint={
               notifyPermission === "granted"
                 ? "Message notifications are enabled"
                 : notifyPermission === "denied"
@@ -1566,7 +1566,7 @@ export function ChatPage() {
           <HeaderAction
             icon={<BellRing className="size-3.5" aria-hidden="true" />}
             label="Alerts"
-            title={
+            hint={
               notifyPermission === "granted"
                 ? "Message notifications are enabled"
                 : notifyPermission === "denied"
@@ -1946,7 +1946,7 @@ export function ChatPage() {
                               <span
                                 role="img"
                                 aria-label="Online"
-                                title="Online"
+                                data-tooltip="Online"
                                 className="size-1.5 shrink-0 rounded-full bg-lime"
                               />
                             ) : null}
@@ -2276,7 +2276,7 @@ export function ChatPage() {
                                                   setDeleteTarget(message)
                                                 }
                                                 aria-label="Delete message"
-                                                title="Delete message"
+                                                data-tooltip="Delete message"
                                                 className={cx(
                                                   "chat-inline-action flex size-5 items-center justify-center rounded-full transition active:bg-black/10",
                                                   message.is_mine
@@ -2300,7 +2300,7 @@ export function ChatPage() {
                                                   setReportTarget(message);
                                                 }}
                                                 aria-label="Report message"
-                                                title="Report message to moderators"
+                                                data-tooltip="Report message to moderators"
                                                 className="chat-inline-action flex size-5 items-center justify-center rounded-full text-dim transition hover:bg-elevated hover:text-amber active:bg-elevated"
                                               >
                                                 <Flag
@@ -2326,7 +2326,7 @@ export function ChatPage() {
                                             setDeleteTarget(message)
                                           }
                                           aria-label="Delete message"
-                                          title="Delete message"
+                                          data-tooltip="Delete message"
                                           className={cx(
                                             "flex size-5 items-center justify-center rounded-full transition",
                                             message.is_mine
@@ -2350,7 +2350,7 @@ export function ChatPage() {
                                             setReportTarget(message);
                                           }}
                                           aria-label="Report message"
-                                          title="Report message to moderators"
+                                          data-tooltip="Report message to moderators"
                                           className="flex size-5 items-center justify-center rounded-full text-muted transition hover:bg-elevated hover:text-amber"
                                         >
                                           <Flag
@@ -2480,7 +2480,7 @@ export function ChatPage() {
                             type="submit"
                             disabled={sending || !draft.trim()}
                             aria-label="Send message"
-                            title="Send message"
+                            data-tooltip="Send message"
                             className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-lime text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {sending ? (
@@ -2987,7 +2987,7 @@ function NewChatModal({
                       <span
                         role="img"
                         aria-label="Online"
-                        title="Online"
+                        data-tooltip="Online"
                         className="size-1.5 shrink-0 rounded-full bg-lime"
                       />
                     ) : null}
@@ -3062,7 +3062,7 @@ function NewChatModal({
                       <span
                         role="img"
                         aria-label="Online"
-                        title="Online"
+                        data-tooltip="Online"
                         className="size-1.5 shrink-0 rounded-full bg-lime"
                       />
                     ) : null}

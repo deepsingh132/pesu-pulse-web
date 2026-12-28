@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   BarChart3,
   Check,
-  ChevronDown,
   CheckCircle2,
   Clock3,
   Edit3,
@@ -36,6 +35,13 @@ import {
   cx,
 } from "../components/ui";
 import { AdminMfaGate } from "../components/AdminMfaGate";
+import { StoryModerationPanel } from "../components/stories/StoryModeration";
+import {
+  NumberStepper,
+  Select,
+  confirmDialog,
+  promptDialog,
+} from "../components/controls";
 import {
   DauBarChart,
   ProgressRing,
@@ -247,7 +253,14 @@ function CatalogEditor({
   }
 
   async function reset() {
-    if (!window.confirm("Reset this item to the built-in default?")) return;
+    const confirmed = await confirmDialog({
+      title: "Reset to the built-in default?",
+      subtitle: "Your custom values for this catalog item will be replaced.",
+      icon: RotateCcw,
+      tone: "amber",
+      confirmLabel: "Reset item",
+    });
+    if (!confirmed) return;
     setBusy(true);
     try {
       await api.del(`/admin/catalog/${kind}/${item.key}`);
@@ -266,8 +279,6 @@ function CatalogEditor({
 
   const INPUT =
     "h-[34px] w-full rounded-[8px] border border-line bg-elevated px-3 text-[12px] text-ink outline-none placeholder:text-dim focus:border-lime/50";
-  const SELECT =
-    "h-[34px] w-full appearance-none rounded-[8px] border border-line bg-elevated px-3 pr-8 text-[12px] text-ink outline-none focus:border-lime/50";
   const LABEL =
     "text-[10px] font-medium leading-[14px] text-muted";
 
@@ -321,78 +332,66 @@ function CatalogEditor({
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1">
-            <span className={LABEL}>Target</span>
-            <input
-              type="number"
-              min={1}
-              value={target}
-              onChange={(event) => setTarget(event.target.value)}
-              className={INPUT}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className={LABEL}>XP</span>
-            <input
-              type="number"
-              min={0}
-              max={500}
-              value={xp}
-              onChange={(event) => setXp(event.target.value)}
-              className={INPUT}
-            />
-          </label>
+          <NumberStepper
+            label="Target"
+            value={target}
+            onChange={(value) => setTarget(String(value))}
+            min={1}
+            max={100000}
+            dense
+            className="min-w-0"
+          />
+          <NumberStepper
+            label="XP"
+            value={xp}
+            onChange={(value) => setXp(String(value))}
+            min={0}
+            max={500}
+            suffix="award"
+            helper="Capped at 500 per award."
+            dense
+            className="min-w-0"
+          />
         </div>
-        <label className="flex flex-col gap-1">
-          <span className={LABEL}>Metric</span>
-          <span className="relative block">
-            <select
-              value={metric}
-              onChange={(event) => setMetric(event.target.value)}
-              className={SELECT}
+        <Select
+          label="Metric"
+          value={metric}
+          onChange={(event) => setMetric(event.target.value)}
+          dense
+          sheetTitle="Metric"
+          sheetSubtitle="Progress metric tracked for this item"
+        >
+          {metrics.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </Select>
+        {isBadge ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Select
+              label="Tier"
+              value={tier}
+              onChange={(event) =>
+                setTier(
+                  event.target.value as
+                    | "common"
+                    | "uncommon"
+                    | "rare"
+                    | "epic",
+                )
+              }
+              dense
+              className="min-w-0"
+              sheetTitle="Tier"
+              sheetSubtitle="Badge rarity tier"
             >
-              {metrics.map((value) => (
+              {["common", "uncommon", "rare", "epic"].map((value) => (
                 <option key={value} value={value}>
                   {value}
                 </option>
               ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
-              aria-hidden="true"
-            />
-          </span>
-        </label>
-        {isBadge ? (
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1">
-              <span className={LABEL}>Tier</span>
-              <span className="relative block">
-                <select
-                  value={tier}
-                  onChange={(event) =>
-                    setTier(
-                      event.target.value as
-                        | "common"
-                        | "uncommon"
-                        | "rare"
-                        | "epic",
-                    )
-                  }
-                  className={SELECT}
-                >
-                  {["common", "uncommon", "rare", "epic"].map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
-                  aria-hidden="true"
-                />
-              </span>
-            </label>
+            </Select>
             <label className="flex flex-col gap-1">
               <span className={LABEL}>Title reward</span>
               <input
@@ -404,30 +403,24 @@ function CatalogEditor({
             </label>
           </div>
         ) : (
-          <label className="flex flex-col gap-1">
-            <span className={LABEL}>Period</span>
-            <span className="relative block">
-              <select
-                value={period}
-                onChange={(event) =>
-                  setPeriod(
-                    event.target.value as "daily" | "weekly" | "one_off",
-                  )
-                }
-                className={SELECT}
-              >
-                {["daily", "weekly", "one_off"].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-dim"
-                aria-hidden="true"
-              />
-            </span>
-          </label>
+          <Select
+            label="Period"
+            value={period}
+            onChange={(event) =>
+              setPeriod(
+                event.target.value as "daily" | "weekly" | "one_off",
+              )
+            }
+            dense
+            sheetTitle="Period"
+            sheetSubtitle="How often this challenge resets"
+          >
+            {["daily", "weekly", "one_off"].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </Select>
         )}
         <label className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-elevated px-3 py-2.5">
           <span className="min-w-0">
@@ -524,10 +517,17 @@ function ChatReportsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
 
   async function dismiss(report: ChatReport) {
-    const reason = window.prompt(
-      `Dismiss this report from ${report.reporter.email}? Add a short note.`,
-      "Reviewed by moderation",
-    );
+    const reason = await promptDialog({
+      title: "Dismiss this report?",
+      subtitle: `Chat report · ${report.reporter.email}`,
+      label: "AUDIT NOTE",
+      defaultValue: "Reviewed by moderation",
+      hint: "Pre-filled with the default — edit or keep it. Only admins see the audit log.",
+      icon: Flag,
+      tone: "amber",
+      confirmLabel: "Dismiss report",
+      maxLength: 300,
+    });
     if (reason === null) return;
     setBusy(`dismiss:${report.id}`);
     try {
@@ -547,10 +547,17 @@ function ChatReportsPanel() {
   }
 
   async function removeMessage(report: ChatReport) {
-    const reason = window.prompt(
-      `Remove message #${report.message.id} by ${report.author.email}? Add a note.`,
-      "Removed by moderation",
-    );
+    const reason = await promptDialog({
+      title: "Remove this message?",
+      subtitle: `Message #${report.message.id} · ${report.author.email}`,
+      label: "AUDIT NOTE",
+      defaultValue: "Removed by moderation",
+      hint: "The message and its open reports are hidden immediately. Only admins see the audit log.",
+      icon: Trash2,
+      tone: "danger",
+      confirmLabel: "Remove message",
+      maxLength: 300,
+    });
     if (reason === null) return;
     setBusy(`delete:${report.id}`);
     try {
@@ -571,20 +578,41 @@ function ChatReportsPanel() {
   }
 
   async function muteAuthor(report: ChatReport) {
-    const hoursText = window.prompt(
-      `Mute chat for ${report.author.email} for how many hours? (1–720)`,
-      "24",
-    );
+    const hoursText = await promptDialog({
+      title: "Mute chat for this student?",
+      subtitle: `Chat · ${report.author.email}`,
+      label: "DURATION (HOURS, 1–720)",
+      defaultValue: "24",
+      hint: "Choose a duration between 1 and 720 hours.",
+      icon: VolumeX,
+      tone: "danger",
+      confirmLabel: "Continue",
+      validate: (value) => {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed) || parsed < 1 || parsed > 720) {
+          return "Choose a duration between 1 and 720 hours.";
+        }
+        return null;
+      },
+    });
     if (hoursText === null) return;
     const hours = Number(hoursText);
     if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
       toast.push("Choose a duration between 1 and 720 hours.", "error");
       return;
     }
-    const reason = window.prompt(
-      `Reason for muting ${report.author.email}?`,
-      report.reason || "Chat moderation",
-    );
+    const reason = await promptDialog({
+      title: "Reason for muting?",
+      subtitle: `Chat · ${report.author.email}`,
+      label: "AUDIT NOTE",
+      defaultValue: report.reason || "Chat moderation",
+      hint: "Shown in the admin audit log. Only admins can see it.",
+      icon: VolumeX,
+      tone: "danger",
+      confirmLabel: "Mute chat",
+      required: true,
+      maxLength: 300,
+    });
     if (reason === null || !reason.trim()) return;
     setBusy(`mute:${report.id}`);
     try {
@@ -605,10 +633,17 @@ function ChatReportsPanel() {
   }
 
   async function unmuteAuthor(report: ChatReport) {
-    const reason = window.prompt(
-      `Unmute chat for ${report.author.email}? Add a note.`,
-      "Reviewed",
-    );
+    const reason = await promptDialog({
+      title: "Unmute this account?",
+      subtitle: `Chat · ${report.author.email}`,
+      label: "AUDIT NOTE",
+      defaultValue: "Reviewed",
+      hint: "Pre-filled with the default — edit or keep it. Only admins see the audit log.",
+      icon: Volume2,
+      tone: "lime",
+      confirmLabel: "Unmute chat",
+      maxLength: 300,
+    });
     if (reason === null) return;
     setBusy(`unmute:${report.id}`);
     try {
@@ -781,10 +816,17 @@ function ClubRequestsPanel() {
   }
 
   async function decline(club: AdminClubRequest) {
-    const reason = window.prompt(
-      `Decline “${club.name}”? Add a short reason for the owner.`,
-      "Not ready to publish yet",
-    );
+    const reason = await promptDialog({
+      title: "Decline this club request?",
+      subtitle: `Club request · ${club.name}`,
+      label: "REASON FOR THE OWNER",
+      defaultValue: "Not ready to publish yet",
+      hint: "Shared with the club owner so they can fix and resubmit.",
+      icon: ShieldAlert,
+      tone: "danger",
+      confirmLabel: "Decline request",
+      maxLength: 300,
+    });
     if (reason === null) return;
     setBusy(`decline:${club.id}`);
     try {
@@ -879,6 +921,7 @@ export function AdminOpsPage() {
   const canRecalc = can(user, "users.recalculate");
   const canChat = can(user, "moderation.chat");
   const canClubs = can(user, "clubs.moderate");
+  const canStories = can(user, "stories.moderate");
   const analytics = useApi<AdminAnalytics>(
     securityReady && canAnalytics ? "/admin/analytics?days=30" : null,
   );
@@ -964,12 +1007,19 @@ export function AdminOpsPage() {
   }
 
   async function dismissFlag(flag: AdminAbuseFlag) {
-    const reason = window.prompt(
-      `Dismiss “${ABUSE_LABEL[flag.kind] ?? flag.kind}” for ${
+    const reason = await promptDialog({
+      title: "Dismiss this signal?",
+      subtitle: `${ABUSE_LABEL[flag.kind] ?? flag.kind} · ${
         flag.user_email ?? `user ${flag.user_id}`
-      }? Add a short note.`,
-      "Reviewed by admin",
-    );
+      }`,
+      label: "AUDIT NOTE",
+      defaultValue: "Reviewed by admin",
+      hint: "Pre-filled with the default — edit or keep it. Only admins see the audit log.",
+      icon: ShieldAlert,
+      tone: "amber",
+      confirmLabel: "Dismiss signal",
+      maxLength: 300,
+    });
     if (reason === null) return;
     setBusy(`abuse:${flag.id}`);
     try {
@@ -1376,24 +1426,22 @@ export function AdminOpsPage() {
             icon={<RefreshCw className="size-4" />}
           />
           <div className="space-y-3 p-5">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted">Student</span>
-              <select
-                value={selectedUser}
-                onChange={(event) => {
-                  setSelectedUser(event.target.value);
-                  setRecalcResult(null);
-                }}
-                className="rounded-xl border border-line bg-elevated px-3 py-2.5 text-sm text-ink"
-              >
-                <option value="">Choose a student…</option>
-                {activeUsers.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.display_name || item.email} · {item.email}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Student"
+              value={selectedUser}
+              onChange={(event) => {
+                setSelectedUser(event.target.value);
+                setRecalcResult(null);
+              }}
+              options={activeUsers.map((item) => ({
+                value: item.id,
+                label: item.display_name || item.email,
+                description: item.email,
+              }))}
+              placeholder="Choose a student…"
+              sheetTitle="Student"
+              sheetSubtitle="Search by name or email"
+            />
             <div className="grid grid-cols-2 gap-2">
               <Toggle
                 checked={recalcStreaks}
@@ -1526,6 +1574,8 @@ export function AdminOpsPage() {
         ) : null}
       </div>
       ) : null}
+
+      {canStories ? <StoryModerationPanel /> : null}
 
       {canClubs ? <ClubRequestsPanel /> : null}
 

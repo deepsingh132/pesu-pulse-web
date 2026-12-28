@@ -300,7 +300,7 @@ export function ClubIconPicker({
               onClick={() => onChange(option.key)}
               aria-pressed={selected}
               aria-label={`${option.label} club icon`}
-              title={option.label}
+              data-tooltip={option.label}
               className={`flex size-[38px] items-center justify-center rounded-[8px] border transition ${
                 selected
                   ? "border-lime/50 bg-lime/10 text-lime"
@@ -337,7 +337,7 @@ export function ClubIconPicker({
               type="button"
               onClick={() => onChange("")}
               aria-pressed={value === ""}
-              title="Use the topic's default icon"
+              data-tooltip="Use the topic's default icon"
               className={`flex min-h-9 items-center gap-2 rounded-[8px] border px-2 py-1.5 text-left text-[10px] transition ${
                 value === ""
                   ? "border-lime/50 bg-lime/10 text-lime"
@@ -356,7 +356,7 @@ export function ClubIconPicker({
                   type="button"
                   onClick={() => onChange(option.key)}
                   aria-pressed={selected}
-                  title={option.label}
+                  data-tooltip={option.label}
                   className={`flex min-h-9 items-center gap-2 rounded-[8px] border px-2 py-1.5 text-left text-[10px] transition ${
                     selected
                       ? "border-lime/50 bg-lime/10 text-lime"

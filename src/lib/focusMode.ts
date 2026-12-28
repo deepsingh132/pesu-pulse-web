@@ -1,13 +1,18 @@
 import { useLocation } from "react-router-dom";
 
 /**
- * Routes where Jago must not interrupt an answer or a timed paper.
+ * Routes where Jago must not interrupt an answer, a timed paper or the chat
+ * composer.
  *
- * The duel room, ISA practice/mock and flashcard review all hide the floating
- * companion and every discovery nudge/modal. The list/setup pages keep him.
+ * The duel room, ISA practice/mock, flashcard review and chat hide the floating
+ * companion (and discovery nudges/modals) so he can never sit over the chat
+ * send button on phones, PWA installs or desktop. List/setup pages keep him.
  */
 export function isJagoFocusPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
+  if (path === "/chat" || path.startsWith("/chat/")) {
+    return true;
+  }
   if (path === "/study-buddy" || path.startsWith("/study-buddy/")) {
     return true;
   }

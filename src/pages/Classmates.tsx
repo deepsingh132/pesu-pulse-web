@@ -623,7 +623,7 @@ export function ClassmatesPage() {
                             ) : null}
                             {member.online ? (
                               <span
-                                title="Online"
+                                data-tooltip="Online"
                                 className="size-1.5 shrink-0 rounded-full bg-lime"
                               >
                                 <span className="sr-only">Online</span>
@@ -637,11 +637,11 @@ export function ClassmatesPage() {
                           </p>
                           <p
                             className="mt-0.5 truncate text-[10px] leading-4 text-dim"
-                            title={
+                            data-tooltip={
                               member.last_sync_at
                                 ? `Synced ${relativeTime(member.last_sync_at)}`
                                 : "Never synced"
-                            }
+                            } data-tooltip-variant="overflow"
                           >
                             {member.srn ?? "SRN hidden"}
                             <span className="sr-only">

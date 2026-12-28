@@ -17,12 +17,14 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { StoriesRail } from "../components/stories/StoriesRail";
 import { ClassmateProof } from "../components/ClassmateProof";
 import { LinkPesuForm } from "../components/LinkPesuForm";
 import { NotificationSetup } from "../components/NotificationSetup";
 import { SubjectDrawer } from "../components/subject";
 import {
   HomeAttendanceCard,
+  HomeDiscoveryCard,
   HomeExamsCard,
   HomeHero,
   HomeScheduleCard,
@@ -52,6 +54,7 @@ import type {
   Dashboard,
   FlashcardSummary,
   GamificationProgress,
+  HomeDiscoveryPayload,
   ResultsPayload,
   SectionPreview,
   Subject,
@@ -80,6 +83,7 @@ export function DashboardPage() {
   );
   const todayBrief = useApi<TodayBrief>("/today", { pollMs: 60_000 });
   const cardSummary = useApi<FlashcardSummary>("/flashcards/summary");
+  const discovery = useApi<HomeDiscoveryPayload>("/discovery/home");
   const progress = useApi<GamificationProgress>("/gamification/progress", {
     pollMs: 60_000,
   });
@@ -136,6 +140,7 @@ export function DashboardPage() {
   const brief = todayBrief.data;
   const hasSubjects = data.subjects.length > 0;
   const hasCalendar = data.calendar.length > 0;
+  const hasExamSchedule = data.exams.length > 0;
   const hasIsa = (results.data?.isa?.length ?? 0) > 0;
   const hasEsa = (results.data?.esa?.length ?? 0) > 0;
   const hasGrades = (results.data?.grades?.length ?? 0) > 0;
@@ -320,6 +325,8 @@ export function DashboardPage() {
             </Link>
           ) : null}
 
+          <StoriesRail />
+
           <div data-tour="today-brief" className="space-y-4">
             {todayBrief.loading && !brief ? (
               <Skeleton className="h-[132px] w-full rounded-[14px]" />
@@ -366,12 +373,10 @@ export function DashboardPage() {
                 streak={streak}
                 showStreak={showStreak}
               />
-              {showSeating ? (
-                <HomeExamsCard
-                  exams={data.exams}
-                  loading={loading && !data}
-                />
+              {showSeating && hasExamSchedule ? (
+                <HomeExamsCard exams={data.exams} />
               ) : null}
+              <HomeDiscoveryCard card={discovery.data?.card} />
             </div>
           </div>
 

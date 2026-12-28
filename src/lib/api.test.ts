@@ -91,6 +91,34 @@ describe("api client", () => {
     });
   });
 
+  it("signals Auth to re-check staff MFA when step-up is required", async () => {
+    const listener = vi.fn();
+    window.addEventListener("pesu:staff-mfa-required", listener);
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          fakeResponse(
+            {
+              detail: {
+                message: "Confirm your authenticator code.",
+                code: "mfa_step_up_required",
+              },
+            },
+            403,
+          ),
+        ),
+      );
+      await expect(api.get("/admin/overview")).rejects.toMatchObject({
+        status: 403,
+        code: "mfa_step_up_required",
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("pesu:staff-mfa-required", listener);
+    }
+  });
+
   it("returns undefined for 204 responses", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(undefined, 204)));
     await expect(api.del("/chat/messages/1")).resolves.toBeUndefined();

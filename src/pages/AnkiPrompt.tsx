@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { PortalAvailabilityNote } from "../components/PortalAvailabilityNote";
+import { FileDropzone } from "../components/controls";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { buildAnkiPrompt, buildMockIsaPrompt } from "../lib/ankiPrompt";
@@ -459,18 +460,20 @@ export function AnkiPromptPage() {
               }
             />
 
-            <input
-              ref={isaInputRef}
-              type="file"
-              accept=".json,application/json"
-              aria-label="Choose isa_papers.json to import"
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void importPapersOnly(file);
-                event.target.value = "";
-              }}
-            />
+            {papersOnly ? (
+              <FileDropzone
+                inputRef={isaInputRef}
+                inputId="anki-import-file"
+                inputLabel="Choose isa_papers.json to import"
+                accept=".json,application/json"
+                title="Drop isa_papers.json here or browse"
+                formats=".json · generated from the prompt above"
+                hint="Up to 25 MB · checked before import"
+                disabled={importing}
+                className="mt-3"
+                onFile={(file) => void importPapersOnly(file)}
+              />
+            ) : null}
 
             <div className="mt-3 hidden items-center gap-2 lg:flex">
               <button
