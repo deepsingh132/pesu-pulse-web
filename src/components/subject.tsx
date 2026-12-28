@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { MiniBars } from "./charts";
 import { Badge, Modal, ModalButton, ProgressBar, Skeleton, cx } from "./ui";
+import { ChoiceChips, RangeSlider } from "./controls";
 import { RISK_COLOR, RISK_LABEL, monthDay, pct } from "../lib/format";
 import type { Subject, SubjectHistory } from "../lib/types";
 import { useApi } from "../lib/useApi";
@@ -183,51 +184,39 @@ export function SubjectDrawer({
                 more classes
               </span>
             </div>
-            <div className="relative mt-0.5 h-4">
-              <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-surface">
-                <div
-                  className="h-full rounded-full bg-lime"
-                  style={{
-                    width: `${maxBunk ? (Math.min(bunks, maxBunk) / maxBunk) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <input
-                type="range"
-                aria-label="Classes to bunk"
-                min={0}
-                max={maxBunk}
-                value={Math.min(bunks, maxBunk)}
-                onChange={(event) => setBunks(Number(event.target.value))}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </div>
-            <div className="flex gap-1">
-              {[1, 2, 3, 5]
+            <RangeSlider
+              ariaLabel="Classes to bunk"
+              hideHeader
+              min={0}
+              max={maxBunk}
+              value={Math.min(bunks, maxBunk)}
+              onChange={setBunks}
+              tone="lime"
+              className="mt-0.5"
+            />
+            <ChoiceChips
+              size="sm"
+              tone="lime"
+              ariaLabel="Quick classes to bunk"
+              value={String(bunks)}
+              onChange={(value) => setBunks(Number(value))}
+              options={[1, 2, 3, 5]
                 .filter((count) => count <= maxBunk)
-                .map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() => setBunks(count)}
-                    aria-pressed={bunks === count}
-                    className={cx(
-                      "flex h-[22px] w-6 items-center justify-center rounded-[8px] border transition",
-                      bunks === count
-                        ? "border-success-border bg-success-bg text-[11px] font-semibold leading-4 text-lime"
-                        : "border-line text-[10px] font-normal leading-[14px] text-dim hover:text-ink",
-                    )}
-                  >
-                    {count}
-                  </button>
-                ))}
-            </div>
+                .map((count) => ({
+                  value: String(count),
+                  label: String(count),
+                }))}
+            />
             <p
               className={cx(
-                "text-[11px] leading-4",
+                "flex items-center gap-1.5 text-[11px] leading-4",
                 bunkPct >= target ? "text-lime" : "text-amber",
               )}
             >
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-current"
+              />
               Attendance moves to {bunkPct.toFixed(1)}% ·{" "}
               {bunkPct >= target ? "above target" : "below target"}
             </p>
@@ -246,49 +235,37 @@ export function SubjectDrawer({
                 next classes
               </span>
             </div>
-            <div className="relative mt-0.5 h-4">
-              <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-surface">
-                <div
-                  className="h-full rounded-full bg-sky"
-                  style={{
-                    width: `${Math.min(100, (attend / attendMax) * 100)}%`,
-                  }}
-                />
-              </div>
-              <input
-                type="range"
-                aria-label="Upcoming classes to attend"
-                min={0}
-                max={attendMax}
-                value={attend}
-                onChange={(event) => setAttend(Number(event.target.value))}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </div>
-            <div className="flex gap-1">
-              {[1, 2, 3, 5].map((count) => (
-                <button
-                  key={count}
-                  type="button"
-                  onClick={() => setAttend(count)}
-                  aria-pressed={attend === count}
-                  className={cx(
-                    "flex h-[22px] w-6 items-center justify-center rounded-[8px] border transition",
-                    attend === count
-                      ? "border-info-border bg-info-bg text-[11px] font-semibold leading-4 text-sky"
-                      : "border-line text-[10px] font-normal leading-[14px] text-dim hover:text-ink",
-                  )}
-                >
-                  {count}
-                </button>
-              ))}
-            </div>
+            <RangeSlider
+              ariaLabel="Upcoming classes to attend"
+              hideHeader
+              min={0}
+              max={attendMax}
+              value={attend}
+              onChange={setAttend}
+              tone="sky"
+              className="mt-0.5"
+            />
+            <ChoiceChips
+              size="sm"
+              tone="sky"
+              ariaLabel="Quick upcoming classes to attend"
+              value={String(attend)}
+              onChange={(value) => setAttend(Number(value))}
+              options={[1, 2, 3, 5].map((count) => ({
+                value: String(count),
+                label: String(count),
+              }))}
+            />
             <p
               className={cx(
-                "text-[11px] leading-4",
+                "flex items-center gap-1.5 text-[11px] leading-4",
                 attendPct >= target ? "text-lime" : "text-amber",
               )}
             >
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-current"
+              />
               Attendance moves to {attendPct.toFixed(1)}% ·{" "}
               {attendPct >= target ? "above target" : "below target"}
             </p>

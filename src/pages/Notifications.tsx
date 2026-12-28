@@ -293,7 +293,7 @@ function DeliveryPanel() {
             onClick={() => void test()}
             loading={busy}
             disabled={!data || totalDevices === 0}
-            title={
+            data-tooltip={
               data && totalDevices === 0
                 ? "Register a device first"
                 : "Send a test notification"
@@ -480,7 +480,7 @@ function NotificationRow({
         <button
           type="button"
           aria-label={`Delete notification: ${item.title}`}
-          title="Delete notification"
+          data-tooltip="Delete notification"
           onClick={onDelete}
           disabled={deleting}
           className="notif-delete tap-target my-2 mr-1.5 flex shrink-0 items-center justify-center self-center rounded-lg px-2 text-dim transition hover:bg-danger-bg hover:text-danger focus-visible:text-danger disabled:opacity-40 sm:mr-2"
@@ -624,7 +624,7 @@ export function NotificationsPage() {
                 onClick={() => void markAllRead()}
                 loading={marking}
                 aria-label="Mark all notifications as read"
-                title="Mark all as read"
+                data-tooltip="Mark all as read"
               >
                 {marking ? null : (
                   <CheckCheck className="size-3.5" aria-hidden="true" />
@@ -637,7 +637,7 @@ export function NotificationsPage() {
               variant="secondary"
               onClick={() => void refresh()}
               aria-label="Refresh notifications"
-              title="Refresh"
+              data-tooltip="Refresh"
               className="px-2.5"
             >
               <RefreshCw

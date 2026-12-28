@@ -359,23 +359,33 @@ describe("Pulse Duel Solo-dolo UI", () => {
     expect(
       screen.getByRole("button", { name: /Unit 3 · 3 cards/ }),
     ).toBeDisabled();
-    expect(screen.getByRole("option", { name: "10 questions" })).toBeInTheDocument();
+    const questions = screen.getByRole("combobox", { name: "Questions" });
+    await user.click(questions);
+    expect(
+      screen.getByRole("option", { name: "10 questions" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
 
     await user.click(unitOne);
     expect(unitOne).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Unit 1 has 8 active cards.")).toBeInTheDocument();
+    await user.click(questions);
     expect(
       screen.queryByRole("option", { name: "10 questions" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: "5 questions" }),
     ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
 
     await user.click(
       screen.getByRole("button", { name: /Full deck · 20 cards/ }),
     );
     expect(unitOne).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("option", { name: "10 questions" })).toBeInTheDocument();
+    await user.click(questions);
+    expect(
+      screen.getByRole("option", { name: "10 questions" }),
+    ).toBeInTheDocument();
   });
 
   it("renders an active solo run against personal best without opponent or pause UI", () => {

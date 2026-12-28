@@ -193,6 +193,24 @@ export function HolidaySantaHat() {
   );
 }
 
+// The 12 fairy-light centres from tree.svg (125 × 150 viewBox). The bulbs are
+// re-rendered as live glowing elements so each can warm up and fade on its own
+// out-of-phase cycle instead of staying flat vector dots.
+const TREE_BULBS = [
+  { x: 53.75, y: 43.125, duration: 4.6, delay: -0.4 },
+  { x: 63.75, y: 47.5, duration: 5.4, delay: -2.1 },
+  { x: 74.375, y: 49.375, duration: 4.1, delay: -3.2 },
+  { x: 41.25, y: 73.75, duration: 5.8, delay: -1.0 },
+  { x: 55, y: 78.75, duration: 4.8, delay: -2.8 },
+  { x: 70, y: 80, duration: 6.1, delay: -4.2 },
+  { x: 84.375, y: 77.5, duration: 4.3, delay: -1.5 },
+  { x: 28.125, y: 103.75, duration: 5.2, delay: -3.5 },
+  { x: 44.375, y: 109.375, duration: 3.9, delay: -0.7 },
+  { x: 61.875, y: 111.875, duration: 5.6, delay: -2.4 },
+  { x: 79.375, y: 109.375, duration: 4.4, delay: -4.6 },
+  { x: 95.625, y: 103.75, duration: 6.0, delay: -1.9 },
+] as const;
+
 /** Sidebar Christmas tree, snow mound, glow and caption. */
 export function HolidayTree() {
   const { resolved: resolvedTheme } = useTheme();
@@ -203,7 +221,7 @@ export function HolidayTree() {
       aria-hidden="true"
       className="relative mx-auto -mb-[13px] h-[167px] w-full max-w-[216px] shrink-0 select-none"
     >
-      <span className="pointer-events-none absolute left-[28px] top-[2px] size-40 rounded-full bg-amber/10 blur-[48px]" />
+      <span className="holiday-tree-ambient pointer-events-none absolute left-[28px] top-[2px] size-40 rounded-full bg-amber/10 blur-[48px]" />
       <span
         data-holiday-snow-mound=""
         className="pointer-events-none absolute left-[54px] top-[136px] h-4 w-[108px] rounded-full bg-sky/25 blur-[3px]"
@@ -213,12 +231,33 @@ export function HolidayTree() {
             : undefined
         }
       />
+      <span className="holiday-tree-star-glow pointer-events-none absolute" />
       <img
         src={tree}
         alt=""
         draggable={false}
         className="absolute left-[45.5px] top-0 h-[150px] w-[125px] max-w-none select-none"
       />
+      <span
+        data-holiday-tree-lights=""
+        className="pointer-events-none absolute left-[45.5px] top-0 h-[150px] w-[125px]"
+      >
+        {TREE_BULBS.map(({ x, y, duration, delay }, index) => (
+          <span
+            key={index}
+            data-holiday="tree-bulb"
+            className="holiday-tree-bulb"
+            style={
+              {
+                left: `${x}px`,
+                top: `${y}px`,
+                "--bulb-duration": `${duration}s`,
+                "--bulb-delay": `${delay}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </span>
       <p className="absolute inset-x-0 top-[153px] text-center text-[10px] font-normal leading-[14px] text-dim">
         Happy holidays from PESU Pulse
       </p>

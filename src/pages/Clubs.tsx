@@ -13,7 +13,6 @@ import {
   GraduationCap,
   Info,
   LogOut,
-  MoreHorizontal,
   Music,
   Palette,
   Pencil,
@@ -30,17 +29,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../context/Auth";
 
+import { ActionMenu, ChoiceChips, type ActionMenuItem } from "../components/controls";
 import {
   ChatWallpaper,
   DEFAULT_CHAT_WALLPAPER,
@@ -287,27 +281,27 @@ function MessageTicks({ message }: { message: ChatMessage }) {
 
   if (state === "sending") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Clock3 className="size-3 text-on-primary/45" />
       </span>
     );
   }
   if (state === "sent") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <Check className="size-3 text-on-primary/55" />
       </span>
     );
   }
   if (state === "delivered") {
     return (
-      <span role="img" aria-label={title} title={title}>
+      <span role="img" aria-label={title} data-tooltip={title}>
         <CheckCheck className="size-3 text-on-primary/55" />
       </span>
     );
   }
   return (
-    <span role="img" aria-label={title} title={title}>
+    <span role="img" aria-label={title} data-tooltip={title}>
       <CheckCheck className="size-3 text-[#075985] drop-shadow-[0_0_3px_rgba(124,199,255,0.9)]" />
     </span>
   );
@@ -570,7 +564,7 @@ function RequestsBanner({
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      title={open ? "Hide requests" : "View requests"}
+      data-tooltip={open ? "Hide requests" : "View requests"}
       className="flex w-full items-center gap-3 rounded-xl border border-amber/30 bg-amber/[0.07] px-3 py-2.5 text-left transition hover:border-amber/50 hover:bg-amber/[0.1] sm:px-4"
     >
       <Clock3 className="size-4 shrink-0 text-amber" aria-hidden="true" />
@@ -942,10 +936,6 @@ function ClubRoom({
     }
   }
 
-  function closeMenu(event: ReactMouseEvent<HTMLElement>) {
-    event.currentTarget.closest("details")?.removeAttribute("open");
-  }
-
   if (loading && !data) {
     return (
       <Card className="flex h-full min-h-0 flex-col gap-3 p-4">
@@ -1090,7 +1080,7 @@ function ClubRoom({
                         ? "Unmute notifications for this club"
                         : "Mute notifications for this club"
                     }
-                    title={
+                    data-tooltip={
                       club.muted
                         ? "Unmute notifications for this club"
                         : "Mute notifications for this club"
@@ -1109,7 +1099,7 @@ function ClubRoom({
                       size="sm"
                       onClick={() => setConfirmAction("delete")}
                       aria-label="Delete club"
-                      title="Delete club"
+                      data-tooltip="Delete club"
                       className="px-2.5 text-danger hover:text-danger"
                     >
                       <Trash2 className="size-3.5" />
@@ -1120,7 +1110,7 @@ function ClubRoom({
                       size="sm"
                       onClick={() => setConfirmAction("leave")}
                       aria-label="Leave club"
-                      title="Leave club"
+                      data-tooltip="Leave club"
                       className="px-2.5"
                     >
                       <LogOut className="size-3.5" />
@@ -1135,117 +1125,82 @@ function ClubRoom({
               )}
             </div>
 
-            <details className="relative shrink-0 md:hidden">
-              <summary
-                aria-label="More club actions"
-                className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-elevated text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden"
-              >
-                <MoreHorizontal className="size-4" />
-              </summary>
-              <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
-                {isActive && club.joined && data.members_visible !== false ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start gap-2"
-                    onClick={(event) => {
-                      closeMenu(event);
-                      setMembersOpen(true);
-                    }}
-                  >
-                    <Users className="size-3.5" /> Members
-                  </Button>
-                ) : null}
-                {data.can_edit ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start gap-2"
-                    onClick={(event) => {
-                      closeMenu(event);
-                      openEdit();
-                    }}
-                  >
-                    <Pencil className="size-3.5" /> Edit club
-                  </Button>
-                ) : null}
-                {!isActive ? (
-                  data.can_manage ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full justify-start gap-2 text-danger hover:text-danger"
-                      onClick={(event) => {
-                        closeMenu(event);
-                        setConfirmAction("delete");
-                      }}
-                    >
-                      <Trash2 className="size-3.5" />
-                      {clubStatus === "pending"
-                        ? "Cancel request"
-                        : "Delete request"}
-                    </Button>
-                  ) : null
-                ) : club.joined ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full justify-start gap-2"
-                      onClick={(event) => {
-                        closeMenu(event);
-                        void toggleMute();
-                      }}
-                      loading={muteBusy}
-                    >
-                      {club.muted ? (
-                        <BellOff className="size-3.5" />
-                      ) : (
-                        <Bell className="size-3.5" />
-                      )}
-                      {club.muted ? "Unmute notifications" : "Mute notifications"}
-                    </Button>
-                    {data.can_manage && !club.is_feedback ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-start gap-2 text-danger hover:text-danger"
-                        onClick={(event) => {
-                          closeMenu(event);
-                          setConfirmAction("delete");
-                        }}
-                      >
-                        <Trash2 className="size-3.5" /> Delete club
-                      </Button>
-                    ) : !(data.can_manage && club.is_feedback) ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-start gap-2"
-                        onClick={(event) => {
-                          closeMenu(event);
-                          setConfirmAction("leave");
-                        }}
-                      >
-                        <LogOut className="size-3.5" /> Leave club
-                      </Button>
-                    ) : null}
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="w-full justify-start gap-2"
-                    onClick={(event) => {
-                      closeMenu(event);
-                      void join();
-                    }}
-                    loading={busy}
-                  >
-                    <Plus className="size-4" /> Join club
-                  </Button>
-                )}
-              </div>
-            </details>
+            <div className="shrink-0 md:hidden">
+              <ActionMenu
+                ariaLabel="More club actions"
+                items={
+                  [
+                    ...(isActive && club.joined && data.members_visible !== false
+                      ? [
+                          {
+                            label: "Members",
+                            icon: Users,
+                            onSelect: () => setMembersOpen(true),
+                          },
+                        ]
+                      : []),
+                    ...(data.can_edit
+                      ? [
+                          {
+                            label: "Edit club",
+                            icon: Pencil,
+                            onSelect: openEdit,
+                          },
+                        ]
+                      : []),
+                    ...(!isActive
+                      ? data.can_manage
+                        ? [
+                            {
+                              label:
+                                clubStatus === "pending"
+                                  ? "Cancel request"
+                                  : "Delete request",
+                              icon: Trash2,
+                              variant: "danger" as const,
+                              onSelect: () => setConfirmAction("delete"),
+                            },
+                          ]
+                        : []
+                      : club.joined
+                        ? [
+                            {
+                              label: club.muted
+                                ? "Unmute notifications"
+                                : "Mute notifications",
+                              icon: club.muted ? BellOff : Bell,
+                              onSelect: () => void toggleMute(),
+                            },
+                            ...(data.can_manage && !club.is_feedback
+                              ? [
+                                  {
+                                    label: "Delete club",
+                                    icon: Trash2,
+                                    variant: "danger" as const,
+                                    onSelect: () => setConfirmAction("delete"),
+                                  },
+                                ]
+                              : !(data.can_manage && club.is_feedback)
+                                ? [
+                                    {
+                                      label: "Leave club",
+                                      icon: LogOut,
+                                      onSelect: () => setConfirmAction("leave"),
+                                    },
+                                  ]
+                                : []),
+                          ]
+                        : [
+                            {
+                              label: "Join club",
+                              icon: Plus,
+                              onSelect: () => void join(),
+                            },
+                          ]),
+                  ] as ActionMenuItem[]
+                }
+              />
+            </div>
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
@@ -1306,7 +1261,7 @@ function ClubRoom({
                     size="sm"
                     onClick={() => setConfirmAction("delete")}
                     aria-label="Delete club"
-                    title="Delete club"
+                    data-tooltip="Delete club"
                     className="shrink-0 gap-1 px-2.5 py-1.5 text-danger hover:text-danger"
                   >
                     <Trash2 className="size-3.5" />
@@ -1666,7 +1621,7 @@ function MemberRow({
         <span
           role="img"
           aria-label="Online"
-          title="Online"
+          data-tooltip="Online"
           className="size-1.5 shrink-0 rounded-full bg-lime"
         />
       ) : null}
@@ -1972,7 +1927,7 @@ function ClubChat({
             type="button"
             onClick={() => jumpToMessage(pinnedMessage.id)}
             className="min-w-0 flex-1 text-left"
-            title="Jump to pinned message"
+            data-tooltip="Jump to pinned message"
           >
             <span className="line-clamp-2 text-[11px] leading-snug text-muted sm:line-clamp-1">
               <span className="font-medium text-sky">
@@ -2001,7 +1956,7 @@ function ClubChat({
               onClick={() => void togglePin(pinnedMessage)}
               disabled={pinning !== null}
               aria-label="Unpin pinned message"
-              title="Unpin message"
+              data-tooltip="Unpin message"
               className="tap-target flex shrink-0 items-center justify-center rounded-lg text-dim transition hover:bg-elevated hover:text-ink disabled:opacity-40"
             >
               <X className="size-3.5" aria-hidden="true" />
@@ -2115,7 +2070,7 @@ function ClubChat({
                               ? "Unpin message"
                               : "Pin message"
                           }
-                          title={
+                          data-tooltip={
                             pinnedMessage?.id === message.id
                               ? "Unpin message"
                               : "Pin message"
@@ -2135,7 +2090,7 @@ function ClubChat({
                           type="button"
                           onClick={() => setDeleteTarget(message)}
                           aria-label="Delete message"
-                          title="Delete message"
+                          data-tooltip="Delete message"
                           className={cx(
                             "chat-inline-action ml-0.5 flex size-6 items-center justify-center rounded transition",
                             message.is_mine
@@ -2296,13 +2251,13 @@ function CreateClubPage({
   const toast = useToast();
   const formRef = useRef<HTMLFormElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [topic, setTopic] = useState("tech");
 
   async function create() {
     const form = formRef.current;
     if (!form) return;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const topic = String(data.get("topic") ?? "tech");
     const description = String(data.get("description") ?? "").trim();
     if (name.length < 3) {
       toast.push("Club name needs at least 3 characters", "error");
@@ -2378,28 +2333,25 @@ function CreateClubPage({
 
           <div>
             <p className="mb-2 text-xs font-medium text-ink">Topic</p>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {topics.map((item) => {
+            <ChoiceChips
+              name="topic"
+              ariaLabel="Club topic"
+              value={topic}
+              onChange={setTopic}
+              options={topics.map((item) => {
                 const style = topicStyle(item.key);
                 const Icon = style.icon;
-                return (
-                  <label
-                    key={item.key}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-elevated/50 px-2 py-2 text-left text-[11px] text-muted hover:text-ink has-[:checked]:border-lime/40 has-[:checked]:bg-lime/10 has-[:checked]:text-lime"
-                  >
-                    <input
-                      type="radio"
-                      name="topic"
-                      value={item.key}
-                      defaultChecked={item.key === "tech"}
-                      className="sr-only"
-                    />
-                    <Icon className="size-3.5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </label>
-                );
+                return {
+                  value: item.key,
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                  ),
+                };
               })}
-            </div>
+            />
           </div>
 
           <Field

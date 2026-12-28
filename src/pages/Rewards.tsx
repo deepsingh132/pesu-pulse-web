@@ -82,7 +82,7 @@ function RewardChip({
           : Crown;
   return (
     <span
-      title={source}
+      data-tooltip={source}
       className="inline-flex items-center gap-1.5 rounded-full border border-amber/25 bg-amber/[0.07] px-2.5 py-1 text-[10px] font-medium text-amber"
     >
       <Icon className="size-3" />

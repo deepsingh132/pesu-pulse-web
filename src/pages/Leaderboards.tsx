@@ -28,6 +28,7 @@ import {
   Toggle,
   cx,
 } from "../components/ui";
+import { Select } from "../components/controls";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { relativeTime, shortDate } from "../lib/format";
@@ -234,21 +235,19 @@ function VisibilityPanel({
         />
         {optIn ? (
           <>
-            <Field
+            <Select
               label="Display as"
-              hint="Your real name only comes from your PESU profile display name. Email and SRN are never shown."
+              helper="Your real name only comes from your PESU profile display name. Email and SRN are never shown."
+              value={display}
+              onChange={(event) =>
+                setDisplay(event.target.value as "name" | "alias")
+              }
+              sheetTitle="Display as"
+              sheetSubtitle="Choose how you appear on the leaderboard"
             >
-              <select
-                value={display}
-                onChange={(event) =>
-                  setDisplay(event.target.value as "name" | "alias")
-                }
-                className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-              >
-                <option value="name">My display name</option>
-                <option value="alias">Anonymous alias</option>
-              </select>
-            </Field>
+              <option value="name">My display name</option>
+              <option value="alias">Anonymous alias</option>
+            </Select>
             {display === "alias" ? (
               <Field
                 label="Alias"

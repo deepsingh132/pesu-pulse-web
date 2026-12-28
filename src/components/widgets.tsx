@@ -644,7 +644,7 @@ export function GradesCard({ results, className }: { results: ResultsPayload | n
               <span
                 key={subject.subject_code}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-elevated/40 px-2 py-1 text-[11px]"
-                title={subject.subject_name}
+                data-tooltip={subject.subject_name} data-tooltip-variant="overflow"
               >
                 <span className="max-w-[110px] truncate text-muted">
                   {subject.subject_code}

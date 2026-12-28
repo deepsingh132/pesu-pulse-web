@@ -8,6 +8,7 @@ import { relativeTime, shortDate } from "../lib/format";
 import type { AuthSession, AuthSessionsPayload } from "../lib/types";
 import { useApi } from "../lib/useApi";
 import { Badge, Button, Card, CardHeader, EmptyState, Skeleton } from "./ui";
+import { confirmDialog } from "./controls";
 
 function deviceLabel(session: AuthSession): string {
   if (session.current) return "This device";
@@ -63,13 +64,14 @@ export function ActiveSessions() {
   const others = sessions.filter((session) => !session.current);
 
   async function revoke(session: AuthSession) {
-    if (
-      !window.confirm(
-        `Sign out ${deviceLabel(session)}? That device will need to sign in again.`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: `Sign out ${deviceLabel(session)}?`,
+      subtitle: "That device will need to sign in again.",
+      icon: LogOut,
+      tone: "amber",
+      confirmLabel: "Sign out device",
+    });
+    if (!confirmed) return;
     setBusy(session.id);
     try {
       await api.post(`/auth/sessions/${encodeURIComponent(session.id)}/revoke`);
@@ -83,13 +85,15 @@ export function ActiveSessions() {
   }
 
   async function revokeOthers() {
-    if (
-      !window.confirm(
-        `Sign out ${others.length} other device${others.length === 1 ? "" : "s"}? This device stays signed in.`,
-      )
-    ) {
-      return;
-    }
+    const count = `${others.length} other device${others.length === 1 ? "" : "s"}`;
+    const confirmed = await confirmDialog({
+      title: `Sign out ${count}?`,
+      subtitle: "This device stays signed in.",
+      icon: LogOut,
+      tone: "amber",
+      confirmLabel: "Sign out others",
+    });
+    if (!confirmed) return;
     setBusy("others");
     try {
       const result = await api.post<{ revoked: number }>(
@@ -108,13 +112,20 @@ export function ActiveSessions() {
   }
 
   async function signOutEverywhere() {
-    if (
-      !window.confirm(
-        "Sign out every device, including this one? You will need to sign in again.",
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: "Sign out every device?",
+      subtitle: "Including this one.",
+      callout: {
+        title: "You will need to sign in again.",
+        body: "Every active session is revoked immediately, including this browser and the Android app.",
+        tone: "danger",
+      },
+      icon: ShieldOff,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Sign out everywhere",
+    });
+    if (!confirmed) return;
     setBusy("all");
     try {
       await logoutEverywhere();

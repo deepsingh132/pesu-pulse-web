@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   Download,
   ExternalLink,
-  FileText,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -16,10 +15,12 @@ import {
   AnnotationList,
   AnnotationOverlay,
   AnnotationToolbar,
+  annotationKindLabel,
   type AnnotationTool,
 } from "../components/PdfAnnotations";
-import { Button, Card, EmptyState, Skeleton } from "../components/ui";
+import { Button, Card, EmptyState, Skeleton, cx } from "../components/ui";
 import { useToast } from "../context/Toast";
+import { confirmDialog } from "../components/controls";
 import { ApiError, api } from "../lib/api";
 import type { PdfAnnotation } from "../lib/types";
 
@@ -64,6 +65,9 @@ export function MaterialViewerPage() {
   );
   const [eraserSize, setEraserSize] = useState(28);
   const [annotationsHidden, setAnnotationsHidden] = useState(false);
+  const [annotationFilter, setAnnotationFilter] = useState<
+    "all" | "highlight" | "note" | "draw"
+  >("all");
   const [listOpen, setListOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingAnnotation, setEditingAnnotation] =
@@ -471,7 +475,18 @@ export function MaterialViewerPage() {
   }
 
   async function deleteAnnotation(annotation: PdfAnnotation) {
-    if (!window.confirm(`Delete this ${annotation.kind}?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete this ${annotation.kind}?`,
+      callout: {
+        title: "This cannot be undone.",
+        body: `The ${annotation.kind} will be removed from this document.`,
+        tone: "danger",
+      },
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: `Delete ${annotation.kind}`,
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/materials/annotations/${annotation.id}`);
       setAnnotations((rows) => rows.filter((row) => row.id !== annotation.id));
@@ -534,159 +549,340 @@ export function MaterialViewerPage() {
     );
   }
 
+  const sortedAnnotations = sortAnnotations(annotations);
+  const filterCounts = {
+    all: sortedAnnotations.length,
+    highlight: sortedAnnotations.filter((row) => row.kind === "highlight").length,
+    note: sortedAnnotations.filter((row) => row.kind === "note").length,
+    draw: sortedAnnotations.filter((row) => row.kind === "draw").length,
+  };
+  const filteredAnnotations =
+    annotationFilter === "all"
+      ? sortedAnnotations
+      : sortedAnnotations.filter((row) => row.kind === annotationFilter);
+
+  const annotationsPanel = (
+    <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
+      <div className="flex items-center justify-between gap-2 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[15px] font-semibold leading-5 text-ink">
+            Annotations
+          </h2>
+          <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium leading-[14px] text-muted">
+            {annotations.length}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => requestNote(current, { x: 0.5, y: 0.5 })}
+          className="flex size-7 items-center justify-center rounded-lg border border-line bg-elevated text-muted transition hover:text-ink"
+          aria-label="Add note on this page"
+          data-tooltip="Add note on this page"
+        >
+          +
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5 px-4 pb-3">
+        {(
+          [
+            ["all", "All", filterCounts.all],
+            ["highlight", "Highlights", filterCounts.highlight],
+            ["note", "Notes", filterCounts.note],
+            ["draw", "Drawings", filterCounts.draw],
+          ] as const
+        ).map(([key, label, count]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={annotationFilter === key}
+            onClick={() => setAnnotationFilter(key)}
+            className={cx(
+              "rounded-full border px-2 py-0.5 text-[10px] font-medium leading-[14px] transition",
+              annotationFilter === key
+                ? "border-lime/30 bg-lime/10 text-lime"
+                : "border-line bg-elevated/50 text-muted hover:text-ink",
+            )}
+          >
+            {label} · {count}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-[420px] divide-y divide-line/60 overflow-y-auto border-t border-line">
+        {annotationFilter !== "all" && filteredAnnotations.length === 0 ? (
+          <p className="px-4 py-5 text-center text-[10px] text-dim">
+            No {annotationKindLabel(annotationFilter).toLowerCase()} annotations
+            yet.
+          </p>
+        ) : sortedAnnotations.length === 0 ? (
+          <p className="px-4 py-5 text-center text-[10px] leading-4 text-dim">
+            Nothing yet. Pick Highlight, Note or Draw on the page to mark it up.
+          </p>
+        ) : (
+          filteredAnnotations.slice(0, 8).map((annotation) => (
+            <button
+              key={annotation.id}
+              type="button"
+              onClick={() => goToPage(annotation.page)}
+              className="flex w-full gap-2.5 px-4 py-2.5 text-left transition hover:bg-elevated/40"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-0.5 h-7 w-1 shrink-0 rounded-full"
+                style={{ backgroundColor: annotation.color }}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-semibold leading-[14px] text-ink">
+                    Page {annotation.page}
+                  </span>
+                  <span className="rounded-full bg-elevated px-1.5 py-0.5 text-[8px] font-medium leading-3 text-muted">
+                    {annotationKindLabel(annotation.kind)}
+                  </span>
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-[10px] leading-[14px] text-muted">
+                  {annotation.body || "No note text"}
+                </span>
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[10px] leading-[14px] text-dim">
+        <span>
+          Showing {Math.min(filteredAnnotations.length, 8)} of{" "}
+          {sortedAnnotations.length}
+        </span>
+        <button
+          type="button"
+          onClick={() => setListOpen(true)}
+          className="font-semibold text-sky hover:underline"
+        >
+          View all →
+        </button>
+      </div>
+    </section>
+  );
+
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <header className="flex items-start gap-2.5">
         <Link
           to="/materials"
-          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
+          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition hover:bg-elevated hover:text-ink"
           aria-label="Back to course materials"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-dim">
-            <FileText className="size-3" aria-hidden="true" /> PDF reader
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="min-w-0 truncate text-[18px] font-semibold leading-6 tracking-[-0.01em] text-ink sm:text-[22px] sm:leading-7">
+              {title}
+            </h1>
+            <span className="rounded-full bg-elevated px-2 py-0.5 text-[9px] font-semibold uppercase leading-3 tracking-[0.06em] text-muted">
+              PDF
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim sm:text-[11px]">
+            {pages
+              ? `${pages} page${pages === 1 ? "" : "s"} · Page ${current} of ${pages}`
+              : "Course material · PDF"}
           </p>
-          <h1 className="truncate text-sm font-semibold text-ink">{title}</h1>
-        </div>
-        <span className="shrink-0 font-mono text-[11px] text-muted">
-          {pages ? `${current} / ${pages}` : "—"}
-        </span>
-        <a
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
-          aria-label="Open the original file"
-        >
-          <ExternalLink className="size-4" aria-hidden="true" />
-        </a>
-        <Link
-          to={aiHref}
-          className="tap-target flex items-center justify-center rounded-full border border-sky/40 bg-sky/10 text-sky transition hover:bg-sky/15"
-          aria-label="Ask AI about this page"
-          title="Ask AI about this page"
-        >
-          <Sparkles className="size-4" aria-hidden="true" />
-        </Link>
-        <a
-          href={downloadHref}
-          className="tap-target flex items-center justify-center rounded-full border border-line text-muted transition hover:bg-elevated hover:text-ink"
-          aria-label="Download this file"
-        >
-          <Download className="size-4" aria-hidden="true" />
-        </a>
-      </div>
-
-      {pdf && !annotationsLoading && docId ? (
-        <div className="space-y-1.5">
-          <AnnotationToolbar
-            tool={tool}
-            onTool={(next) => {
-              if (next !== "read") setAnnotationsHidden(false);
-              setTool(next);
-            }}
-            color={annotationColor}
-            onColor={setAnnotationColor}
-            count={annotations.length}
-            hidden={annotationsHidden}
-            eraserSize={eraserSize}
-            onEraserSize={setEraserSize}
-            onToggleHidden={() => {
-              setAnnotationsHidden((hidden) => !hidden);
-              setTool("read");
-            }}
-            onOpenList={() => setListOpen(true)}
-          />
-          {tool !== "read" && !annotationsLoading ? (
-            <p className="px-1 text-[10px] text-dim">
-              {tool === "highlight"
-                ? "Drag a box over the passage you want to highlight."
-                : tool === "note"
-                  ? "Tap anywhere on a page to place a note."
-                  : tool === "erase"
-                    ? "Drag over any highlight, note or drawing to erase it."
-                    : "Draw on the page with your finger, pen or mouse."}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {pages ? (
-        <div
-          className="h-1 overflow-hidden rounded-full bg-line"
-          role="progressbar"
-          aria-label="Reading progress"
-          aria-valuemin={0}
-          aria-valuemax={pages}
-          aria-valuenow={current}
-        >
-          <div className="h-full bg-lime transition-[width]" style={{ width: `${progress}%` }} />
-        </div>
-      ) : null}
-
-      {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-[60vh] w-full" />
-        </div>
-      ) : notPdf ? (
-        <Card>
-          <EmptyState
-            title="This file is not a PDF"
-            body="Slides and notes in PowerPoint or Word format open in their own viewer. Download it for offline reading, or open the original."
-            action={
-              <a href={href} target="_blank" rel="noreferrer">
-                <Button>Open file</Button>
-              </a>
-            }
-          />
-        </Card>
-      ) : error ? (
-        <Card>
-          <EmptyState
-            title="Could not open this PDF"
-            body={error}
-            action={
-              <a href={href} target="_blank" rel="noreferrer">
-                <Button variant="secondary">Open the original</Button>
-              </a>
-            }
-          />
-        </Card>
-      ) : pdf ? (
-        <div
-          ref={scrollRef}
-          data-pdf-scroll
-          onScroll={onScroll}
-          className="h-[calc(100dvh-12rem)] overflow-auto rounded-2xl border border-line bg-elevated/40 p-2 sm:p-3"
-        >
-          <div className="mx-auto flex max-w-3xl flex-col gap-3">
-            {Array.from({ length: pages }, (_, index) => {
-              const number = index + 1;
-              return (
-                <PdfPage
-                  key={number}
-                  pdf={pdf}
-                  number={number}
-                  register={registerPage}
-                  annotations={annotations}
-                  tool={tool}
-                  color={annotationColor}
-                  hidden={annotationsHidden}
-                  eraserSize={eraserSize}
-                  onCreate={(input) =>
-                    void createAnnotation({ ...input, page: number })
-                  }
-                  onErase={(input) => void applyEraseGeometry(input)}
-                  onRequestNote={requestNote}
-                  onOpen={openAnnotation}
-                />
-              );
-            })}
+          <div className="mt-2 flex flex-wrap items-center gap-2 sm:hidden">
+            <Link
+              to={aiHref}
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-sky/30 bg-sky/10 px-2.5 text-[11px] font-semibold leading-4 text-sky"
+            >
+              <Sparkles className="size-3.5" aria-hidden="true" /> Ask AI about
+              page
+            </Link>
+            <a
+              href={downloadHref}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[10px] border border-line bg-elevated px-2.5 text-[11px] font-semibold leading-4 text-ink"
+              aria-label="Download this file"
+            >
+              <Download className="size-3.5" aria-hidden="true" /> Download
+            </a>
+            <a
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="flex size-8 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted"
+              aria-label="Open the original file"
+            >
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
-      ) : null}
+        <div className="hidden shrink-0 items-center gap-2 sm:flex">
+          <span className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[10px] leading-[14px] text-muted">
+            {pages ? `${current} / ${pages}` : "—"}
+          </span>
+          <Link
+            to={aiHref}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-sky/30 bg-sky/10 px-3 text-[11px] font-semibold leading-4 text-sky transition hover:bg-sky/15"
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" /> Ask AI about
+            page
+          </Link>
+          <a
+            href={downloadHref}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-elevated px-3 text-[11px] font-semibold leading-4 text-ink transition hover:bg-hover"
+            aria-label="Download this file"
+          >
+            <Download className="size-3.5" aria-hidden="true" /> Download
+          </a>
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="flex size-9 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted transition hover:text-ink"
+            aria-label="Open the original file"
+          >
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_316px]">
+        <div className="min-w-0 space-y-3">
+          {pdf && !annotationsLoading && docId ? (
+            <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+              <AnnotationToolbar
+                tool={tool}
+                onTool={(next) => {
+                  if (next !== "read") setAnnotationsHidden(false);
+                  setTool(next);
+                }}
+                color={annotationColor}
+                onColor={setAnnotationColor}
+                count={annotations.length}
+                hidden={annotationsHidden}
+                eraserSize={eraserSize}
+                onEraserSize={setEraserSize}
+                onToggleHidden={() => {
+                  setAnnotationsHidden((hidden) => !hidden);
+                  setTool("read");
+                }}
+                onOpenList={() => setListOpen(true)}
+              />
+              <p
+                className={cx(
+                  "border-b border-line/60 px-3 py-2 text-[10px] leading-[14px]",
+                  tool === "erase"
+                    ? "bg-danger/[0.06] text-danger"
+                    : tool !== "read"
+                      ? "bg-lime/[0.06] text-lime"
+                      : "text-dim",
+                )}
+              >
+                {tool === "highlight"
+                  ? "Highlight mode — drag over the passage to highlight it."
+                  : tool === "note"
+                    ? "Note mode — tap anywhere on a page to place a note."
+                    : tool === "draw"
+                      ? "Draw mode — draw on the page with your finger, pen or mouse."
+                      : tool === "erase"
+                        ? "Erase mode — drag over any highlight, note or drawing to remove it."
+                        : annotationsHidden
+                          ? "Annotations are hidden on this page."
+                          : "Read mode — scroll and open any annotation."}
+              </p>
+              <div className="flex items-center justify-between gap-2 px-4 py-2 font-mono text-[10px] leading-[14px] text-dim">
+                <span>
+                  Page {current} of {pages || "—"}
+                </span>
+                <span>{Math.round(progress)}% read</span>
+              </div>
+            </div>
+          ) : null}
+
+          {pages ? (
+            <div
+              className="h-1 overflow-hidden rounded-full bg-line"
+              role="progressbar"
+              aria-label="Reading progress"
+              aria-valuemin={0}
+              aria-valuemax={pages}
+              aria-valuenow={current}
+            >
+              <div
+                className="h-full bg-lime transition-[width]"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          ) : null}
+
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-[60vh] w-full rounded-[14px]" />
+            </div>
+          ) : notPdf ? (
+            <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+              <EmptyState
+                title="This file is not a PDF"
+                body="Slides and notes in PowerPoint or Word format open in their own viewer. Download it for offline reading, or open the original."
+                action={
+                  <a href={href} target="_blank" rel="noreferrer">
+                    <Button>Open file</Button>
+                  </a>
+                }
+              />
+            </div>
+          ) : error ? (
+            <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
+              <EmptyState
+                title="Could not open this PDF"
+                body={error}
+                action={
+                  <a href={href} target="_blank" rel="noreferrer">
+                    <Button variant="secondary">Open the original</Button>
+                  </a>
+                }
+              />
+            </div>
+          ) : pdf ? (
+            <div
+              ref={scrollRef}
+              data-pdf-scroll
+              onScroll={onScroll}
+              tabIndex={0}
+              aria-label="PDF pages"
+              className="h-[calc(100dvh-18rem)] overflow-auto rounded-[14px] border border-line bg-elevated/40 p-3 sm:p-4"
+            >
+              <div className="mx-auto flex max-w-3xl flex-col gap-4">
+                {Array.from({ length: pages }, (_, index) => {
+                  const number = index + 1;
+                  return (
+                    <PdfPage
+                      key={number}
+                      pdf={pdf}
+                      number={number}
+                      register={registerPage}
+                      annotations={annotations}
+                      tool={tool}
+                      color={annotationColor}
+                      hidden={annotationsHidden}
+                      eraserSize={eraserSize}
+                      onCreate={(input) =>
+                        void createAnnotation({ ...input, page: number })
+                      }
+                      onErase={(input) => void applyEraseGeometry(input)}
+                      onRequestNote={requestNote}
+                      onOpen={openAnnotation}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="min-w-0 lg:sticky lg:top-4">{annotationsPanel}</div>
+      </div>
+
+      <p className="text-[10px] leading-[14px] text-dim">
+        PDFs stream on demand. Annotations sync privately to your account.
+      </p>
 
       <AnnotationEditor
         open={editorOpen}
@@ -709,7 +905,7 @@ export function MaterialViewerPage() {
       <AnnotationList
         open={listOpen}
         onClose={() => setListOpen(false)}
-        annotations={sortAnnotations(annotations)}
+        annotations={sortedAnnotations}
         currentPage={current}
         onAddNote={(page) => {
           setListOpen(false);
@@ -728,6 +924,7 @@ export function MaterialViewerPage() {
       />
     </div>
   );
+
 }
 
 function PdfPage({

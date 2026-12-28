@@ -199,7 +199,7 @@ function EmailChip({
 }) {
   return (
     <span
-      title={email}
+      data-tooltip={email} data-tooltip-variant="overflow"
       className={`inline-flex h-[30px] max-w-full items-center gap-1.5 rounded-lg border bg-canvas px-2.5 ${
         verified ? "border-success-border" : "border-line"
       }`}
@@ -801,7 +801,7 @@ export function AccessGate() {
           <div className="mt-3 flex w-full flex-col items-start gap-[3px] whitespace-nowrap text-[11px] leading-[14px] text-dim md:flex-row md:items-center md:justify-between md:gap-4">
             <p
               className="max-w-full truncate"
-              title={`Signed in as ${user.email}`}
+              data-tooltip={`Signed in as ${user.email}`} data-tooltip-variant="overflow"
             >
               Signed in as {middleEllipsis(user.email, 46)}
             </p>

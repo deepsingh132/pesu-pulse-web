@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  ChevronDown,
   Loader2,
   MessageCircle,
   Plus,
@@ -13,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ByokManager } from "./ByokManager";
+import { Select, confirmDialog } from "./controls";
 import { Jago } from "./Jago";
 import { ErrorState, Modal, ModalButton, Skeleton, cx } from "./ui";
 import { ApiError, api } from "../lib/api";
@@ -180,7 +180,20 @@ export function AiTutorChat({
   }
 
   async function removeThread(thread: AiChatThread) {
-    if (!window.confirm(`Delete “${thread.title}”? This cannot be undone.`)) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this chat?",
+      subtitle: `“${thread.title}”`,
+      callout: {
+        title: "This cannot be undone.",
+        body: "The chat thread and all its messages will be deleted.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete chat",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/ai/threads/${thread.id}`);
       if (activeId === thread.id) newChat();
@@ -408,29 +421,24 @@ export function AiTutorChat({
 
         <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 lg:px-[18px]">
           {subjects.length > 1 ? (
-            <label className="relative inline-flex min-w-0 items-center">
-              <BookOpen
-                className="pointer-events-none absolute left-2.5 size-3 text-muted"
-                aria-hidden="true"
-              />
-              <select
-                aria-label="Subject context"
-                value={subjectId}
-                onChange={(event) => setSubjectId(Number(event.target.value))}
-                className="h-7 max-w-[190px] appearance-none truncate rounded-[8px] border border-line bg-elevated pl-7 pr-6 text-[11px] font-medium text-ink outline-none focus:border-sky/60 lg:max-w-[230px]"
-              >
-                <option value={0}>All indexed subjects</option>
-                {subjects.map((subject) => (
-                  <option key={subject.subject_id} value={subject.subject_id}>
-                    {subject.title} ({subject.code})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-2 size-3 text-dim"
-                aria-hidden="true"
-              />
-            </label>
+            <Select
+              ariaLabel="Subject context"
+              hideLabel
+              dense
+              leadingIcon={BookOpen}
+              value={subjectId}
+              onChange={(event) => setSubjectId(Number(event.target.value))}
+              sheetTitle="Subject context"
+              sheetSubtitle="Answers use the selected subject's indexed materials"
+              className="w-[190px] max-w-full min-w-0 lg:w-[230px]"
+            >
+              <option value={0}>All indexed subjects</option>
+              {subjects.map((subject) => (
+                <option key={subject.subject_id} value={subject.subject_id}>
+                  {subject.title} ({subject.code})
+                </option>
+              ))}
+            </Select>
           ) : (
             <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-line bg-elevated px-2.5 text-[11px] font-medium text-ink">
               <BookOpen className="size-3 text-muted" aria-hidden="true" />

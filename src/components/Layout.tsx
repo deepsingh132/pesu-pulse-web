@@ -510,7 +510,9 @@ export function Layout() {
             type="button"
             data-tour="search"
             aria-keyshortcuts="Control+K Meta+K /"
-            title="Search (⌘K / Ctrl K)"
+            data-tooltip="Search"
+            data-tooltip-variant="shortcut"
+            data-tooltip-shortcut="⌘K|Ctrl K"
             onClick={() => setPaletteOpen(true)}
             className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-elevated px-2.5 text-left text-xs font-medium leading-4 text-muted transition hover:bg-hover hover:text-ink"
           >
@@ -529,7 +531,7 @@ export function Layout() {
             aria-label={`Switch to ${
               resolvedTheme === "light" ? "dark" : "light"
             } mode`}
-            title={`${resolvedTheme === "light" ? "Light" : "Dark"} mode${
+            data-tooltip={`${resolvedTheme === "light" ? "Light" : "Dark"} mode${
               themeMode === "system" ? " (system)" : ""
             } — switch to ${resolvedTheme === "light" ? "dark" : "light"}`}
             className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted transition hover:bg-hover hover:text-ink"
@@ -587,7 +589,7 @@ export function Layout() {
             <button
               type="button"
               aria-label="Sign out"
-              title="Sign out"
+              data-tooltip="Sign out"
               onClick={() => void logout()}
               className="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-dim transition hover:bg-elevated hover:text-danger"
             >

@@ -19,10 +19,11 @@ import {
   TriangleAlert,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { cx } from "../components/ui";
+import { Disclosure } from "../components/controls";
 import { useTheme } from "../lib/theme";
 
 const REPO = "https://github.com/deepsingh132/pesu-pulse-privacy-core";
@@ -214,7 +215,7 @@ function TrustThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={`Switch to ${next} mode`}
-      title={`${resolved === "light" ? "Light" : "Dark"} mode${
+      data-tooltip={`${resolved === "light" ? "Light" : "Dark"} mode${
         mode === "system" ? " (system)" : ""
       } — switch to ${next}`}
       className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-line bg-elevated text-muted transition hover:bg-hover hover:text-ink lg:size-[34px]"
@@ -314,32 +315,14 @@ function FaqItem({
   item: { q: string; a: string };
   defaultOpen?: boolean;
 }) {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    if (defaultOpen && detailsRef.current) {
-      detailsRef.current.open = true;
-    }
-  }, [defaultOpen]);
-
   return (
-    <details
-      ref={detailsRef}
-      className="group overflow-hidden rounded-[10px] border border-line bg-surface open:border-success-border"
+    <Disclosure
+      title={item.q}
+      defaultOpen={defaultOpen}
+      className="ctl-disclosure--lg"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 px-3 py-[9px] text-[12px] leading-4 text-muted marker:hidden lg:px-3.5 lg:text-[14px] [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1 font-medium group-open:font-semibold group-open:text-ink">
-          {item.q}
-        </span>
-        <ChevronDown
-          className="size-[14px] shrink-0 text-dim transition-transform duration-200 group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <p className="border-t border-line px-3 pb-2.5 pt-[9px] text-[11px] leading-[1.45] text-muted lg:px-3.5 lg:pb-[11px] lg:text-[14px] lg:leading-[1.55]">
-        {item.a}
-      </p>
-    </details>
+      <p className="m-0">{item.a}</p>
+    </Disclosure>
   );
 }
 

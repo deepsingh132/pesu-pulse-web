@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { ApprovalWelcomeToast } from "./components/ApprovalWelcomeToast";
+import { ControlsHost, ControlTooltipLayer } from "./components/controls";
 import { Layout } from "./components/Layout";
 import { InstallNudge } from "./components/InstallNudge";
 import { useAuth } from "./context/Auth";
@@ -41,6 +42,7 @@ import { LoginPage } from "./pages/Login";
 import { VerifyEmailPage } from "./pages/VerifyEmail";
 import { ResultsPage } from "./pages/Results";
 import { SettingsPage } from "./pages/Settings";
+import { StoryPage } from "./pages/StoryPage";
 import { DeckPage, ReviewPage, StudyPage } from "./pages/Study";
 import { DuelJoinPage, DuelRoomPage, DuelsPage } from "./pages/Duels";
 import { AnkiPromptPage } from "./pages/AnkiPrompt";
@@ -99,6 +101,8 @@ export default function App() {
     <>
       <ApprovalWelcomeToast />
       <InstallNudge />
+      <ControlsHost />
+      <ControlTooltipLayer />
       <Routes>
       <Route path="/login" element={loading ? <Splash /> : <LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -145,6 +149,7 @@ export default function App() {
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/ops" element={<AdminOpsPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="stories/:storyId" element={<StoryPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

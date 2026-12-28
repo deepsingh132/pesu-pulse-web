@@ -877,11 +877,11 @@ export function PostMatchCelebration({
               {stacked.map((item) => (
                 <span
                   key={item.id}
-                  title={
+                  data-tooltip={
                     item.senders.length
                       ? `From ${item.senders.join(", ")}`
                       : undefined
-                  }
+                  } data-tooltip-variant="overflow"
                   className={cx(
                     "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-4",
                     TONE_CHIP[item.tone],

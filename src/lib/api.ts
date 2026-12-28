@@ -100,7 +100,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         return cached.data;
       }
     }
-    throw await readError(response);
+    const error = await readError(response);
+    if (
+      error.status === 403 &&
+      (error.code === "mfa_step_up_required" ||
+        error.code === "mfa_enrollment_required")
+    ) {
+      window.dispatchEvent(new Event("pesu:staff-mfa-required"));
+    }
+    throw error;
   }
 
   markFresh();

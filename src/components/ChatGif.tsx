@@ -193,7 +193,7 @@ export function ChatGifButton({
         onClick={() => setOpen(true)}
         disabled={disabled}
         aria-label="Send a GIF"
-        title="Send a GIF"
+        data-tooltip="Send a GIF"
         className={cx(
           "tap-target flex shrink-0 items-center justify-center border border-line text-muted transition hover:bg-elevated hover:text-ink disabled:opacity-50",
           compact
@@ -289,7 +289,7 @@ export function ChatGifButton({
                           setUrl(result.url);
                           setPreviewError(false);
                         }}
-                        title={result.title}
+                        data-tooltip={result.title} data-tooltip-variant="overflow"
                         aria-label={`Use GIF: ${result.title}`}
                         className={cx(
                           "overflow-hidden rounded-[8px] border-2 bg-elevated transition",

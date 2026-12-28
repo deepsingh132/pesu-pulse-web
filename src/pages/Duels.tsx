@@ -38,6 +38,7 @@ import {
   Skeleton,
   cx,
 } from "../components/ui";
+import { Select } from "../components/controls";
 import { useToast } from "../context/Toast";
 import { LobbyChatPanel, PostMatchCelebration } from "../components/DuelLive";
 import { InlineCodeText, QuestionText } from "../components/QuestionText";
@@ -726,26 +727,24 @@ export function DuelsPage() {
                       : "Multi-versus lets you invite 2–7 classmates for a 3–8 player lobby."}
                   </p>
                 </fieldset>
-                <Field
+                <Select
                   label="Deck"
-                  hint="Only card questions and answers are shared for this match. Correct answers use imported options or related card answers as distractors."
+                  helper="Only card questions and answers are shared for this match. Correct answers use imported options or related card answers as distractors."
+                  value={deckId}
+                  onChange={(event) => {
+                    setDeckId(event.target.value);
+                    setUnit("");
+                  }}
+                  sheetTitle="Deck"
+                  sheetSubtitle="Only card questions and answers are shared for this match"
                 >
-                  <select
-                    value={deckId}
-                    onChange={(event) => {
-                      setDeckId(event.target.value);
-                      setUnit("");
-                    }}
-                    className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                  >
-                    {playable.map((deck: DuelDeck) => (
-                      <option key={deck.id} value={deck.id}>
-                        {deck.title} · {deck.active_count} cards
-                        {deck.is_mine ? "" : ` · ${deck.author_name}`}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                  {playable.map((deck: DuelDeck) => (
+                    <option key={deck.id} value={deck.id}>
+                      {deck.title} · {deck.active_count} cards
+                      {deck.is_mine ? "" : ` · ${deck.author_name}`}
+                    </option>
+                  ))}
+                </Select>
                 {unitOptions.length > 1 ? (
                   <fieldset>
                     <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
@@ -771,7 +770,7 @@ export function DuelsPage() {
                           type="button"
                           aria-pressed={unit === option.unit}
                           disabled={!option.playable}
-                          title={
+                          data-tooltip={
                             option.playable
                               ? `Play only ${option.label.toLowerCase()} questions`
                               : `Needs at least ${rules.min_question_count} active cards with at least four different answers.`
@@ -820,66 +819,63 @@ export function DuelsPage() {
                   </Button>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
+                  <Select
                     label="Questions"
-                    hint={
+                    helper={
                       selectedUnit
                         ? `${selectedUnit.label} has ${selectedUnit.active_count} active cards.`
                         : "The deck must have at least this many active cards."
                     }
+                    value={questionCount}
+                    onChange={(event) =>
+                      setQuestionCount(Number(event.target.value))
+                    }
+                    sheetTitle="Questions"
+                    sheetSubtitle="How many questions to play in this match"
                   >
-                    <select
-                      value={questionCount}
-                      onChange={(event) =>
-                        setQuestionCount(Number(event.target.value))
-                      }
-                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                    >
-                      {questionOptions.map((count) => (
-                        <option key={count} value={count}>
-                          {count} questions
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Timer per question" hint="Seconds allowed per question.">
-                    <select
-                      value={secondsPerQuestion}
-                      onChange={(event) =>
-                        setSecondsPerQuestion(Number(event.target.value))
-                      }
-                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                    >
-                      {rules.seconds_per_question_options.map((seconds) => (
-                        <option key={seconds} value={seconds}>
-                          {seconds} seconds
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                    {questionOptions.map((count) => (
+                      <option key={count} value={count}>
+                        {count} questions
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Timer per question"
+                    helper="Seconds allowed per question."
+                    value={secondsPerQuestion}
+                    onChange={(event) =>
+                      setSecondsPerQuestion(Number(event.target.value))
+                    }
+                    sheetTitle="Timer per question"
+                    sheetSubtitle="Seconds allowed per question"
+                  >
+                    {rules.seconds_per_question_options.map((seconds) => (
+                      <option key={seconds} value={seconds}>
+                        {seconds} seconds
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 {mode === "duel" ? (
-                  <Field
+                  <Select
                     label="Opponent"
-                    hint={
+                    helper={
                       members.length
                         ? "A direct invite appears in their Pulse Duel page immediately."
                         : "No section classmates found. Leave blank to share a private lobby code instead."
                     }
+                    value={opponentId}
+                    onChange={(event) => setOpponentId(event.target.value)}
+                    sheetTitle="Opponent"
+                    sheetSubtitle="Pick a classmate or share the private lobby link"
                   >
-                    <select
-                      value={opponentId}
-                      onChange={(event) => setOpponentId(event.target.value)}
-                      className="w-full rounded-lg border border-line bg-elevated px-3 py-2 text-sm text-ink outline-none focus:border-lime/60"
-                    >
-                      <option value="">Anyone with the private lobby link</option>
-                      {members.map((member) => (
-                        <option key={member.id} value={member.id}>
-                          {member.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                    <option value="">Anyone with the private lobby link</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </Select>
                 ) : mode === "multi" ? (
                   <fieldset>
                     <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
@@ -2076,7 +2072,7 @@ export function DuelRoomPage() {
                 <Button
                   loading={busy === "start"}
                   disabled={!canStart}
-                  title={
+                  data-tooltip={
                     canStart
                       ? "Start the match with ready players"
                       : "At least 2 players must be ready to start"

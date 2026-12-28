@@ -249,7 +249,7 @@ export function TimetablePage() {
             {selectedRooms ? (
               <div
                 className="flex min-w-0 shrink-0 items-center gap-1 text-dim"
-                title={selectedRooms}
+                data-tooltip={selectedRooms} data-tooltip-variant="overflow"
               >
                 <MapPin
                   className="size-[11px] shrink-0"
@@ -292,7 +292,7 @@ export function TimetablePage() {
                         </p>
                         <p
                           className="truncate text-xs font-normal leading-[14px] text-dim"
-                          title={classMeta(entry)}
+                          data-tooltip={classMeta(entry)} data-tooltip-variant="overflow"
                         >
                           {classMeta(entry)}
                         </p>
@@ -351,7 +351,7 @@ export function TimetablePage() {
           {todayRooms ? (
             <div
               className="flex min-w-0 shrink-0 items-center gap-[5px] text-muted"
-              title={todayRooms}
+              data-tooltip={todayRooms} data-tooltip-variant="overflow"
             >
               <MapPin className="size-3 shrink-0" aria-hidden="true" />
               <span className="max-w-[220px] truncate text-xs font-medium leading-4">
@@ -435,7 +435,7 @@ export function TimetablePage() {
                             />
                             <p
                               className="min-w-0 truncate text-xs font-normal leading-[14px] text-dim sm:text-[10px]"
-                              title={classMeta(entry)}
+                              data-tooltip={classMeta(entry)} data-tooltip-variant="overflow"
                             >
                               {classMeta(entry)}
                             </p>

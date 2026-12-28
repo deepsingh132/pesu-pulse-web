@@ -55,6 +55,8 @@ describe("holiday decorations", () => {
     ).toBeInTheDocument();
     const images = document.querySelectorAll("img");
     expect(images.length).toBe(2);
+    expect(document.querySelectorAll("[data-holiday='tree-bulb']")).toHaveLength(12);
+    expect(document.querySelector("[data-holiday-tree-lights]")).not.toBeNull();
   });
 
   it("renders all 69 layered snow and ornament pieces", () => {

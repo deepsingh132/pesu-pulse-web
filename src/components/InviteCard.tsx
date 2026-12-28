@@ -3,6 +3,7 @@ import { useState } from "react";
 import QRCode from "react-qr-code";
 
 import { Badge, Button, Card, CardHeader, Skeleton } from "./ui";
+import { confirmDialog } from "./controls";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import type { PersonalInvitePayload } from "../lib/types";
@@ -54,9 +55,19 @@ export function InviteCard() {
   }
 
   async function regenerate() {
-    if (!window.confirm("Generate a new QR? The old invite link will stop working.")) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: "Generate a new QR?",
+      subtitle: "Your current invite QR and link will stop working.",
+      callout: {
+        title: "The old invite link will stop working.",
+        body: "Anyone who has not joined yet will need the new code or link.",
+        tone: "amber",
+      },
+      icon: RefreshCw,
+      tone: "amber",
+      confirmLabel: "Generate new QR",
+    });
+    if (!confirmed) return;
     setBusy(true);
     try {
       await api.post("/invites/me/regenerate");

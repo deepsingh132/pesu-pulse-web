@@ -10,7 +10,7 @@ export function ThemeToggleButton({ className = "" }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={`Switch to ${next} mode`}
-      title={`${resolved === "light" ? "Light" : "Dark"} mode${
+      data-tooltip={`${resolved === "light" ? "Light" : "Dark"} mode${
         mode === "system" ? " (system)" : ""
       } — switch to ${next}`}
       className={

@@ -299,7 +299,7 @@ export function ChatEmojiPicker({
         aria-label="Choose an emoji"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        title="Emoji"
+        data-tooltip="Emoji"
         className={cx(
           "tap-target flex items-center justify-center rounded-xl border transition",
           open

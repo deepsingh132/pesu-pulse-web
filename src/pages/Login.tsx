@@ -1,52 +1,24 @@
 import {
   Activity,
   ArrowRight,
-  BookOpen,
-  CalendarDays,
-  GraduationCap,
   KeyRound,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
+import { MobileLoginView, MobileMfaView } from "../components/AuthMobile";
 import { ThemeToggleButton } from "../components/ThemeToggle";
 import { Button, Field, Input } from "../components/ui";
 import { useAuth } from "../context/Auth";
 import { ApiError } from "../lib/api";
+import { LOGIN_FEATURES } from "../lib/loginFeatures";
 import {
   DISPLAY_NAME_MAX_LENGTH,
   normalizeDisplayName,
   validateDisplayName,
 } from "../lib/registration";
-
-const FEATURES = [
-  {
-    icon: CalendarDays,
-    title: "Today & attendance",
-    body: "Next class, bunk maths and absence alerts.",
-    tone: "text-lime",
-  },
-  {
-    icon: GraduationCap,
-    title: "Exams & seating",
-    body: "Countdown, block, terminal and last-hour pointers.",
-    tone: "text-amber",
-  },
-  {
-    icon: BookOpen,
-    title: "Materials & study",
-    body: "PDF search, flashcards, ESA papers and AI Tutor.",
-    tone: "text-lime",
-  },
-  {
-    icon: Users,
-    title: "Class & community",
-    body: "Section hub, chat, clubs and Pulse Duels.",
-    tone: "text-sky",
-  },
-] as const;
+import { useIsMobile } from "../lib/useIsMobile";
 
 function Brand() {
   return (
@@ -93,6 +65,7 @@ export function LoginPage() {
   const { user, login, register, verifyMfa } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const isMobile = useIsMobile(1024);
   const invitedCode = (searchParams.get("invite") ?? "").trim().toUpperCase();
   const rawNext = searchParams.get("next") || "/";
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
@@ -167,6 +140,22 @@ export function LoginPage() {
   }
 
   if (challenge) {
+    if (isMobile) {
+      return (
+        <MobileMfaView
+          otp={otp}
+          onOtpChange={setOtp}
+          error={error}
+          busy={mfaBusy}
+          onSubmit={verify}
+          onReset={() => {
+            setChallenge(null);
+            setOtp("");
+            setError(null);
+          }}
+        />
+      );
+    }
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-5 py-10">
         <div
@@ -235,6 +224,29 @@ export function LoginPage() {
     );
   }
 
+  if (isMobile) {
+    return (
+      <MobileLoginView
+        mode={mode}
+        onModeChange={(nextMode) => {
+          setMode(nextMode);
+          setError(null);
+        }}
+        email={email}
+        onEmailChange={setEmail}
+        password={password}
+        onPasswordChange={setPassword}
+        displayName={displayName}
+        onDisplayNameChange={setDisplayName}
+        invite={invite}
+        onInviteChange={setInvite}
+        busy={busy}
+        error={error}
+        onSubmit={submit}
+      />
+    );
+  }
+
   return (
     <div className="grid min-h-screen grid-cols-1 bg-canvas lg:grid-cols-[1.08fr_1fr]">
       <div className="fixed right-4 top-[calc(1rem+env(safe-area-inset-top))] z-50">
@@ -274,7 +286,7 @@ export function LoginPage() {
                 aria-hidden="true"
                 className="absolute bottom-8 left-8 top-8 w-px -translate-x-1/2 bg-line"
               />
-              {FEATURES.map(({ icon: Icon, title, body, tone }) => (
+              {LOGIN_FEATURES.map(({ icon: Icon, title, body, tone }) => (
                 <div key={title} className="relative flex gap-3 py-2.5">
                   <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lime">
                     <Icon className={`size-[15px] ${tone}`} strokeWidth={2} />

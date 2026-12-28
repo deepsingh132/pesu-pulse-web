@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   BellRing,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Compass,
   Download,
@@ -35,6 +34,16 @@ import { ByokManager } from "../components/ByokManager";
 import { ProgressPanel } from "../components/ProgressPanel";
 
 import { LinkPesuForm } from "../components/LinkPesuForm";
+import {
+  RangeSlider,
+  Select,
+  DateField,
+  TimeField,
+  QuietHoursField,
+  NumberStepper,
+  Disclosure,
+  confirmDialog,
+} from "../components/controls";
 import {
   currentPushEndpoint,
   enableChatNotifications,
@@ -76,6 +85,20 @@ import type {
   SettingsPayload,
 } from "../lib/types";
 import { useApi } from "../lib/useApi";
+
+function timezoneAbbr(timeZone: string | undefined): string | undefined {
+  if (!timeZone) return undefined;
+  try {
+    const parts = new Intl.DateTimeFormat("en-IN", {
+      timeZone,
+      timeZoneName: "short",
+    }).formatToParts(new Date());
+    const zone = parts.find((part) => part.type === "timeZoneName")?.value;
+    return zone && /^[A-Za-z]{2,5}$/.test(zone) ? zone : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const FEATURES: {
   key: FeatureKey;
@@ -310,6 +333,10 @@ export function SettingsPage() {
   }
 
   async function saveQuietHours() {
+    if (quietStart === quietEnd) {
+      toast.push("Quiet hours can't start and end at the same time.", "error");
+      return;
+    }
     const cap = Math.max(0, Math.min(100, Number(dailyCap) || 25));
     setDailyCap(String(cap));
     await patch(
@@ -421,7 +448,19 @@ export function SettingsPage() {
   }
 
   async function unlink() {
-    if (!window.confirm("Unlink PESU Academy? All cached attendance is deleted.")) return;
+    const confirmed = await confirmDialog({
+      title: "Unlink PESU Academy?",
+      callout: {
+        title: "This cannot be undone.",
+        body: "All cached attendance and linked PESU data are deleted. You can link again later.",
+        tone: "danger",
+      },
+      icon: UserX,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Unlink account",
+    });
+    if (!confirmed) return;
     setBusy("unlink");
     try {
       await api.del("/pesu/link");
@@ -641,18 +680,14 @@ export function SettingsPage() {
         <Pill tone="lime">Approved</Pill>
       </div>
 
-      <div className="space-y-1 lg:hidden">
-        <label
-          htmlFor="settings-category"
-          className="block text-[10px] font-semibold uppercase leading-3 tracking-[0.08em] text-dim"
-        >
-          Settings section
-        </label>
-        <select
+      <div className="lg:hidden">
+        <Select
           id="settings-category"
+          label="Settings section"
           value={activeSection}
           onChange={(event) => selectSection(event.target.value)}
-          className="h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-[13px] font-medium leading-[18px] text-ink outline-none focus:border-lime/60"
+          sheetTitle="Settings section"
+          sheetSubtitle="Switch settings category"
         >
           <option value="overview">Overview — all settings</option>
           <option value="account">Account &amp; PESU</option>
@@ -664,7 +699,7 @@ export function SettingsPage() {
           <option value="appearance">Appearance</option>
           <option value="data">Data &amp; account</option>
           <option value="trust">Trust &amp; privacy</option>
-        </select>
+        </Select>
       </div>
 
       <div className="flex items-start gap-4">
@@ -997,95 +1032,60 @@ export function SettingsPage() {
               }
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <div className="flex items-center justify-between text-[12px] leading-4">
-                    <span className="font-medium text-muted">Target attendance</span>
-                    <span className="font-semibold text-lime">{target}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label="Target attendance percentage"
-                    min={50}
-                    max={95}
-                    step={1}
-                    value={target}
-                    onChange={(event) => setTarget(Number(event.target.value))}
-                    className="settings-range mt-1.5 w-full"
-                    style={
-                      {
-                        "--range-color": "var(--color-lime)",
-                        "--range-fill": `${((target - 50) / 45) * 100}%`,
-                      } as React.CSSProperties
-                    }
-                  />
-                  <p className="mt-1 text-[10px] leading-[14px] text-dim">
-                    PESU requires 75%. Keep a safety margin.
-                  </p>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between text-[12px] leading-4">
-                    <span className="font-medium text-muted">Alert me below</span>
-                    <span className="font-semibold text-amber">{threshold}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    aria-label="Alert threshold percentage"
-                    min={40}
-                    max={100}
-                    step={1}
-                    value={threshold}
-                    onChange={(event) => setThreshold(Number(event.target.value))}
-                    className="settings-range mt-1.5 w-full"
-                    style={
-                      {
-                        "--range-color": "var(--color-amber)",
-                        "--range-fill": `${((threshold - 40) / 60) * 100}%`,
-                      } as React.CSSProperties
-                    }
-                  />
-                  <p className="mt-1 text-[10px] leading-[14px] text-dim">
-                    Drives the red banner and once-a-day email.
-                  </p>
-                </div>
+                <RangeSlider
+                  label="Target attendance"
+                  valueLabel={`${target}%`}
+                  min={50}
+                  max={95}
+                  step={1}
+                  value={target}
+                  onChange={setTarget}
+                  tone="lime"
+                  helper="PESU requires 75%. Keep a safety margin."
+                  ariaLabel="Target attendance percentage"
+                />
+                <RangeSlider
+                  label="Alert me below"
+                  valueLabel={`${threshold}%`}
+                  min={40}
+                  max={100}
+                  step={1}
+                  value={threshold}
+                  onChange={setThreshold}
+                  tone="amber"
+                  helper="Drives the red banner and once-a-day email."
+                  ariaLabel="Alert threshold percentage"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] leading-[14px] text-dim">
-                    <span className="sm:hidden">Semester end</span>
-                    <span className="hidden sm:inline">Semester end date</span>
-                  </span>
-                  <input
-                    type="date"
-                    value={semEnd}
-                    onChange={(event) => setSemEnd(event.target.value)}
-                    className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                  />
-                </label>
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] leading-[14px] text-dim">
-                    Sync interval
-                  </span>
-                  <select
-                    value={interval}
-                    onChange={(event) =>
-                      setIntervalMinutes(Number(event.target.value))
-                    }
-                    aria-label="Sync interval"
-                    className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                  >
-                    {[5, 10, 15, 30, 60].map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        Every {minutes} min
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="col-span-2 hidden min-w-0 flex-col gap-1 sm:col-span-1 sm:flex">
-                  <span className="text-[10px] leading-[14px] text-dim">
-                    Semester
-                  </span>
-                  <select
+                <DateField
+                  label="Semester end"
+                  value={semEnd}
+                  onChange={(event) => setSemEnd(event.target.value)}
+                  dense
+                  className="min-w-0"
+                />
+                <Select
+                  label="Sync interval"
+                  value={interval}
+                  onChange={(event) =>
+                    setIntervalMinutes(Number(event.target.value))
+                  }
+                  dense
+                  className="min-w-0"
+                  sheetTitle="Sync interval"
+                  sheetSubtitle="How often PULSE checks for changes"
+                >
+                  {[5, 10, 15, 30, 60].map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      Every {minutes} minutes
+                    </option>
+                  ))}
+                </Select>
+                <div className="col-span-2 hidden min-w-0 sm:col-span-1 sm:block">
+                  <Select
+                    label="Semester"
                     value={data.selected_batch_class_id ?? ""}
                     onChange={(event) =>
                       void patch(
@@ -1095,8 +1095,10 @@ export function SettingsPage() {
                         "Semester switched",
                       )
                     }
-                    aria-label="Semester"
-                    className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
+                    dense
+                    className="min-w-0"
+                    sheetTitle="Semester"
+                    sheetSubtitle="Active semester synced from PESU Academy"
                   >
                     {data.semesters.length ? (
                       data.semesters.map((semester) => (
@@ -1110,8 +1112,8 @@ export function SettingsPage() {
                     ) : (
                       <option value="">No semesters synced</option>
                     )}
-                  </select>
-                </label>
+                  </Select>
+                </div>
               </div>
               <p className="text-[10px] leading-[14px] text-dim sm:hidden">
                 Sync checks every ~90s around classes, then returns to this
@@ -1204,18 +1206,15 @@ export function SettingsPage() {
                 ) : null}
 
                 <div className="flex flex-wrap items-end gap-2 rounded-[10px] border border-line bg-elevated/40 px-2.5 py-2.5">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] leading-[14px] text-dim">
-                      Delivery time
-                    </span>
-                    <input
-                      type="time"
-                      value={digestTime}
-                      onChange={(event) => setDigestTime(event.target.value)}
-                      aria-label="Delivery time"
-                      className="h-[34px] rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                    />
-                  </label>
+                  <TimeField
+                    label="Delivery time"
+                    value={digestTime}
+                    onChange={(event) => setDigestTime(event.target.value)}
+                    dense
+                    suffix={timezoneAbbr(data.timezone)}
+                    minuteStep={15}
+                    className="w-[164px]"
+                  />
                   <SBtn
                     onClick={() =>
                       void patch(
@@ -1428,45 +1427,34 @@ export function SettingsPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 border-t border-line/60 pt-3">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] leading-[14px] text-dim">
-                      Quiet from
-                    </span>
-                    <input
-                      type="time"
-                      value={quietStart}
-                      onChange={(event) => setQuietStart(event.target.value)}
-                      aria-label="Quiet from"
-                      className="h-[34px] w-full min-w-0 rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
+                  <div className="col-span-2">
+                    <QuietHoursField
+                      label="Quiet hours"
+                      start={quietStart}
+                      end={quietEnd}
+                      onStartChange={(event) =>
+                        setQuietStart(event.target.value)
+                      }
+                      onEndChange={(event) => setQuietEnd(event.target.value)}
+                      helper="Push notifications stay quiet overnight. Crosses midnight."
+                      hint="Stored as HH:MM · 24-hour · apply changes on save."
+                      startLabel="Quiet from"
+                      endLabel="Quiet until"
+                      dense
                     />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] leading-[14px] text-dim">
-                      Quiet until
-                    </span>
-                    <input
-                      type="time"
-                      value={quietEnd}
-                      onChange={(event) => setQuietEnd(event.target.value)}
-                      aria-label="Quiet until"
-                      className="h-[34px] rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] leading-[14px] text-dim">
-                      Daily cap
-                    </span>
-                    <input
-                      type="number"
+                  </div>
+                  <div className="col-span-2 grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                    <NumberStepper
+                      label="Daily cap"
+                      value={dailyCap}
+                      onChange={(value) => setDailyCap(String(value))}
                       min={0}
                       max={100}
-                      value={dailyCap}
-                      onChange={(event) => setDailyCap(event.target.value)}
-                      aria-label="Daily notification cap"
-                      className="h-[34px] rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
+                      suffix="alerts"
+                      helper="Maximum push notifications per day."
+                      dense
+                      ariaLabel="Daily notification cap"
                     />
-                  </label>
-                  <div className="col-span-2 flex items-end">
                     <SBtn
                       variant="secondary"
                       className="w-full"
@@ -1527,49 +1515,45 @@ export function SettingsPage() {
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] leading-[14px] text-dim">
-                    Photo visibility
-                  </span>
-                  <select
-                    value={data.photo_privacy}
-                    onChange={(event) =>
-                      void patch({
-                        photo_privacy: event.target
-                          .value as typeof data.photo_privacy,
-                      })
-                    }
-                    aria-label="Photo visibility"
-                    className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                  >
-                    <option value="section">Only my section</option>
-                    <option value="course">My course</option>
-                    <option value="everyone">Everyone</option>
-                    <option value="nobody">Nobody</option>
-                  </select>
-                </label>
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] leading-[14px] text-dim">
-                    Who can message
-                  </span>
-                  <select
-                    value={data.chat_privacy}
-                    disabled={!data.chat_enabled}
-                    onChange={(event) =>
-                      void patch({
-                        chat_privacy: event.target
-                          .value as typeof data.chat_privacy,
-                      })
-                    }
-                    aria-label="Who can message"
-                    className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60 disabled:opacity-50"
-                  >
-                    <option value="course">My course</option>
-                    <option value="section">Only my section</option>
-                    <option value="everyone">Anyone</option>
-                    <option value="nobody">Nobody new</option>
-                  </select>
-                </label>
+                <Select
+                  label="Photo visibility"
+                  value={data.photo_privacy}
+                  onChange={(event) =>
+                    void patch({
+                      photo_privacy: event.target
+                        .value as typeof data.photo_privacy,
+                    })
+                  }
+                  dense
+                  className="min-w-0"
+                  sheetTitle="Photo visibility"
+                  sheetSubtitle="Who can see your PESU profile photo"
+                >
+                  <option value="section">Only my section</option>
+                  <option value="course">My course</option>
+                  <option value="everyone">Everyone</option>
+                  <option value="nobody">Nobody</option>
+                </Select>
+                <Select
+                  label="Who can message"
+                  value={data.chat_privacy}
+                  disabled={!data.chat_enabled}
+                  onChange={(event) =>
+                    void patch({
+                      chat_privacy: event.target
+                        .value as typeof data.chat_privacy,
+                    })
+                  }
+                  dense
+                  className="min-w-0"
+                  sheetTitle="Who can message"
+                  sheetSubtitle="Control who can start a new chat with you"
+                >
+                  <option value="course">My course</option>
+                  <option value="section">Only my section</option>
+                  <option value="everyone">Anyone</option>
+                  <option value="nobody">Nobody new</option>
+                </Select>
               </div>
 
               <MoreDetails title="Pulse profile, leaderboards & chat alerts">
@@ -1657,25 +1641,23 @@ export function SettingsPage() {
                       className="w-full rounded-[10px] border border-line bg-elevated px-2.5 py-2 text-[12px] text-ink outline-none focus:border-lime/60"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[10px] leading-[14px] text-dim">
-                      Who can see my profile
-                    </span>
-                    <select
-                      value={profileVisibility}
-                      onChange={(event) =>
-                        setProfileVisibility(
-                          event.target.value as typeof profileVisibility,
-                        )
-                      }
-                      className="h-[34px] w-full rounded-[10px] border border-line bg-elevated px-2.5 text-[12px] font-medium text-ink outline-none focus:border-lime/60"
-                    >
-                      <option value="everyone">Anyone on PESU Pulse</option>
-                      <option value="course">My course</option>
-                      <option value="section">Only my section</option>
-                      <option value="nobody">Only me</option>
-                    </select>
-                  </label>
+                  <Select
+                    label="Who can see my profile"
+                    value={profileVisibility}
+                    onChange={(event) =>
+                      setProfileVisibility(
+                        event.target.value as typeof profileVisibility,
+                      )
+                    }
+                    dense
+                    sheetTitle="Who can see my profile"
+                    sheetSubtitle="Choose who can open your Pulse profile"
+                  >
+                    <option value="everyone">Anyone on PESU Pulse</option>
+                    <option value="course">My course</option>
+                    <option value="section">Only my section</option>
+                    <option value="nobody">Only me</option>
+                  </Select>
                   {gamificationOn ? (
                     <div className="space-y-0.5">
                       <SettingsToggle
@@ -1964,16 +1946,23 @@ export function SettingsPage() {
                     <SBtn
                       variant="secondary"
                       onClick={() => {
-                        if (
-                          !window.confirm(
-                            "Clear saved pages and queued reviews on this device?",
-                          )
-                        ) {
-                          return;
-                        }
-                        void clearOfflineData().then(() =>
-                          toast.push("Offline copy cleared", "success"),
-                        );
+                        void (async () => {
+                          const confirmed = await confirmDialog({
+                            title: "Clear saved data?",
+                            subtitle: "Saved pages and queued reviews on this device",
+                            callout: {
+                              title: "Reviews waiting to sync will be discarded.",
+                              body: "The app shell and cached API responses will be downloaded again on your next visit.",
+                              tone: "amber",
+                            },
+                            icon: Trash2,
+                            tone: "amber",
+                            confirmLabel: "Clear saved data",
+                          });
+                          if (!confirmed) return;
+                          await clearOfflineData();
+                          toast.push("Offline copy cleared", "success");
+                        })();
                       }}
                     >
                       Clear saved data
@@ -2518,18 +2507,9 @@ function MoreDetails({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-[10px] border border-line/70 bg-elevated/20">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-[10px] px-2.5 py-2 text-[10px] font-semibold leading-[14px] text-sky transition hover:bg-elevated/60 [&::-webkit-details-marker]:hidden">
-        {title}
-        <ChevronDown
-          className="size-3.5 shrink-0 transition-transform group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <div className="space-y-3 border-t border-line/60 px-2.5 py-2.5">
-        {children}
-      </div>
-    </details>
+    <Disclosure title={title}>
+      <div className="space-y-3">{children}</div>
+    </Disclosure>
   );
 }
 

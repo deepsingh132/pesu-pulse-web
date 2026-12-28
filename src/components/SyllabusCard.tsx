@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Skeleton, cx } from "./ui";
+import { Select } from "./controls";
 import { ApiError, api } from "../lib/api";
 import type {
   MaterialSubject,
@@ -105,26 +106,34 @@ export function SyllabusCard({ className = "" }: { className?: string }) {
               </span>
             ) : (
               <>
-                <div className="relative min-w-0 flex-1 lg:hidden">
-                  <select
-                    aria-label="Syllabus subject"
+                <div className="min-w-0 flex-1 lg:hidden">
+                  <Select
+                    ariaLabel="Syllabus subject"
+                    hideLabel
+                    dense
                     value={subjectId ?? ""}
                     onChange={(event) => pickSubject(Number(event.target.value))}
-                    className="w-full appearance-none truncate bg-transparent text-[12px] font-medium leading-4 text-ink outline-none focus:text-lime"
+                    sheetTitle="Syllabus subject"
+                    sheetSubtitle="Pick a subject to view its syllabus"
+                    className="min-w-0"
                   >
                     {subjects.map((subject) => (
                       <option key={subject.subject_id} value={subject.subject_id}>
                         {subject.title}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
-                <div className="relative hidden min-w-0 flex-1 lg:block lg:max-w-[345px]">
-                  <select
-                    aria-label="Syllabus subject"
+                <div className="hidden min-w-0 flex-1 lg:block lg:max-w-[345px]">
+                  <Select
+                    ariaLabel="Syllabus subject"
+                    hideLabel
+                    dense
                     value={subjectId ?? ""}
                     onChange={(event) => pickSubject(Number(event.target.value))}
-                    className="w-full appearance-none truncate bg-transparent pr-5 text-[12px] font-medium leading-4 text-ink outline-none focus:text-lime"
+                    sheetTitle="Syllabus subject"
+                    sheetSubtitle="Pick a subject to view its syllabus"
+                    className="min-w-0"
                   >
                     {subjects.map((subject) => (
                       <option key={subject.subject_id} value={subject.subject_id}>
@@ -132,11 +141,7 @@ export function SyllabusCard({ className = "" }: { className?: string }) {
                         {subject.title}
                       </option>
                     ))}
-                  </select>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-0 top-1/2 size-3 -translate-y-1/2 text-dim"
-                  />
+                  </Select>
                 </div>
               </>
             )}

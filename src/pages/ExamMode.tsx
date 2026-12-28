@@ -29,6 +29,7 @@ import {
   Skeleton,
   cx,
 } from "../components/ui";
+import { Select } from "../components/controls";
 import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
@@ -517,7 +518,7 @@ export function ExamModePage() {
                 <div
                   key={`${exam.subject_code}-${exam.assessment}-${exam.starts_at}`}
                   className="flex items-start gap-3 px-4 py-3.5 sm:items-center sm:px-5"
-                  title={sourceNote}
+                  data-tooltip={sourceNote} data-tooltip-variant="rich"
                 >
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber/25 bg-amber/10 text-amber sm:mt-0">
                     <CalendarClock className="size-4" aria-hidden="true" />
@@ -713,18 +714,22 @@ function SyllabusChecklist({
         ) : (
           <>
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-              <select
-                aria-label="Syllabus subject"
+              <Select
+                ariaLabel="Syllabus subject"
+                hideLabel
+                dense
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
-                className="w-full min-w-0 rounded-xl border border-line bg-elevated px-3 py-2 text-xs text-ink outline-none focus:border-lime/60 sm:max-w-xs"
+                sheetTitle="Syllabus subject"
+                sheetSubtitle="Choose a subject for the exam checklist"
+                className="w-full min-w-0 sm:max-w-xs"
               >
                 {subjects.map((item) => (
                   <option key={item.code} value={item.code}>
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               {selected ? (
                 <p className="text-[11px] text-dim">
                   {done}/{items.length} topics checked for {selected.name}

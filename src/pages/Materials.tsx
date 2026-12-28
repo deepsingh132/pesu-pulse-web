@@ -654,7 +654,7 @@ export function MaterialsPage() {
             type="button"
             onClick={() => void startAllIndex()}
             disabled={indexDisabled}
-            title="Index every PDF sequentially in the background"
+            data-tooltip="Index every PDF sequentially in the background"
             className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-line bg-elevated px-2.5 text-xs font-semibold text-ink transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Search className="size-3.5" aria-hidden="true" />
@@ -874,7 +874,7 @@ export function MaterialsPage() {
                         indexRun?.state === "running"
                       }
                       className="hidden shrink-0 items-center gap-1.5 text-[11px] text-muted transition hover:text-ink disabled:cursor-default disabled:opacity-50 lg:inline-flex"
-                      title={`Index every PDF in ${subject.code || subject.title}, one at a time`}
+                      data-tooltip={`Index every PDF in ${subject.code || subject.title}, one at a time`}
                     >
                       {subjectRunActive &&
                       subjectRun?.subject_id === subject.subject_id ? (
@@ -973,7 +973,7 @@ export function MaterialsPage() {
                                   type="button"
                                   onClick={() => void indexUnit(subject, unit)}
                                   disabled={disabled}
-                                  title={
+                                  data-tooltip={
                                     checked
                                       ? "This unit was already indexed for search"
                                       : `Index every PDF in ${unit.title}, one at a time`
@@ -1096,7 +1096,7 @@ export function MaterialsPage() {
                                                               ? "border-line/40 text-dim/70"
                                                               : "border-line/60 text-dim hover:bg-elevated hover:text-ink"
                                                           } disabled:cursor-default disabled:opacity-60`}
-                                                          title={
+                                                          data-tooltip={
                                                             checked
                                                               ? "This tab was already indexed for search"
                                                               : "Download and index this tab's PDFs for search"
@@ -1196,7 +1196,7 @@ export function MaterialsPage() {
                                                           )}
                                                           aria-label={`Download ${file.title} for offline use`}
                                                           className="tap-target flex shrink-0 items-center justify-center rounded text-dim hover:text-sky"
-                                                          title="Download for offline"
+                                                          data-tooltip="Download for offline"
                                                         >
                                                           <Download
                                                             aria-hidden="true"

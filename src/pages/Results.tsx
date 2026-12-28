@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { EmptyState, ProgressBar, Skeleton, cx } from "../components/ui";
+import { RangeSlider, Select } from "../components/controls";
 import type { ResultsPayload } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
@@ -645,11 +646,15 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                   </button>
                 ))}
               </div>
-              <select
-                aria-label="Target grade"
+              <Select
+                ariaLabel="Target grade"
+                hideLabel
+                dense
                 value={targetGrade}
                 onChange={(event) => setTargetGrade(event.target.value)}
-                className="h-8 rounded-[10px] border border-line bg-elevated px-2.5 text-[10px] font-medium text-ink outline-none"
+                sheetTitle="Target grade"
+                sheetSubtitle="Projected grade and ESA planner target"
+                className="w-[150px]"
               >
                 {GRADE_CUTOFFS.filter(([grade]) => grade !== "F").map(
                   ([grade, cutoff]) => (
@@ -658,7 +663,7 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                     </option>
                   ),
                 )}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -703,25 +708,20 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                         {row.esa} / 100
                       </span>
                     </div>
-                    <input
-                      type="range"
-                      aria-label={`ESA marks for ${row.code}`}
+                    <RangeSlider
+                      ariaLabel={`ESA marks for ${row.code}`}
+                      hideHeader
                       min={0}
                       max={100}
                       value={row.esa}
-                      onChange={(event) =>
+                      onChange={(value) =>
                         setEsaBySubject((prev) => ({
                           ...prev,
-                          [row.code]: Number(event.target.value),
+                          [row.code]: value,
                         }))
                       }
-                      className="settings-range mt-1.5 w-full"
-                      style={
-                        {
-                          "--range-color": "var(--color-lime)",
-                          "--range-fill": `${row.esa}%`,
-                        } as React.CSSProperties
-                      }
+                      tone="lime"
+                      className="mt-1.5"
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">

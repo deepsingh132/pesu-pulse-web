@@ -16,6 +16,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { Button, Card, EmptyState, Input, Skeleton, cx } from "./ui";
+import { Checkbox, confirmDialog } from "./controls";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { initials, pct, relativeTime, shortDate } from "../lib/format";
@@ -118,26 +119,11 @@ function AnonymousCheck({
   label: string;
 }) {
   return (
-    <label className="inline-flex cursor-pointer select-none items-center gap-1.5 text-[11px] leading-4 text-muted">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="peer sr-only"
-      />
-      <span
-        aria-hidden="true"
-        className={cx(
-          "flex size-3.5 shrink-0 items-center justify-center rounded-full border transition peer-focus-visible:ring-2 peer-focus-visible:ring-lime/60",
-          checked
-            ? "border-lime bg-lime text-on-primary"
-            : "border-line bg-transparent text-transparent",
-        )}
-      >
-        <Check className="size-2.5" strokeWidth={3} />
-      </span>
-      {label}
-    </label>
+    <Checkbox
+      checked={checked}
+      onChange={onChange}
+      label={<span className="text-[11px] leading-4">{label}</span>}
+    />
   );
 }
 
@@ -199,7 +185,20 @@ export function SectionPolls({
   }
 
   async function remove(poll: SectionPoll) {
-    if (!window.confirm("Delete this poll?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this poll?",
+      subtitle: poll.question,
+      callout: {
+        title: "This cannot be undone.",
+        body: "The poll and its votes will be removed from the section.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete poll",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/section/polls/${poll.id}`);
       await refetch(true);
@@ -490,7 +489,19 @@ export function SectionPosts({
   }
 
   async function remove(post: SectionPost) {
-    if (!window.confirm("Delete this post?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this post?",
+      callout: {
+        title: "This cannot be undone.",
+        body: "The post and its replies will be removed from the section.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete post",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/section/posts/${post.id}`);
       await refetch(true);
@@ -592,7 +603,7 @@ export function SectionPosts({
                     <button
                       type="button"
                       onClick={() => void resolve(post)}
-                      title={
+                      data-tooltip={
                         post.status === "open"
                           ? "Mark as resolved"
                           : "Reopen post"
@@ -726,7 +737,19 @@ export function SectionDoubts({
   }
 
   async function removeDoubt(doubt: SectionDoubt) {
-    if (!window.confirm("Delete this doubt?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete this doubt?",
+      callout: {
+        title: "This cannot be undone.",
+        body: "The doubt and its answers will be removed from the section.",
+        tone: "danger",
+      },
+      icon: Trash2,
+      tone: "danger",
+      confirmVariant: "danger",
+      confirmLabel: "Delete doubt",
+    });
+    if (!confirmed) return;
     try {
       await api.del(`/section/doubts/${doubt.id}`);
       await refetch(true);

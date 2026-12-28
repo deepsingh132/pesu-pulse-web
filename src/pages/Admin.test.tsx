@@ -153,14 +153,18 @@ describe("AdminPage account sorting", () => {
     ).toBe(true);
 
     const select = screen.getByLabelText("Sort pending approvals");
-    await user.selectOptions(select, "verified");
+    await user.click(select);
+    await user.click(
+      screen.getByRole("option", { name: "Verified email first" }),
+    );
     await waitFor(() => {
       expect(mock.paths).toContain(
         "/admin/users?status=pending&limit=5&page=1&sort=verified&order=desc",
       );
     });
 
-    await user.selectOptions(select, "name_desc");
+    await user.click(select);
+    await user.click(screen.getByRole("option", { name: "Name Z–A" }));
     await waitFor(() => {
       expect(mock.paths).toContain(
         "/admin/users?status=pending&limit=5&page=1&sort=name&order=desc",

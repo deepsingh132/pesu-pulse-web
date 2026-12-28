@@ -377,10 +377,10 @@ describe("MiniMessenger", () => {
     expect(within(region).getByText("Active now")).toBeInTheDocument();
     expect(
       within(region).getByRole("button", { name: "Back to chats" }),
-    ).toHaveAttribute("title", "Back to chats");
+    ).toHaveAttribute("data-tooltip", "Back to chats");
     expect(
       within(region).getByRole("button", { name: "Open in Chat" }),
-    ).toHaveAttribute("title", "Open in Chat");
+    ).toHaveAttribute("data-tooltip", "Open in Chat");
     expect(
       within(region).getByRole("button", { name: "Minimize conversation" }),
     ).toHaveAttribute("aria-expanded", "true");

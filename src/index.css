@@ -2235,3 +2235,363 @@ html[data-reduce-motion="true"] .mini-chat-dock,
 html[data-reduce-motion="true"] .mini-chat-launcher {
   animation: none !important;
 }
+
+/* --- Mobile auth (Figma Login — Redesign, 390 frames) -------------------- */
+.auth-mobile {
+  --auth-lime-tint-08: #1d221b;
+  --auth-lime-tint-12: #242b1f;
+  --auth-lime-border: #3b4729;
+  --auth-card-shadow: 0 10px 12px 0 rgba(0, 0, 0, 0.35);
+  --auth-dock-shadow: 0 22px 48px 0 rgba(0, 0, 0, 0.5);
+  --auth-dock-inset: inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
+  --auth-input-glow: 0 0 3.5px 0 rgba(201, 245, 110, 0.14);
+  --auth-tab-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.25);
+  --auth-cta-shadow: 0 10px 12px 0 rgba(0, 0, 0, 0.38);
+  --auth-cta-border: rgba(255, 255, 255, 0.18);
+  --auth-cta-inset: inset 0 1px 1px 0 rgba(255, 255, 255, 0.35);
+  --auth-mark-shadow: 0 6px 8px 0 rgba(201, 245, 110, 0.18);
+  --auth-violet: #b7a6ff;
+  --auth-glow-lime-opacity: 0.16;
+  --auth-glow-sky-opacity: 0.07;
+  --auth-glow-violet-opacity: 0.05;
+}
+
+html[data-theme="light"] .auth-mobile {
+  --auth-lime-tint-08: #f4f8ee;
+  --auth-lime-tint-12: #eef3e6;
+  --auth-lime-border: #c6dea0;
+  --auth-card-shadow: 0 7px 10px 0 rgba(26, 43, 69, 0.12);
+  --auth-dock-shadow: 0 15px 41px 0 rgba(26, 43, 69, 0.14);
+  --auth-dock-inset: inset 0 1px 1px 0 rgba(26, 43, 69, 0.06);
+  --auth-input-glow: 0 0 3.5px 0 rgba(77, 120, 10, 0.14);
+  --auth-tab-shadow: 0 1px 12px 0 rgba(26, 43, 69, 0.09);
+  --auth-cta-shadow: 0 7px 10px 0 rgba(26, 43, 69, 0.13);
+  --auth-cta-border: rgba(255, 255, 255, 0.18);
+  --auth-cta-inset: inset 0 1px 1px 0 rgba(255, 255, 255, 0.35);
+  --auth-mark-shadow: 0 4px 7px 0 rgba(26, 43, 69, 0.06);
+  --auth-violet: #8fa8ff;
+  --auth-glow-lime-opacity: 0.1152;
+  --auth-glow-sky-opacity: 0.042;
+  --auth-glow-violet-opacity: 0.0275;
+}
+
+.auth-mobile-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--color-canvas);
+}
+
+.auth-mobile-glow {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  filter: blur(55px);
+}
+
+.auth-mobile-glow--lime {
+  left: -150px;
+  top: -170px;
+  width: 430px;
+  height: 430px;
+  background-color: var(--color-lime);
+  opacity: var(--auth-glow-lime-opacity);
+}
+
+.auth-mobile-glow--sky {
+  left: 240px;
+  top: 540px;
+  width: 340px;
+  height: 340px;
+  background-color: var(--color-sky);
+  opacity: var(--auth-glow-sky-opacity);
+  filter: blur(60px);
+}
+
+.auth-mobile-glow--violet {
+  left: -120px;
+  top: 700px;
+  width: 260px;
+  height: 260px;
+  background-color: var(--auth-violet);
+  opacity: var(--auth-glow-violet-opacity);
+}
+
+.auth-mobile-mark {
+  box-shadow: var(--auth-mark-shadow);
+}
+
+.auth-mobile-toggle {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+}
+
+.auth-mobile-capabilities {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow: var(--auth-card-shadow);
+}
+
+.auth-mobile-dock {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.035) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow: var(--auth-dock-shadow), var(--auth-dock-inset);
+}
+
+.auth-mobile-dock-hairline {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 166px;
+  height: 1.5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-lime) 50%,
+    transparent 100%
+  );
+  opacity: 0.55;
+}
+
+.auth-mobile-tab-active {
+  box-shadow: var(--auth-tab-shadow);
+}
+
+.auth-mobile-cta {
+  border-color: var(--auth-cta-border);
+  box-shadow: var(--auth-cta-shadow), var(--auth-cta-inset);
+}
+
+.auth-mobile-input {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.auth-mobile-input::placeholder {
+  color: var(--color-dim);
+  opacity: 1;
+}
+
+.auth-mobile-input--invite {
+  border-color: var(--auth-lime-border);
+}
+
+.auth-mobile-input:focus,
+.auth-mobile-input:focus-visible,
+.auth-mobile-otp:focus,
+.auth-mobile-otp:focus-visible {
+  outline: none;
+  border-color: var(--color-lime);
+  border-width: 1.5px;
+  box-shadow: var(--auth-input-glow);
+}
+
+.auth-mobile-otp {
+  padding: 0;
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.2px;
+  text-align: center;
+  caret-color: var(--color-lime);
+}
+
+.auth-mobile-linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+
+.auth-mobile-linklike:hover {
+  color: var(--color-ink);
+  text-decoration-color: currentColor;
+}
+
+.auth-mobile-linklike:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--color-lime-ink);
+  outline-offset: 2px;
+}
+
+/* iOS Safari zooms the page when a focused input is under 16px. Keep the
+   desktop/Android design size and fall back to 16px only on iOS. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 640px) {
+    .auth-mobile-input {
+      font-size: 16px;
+    }
+  }
+}
+
+/* --- Sidebar Christmas tree fairy lights -------------------------------- */
+.holiday-tree-ambient {
+  animation: holiday-tree-ambient 6.8s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes holiday-tree-ambient {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.94);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  72% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+}
+
+.holiday-tree-star-glow {
+  left: 108px;
+  top: 19px;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  margin-top: -26px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 234, 158, 0.72) 0%,
+    rgba(255, 208, 102, 0.35) 30%,
+    rgba(255, 181, 66, 0.12) 55%,
+    transparent 72%
+  );
+  filter: blur(3px);
+  animation: holiday-tree-star-glow 5.4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes holiday-tree-star-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+  42% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+  68% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+}
+
+.holiday-tree-bulb {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 38% 32%,
+    #fffef4 0%,
+    #ffeab4 32%,
+    #ffc76b 66%,
+    #e28d2c 100%
+  );
+  box-shadow:
+    0 0 3px 1px rgba(255, 246, 214, 0.95),
+    0 0 8px 3px rgba(255, 211, 120, 0.72),
+    0 0 16px 6px rgba(255, 176, 72, 0.42),
+    0 0 28px 10px rgba(255, 154, 48, 0.18);
+  opacity: 0.3;
+  transform: scale(0.84);
+  animation: holiday-tree-bulb var(--bulb-duration, 4.8s) ease-in-out
+    var(--bulb-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+.holiday-tree-bulb::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 225, 152, 0.46) 0%,
+    rgba(255, 183, 84, 0.18) 38%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+@keyframes holiday-tree-bulb {
+  0%,
+  100% {
+    opacity: 0.26;
+    transform: scale(0.82);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  54% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+  78% {
+    opacity: 0.42;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-tree-ambient,
+  .holiday-tree-star-glow,
+  .holiday-tree-bulb {
+    animation: none !important;
+  }
+  .holiday-tree-bulb {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  .holiday-tree-star-glow {
+    opacity: 0.82;
+    transform: none;
+  }
+}
+
+html[data-reduce-motion="true"] .holiday-tree-ambient,
+html[data-reduce-motion="true"] .holiday-tree-star-glow,
+html[data-reduce-motion="true"] .holiday-tree-bulb {
+  animation: none !important;
+}
+html[data-reduce-motion="true"] .holiday-tree-bulb {
+  opacity: 0.92;
+  transform: scale(1);
+}
+html[data-reduce-motion="true"] .holiday-tree-star-glow {
+  opacity: 0.82;
+  transform: none;
+}

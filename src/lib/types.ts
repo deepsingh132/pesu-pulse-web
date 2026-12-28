@@ -701,6 +701,16 @@ export interface SettingsPayload {
   last_sync_error: string | null;
 }
 
+export interface HomeDiscoverySuggestion {
+  feature_key: string;
+  reason_code: "never_used" | "stale";
+  days_since_used: number | null;
+}
+
+export interface HomeDiscoveryPayload {
+  card: HomeDiscoverySuggestion | null;
+}
+
 export interface Dashboard {
   generated_at: string;
   profile: {
@@ -2405,4 +2415,86 @@ export interface RewardsClaimPayload extends RewardsPayload {
   already_claimed: boolean;
   chest_number: number;
   reward: RewardChestReward;
+}
+
+export type StoryReactionKey =
+  | "heart"
+  | "laugh"
+  | "fire"
+  | "clap"
+  | "wow"
+  | "party";
+
+export interface StoryMediaItem {
+  id: number;
+  position: number;
+  width: number;
+  height: number;
+  thumb_url: string;
+  display_url: string;
+}
+
+export interface StoryAuthor {
+  id: number;
+  name: string;
+  class_label: string;
+  email?: string;
+  srn?: string;
+}
+
+export interface StoryReportItem {
+  id: number;
+  reason: string;
+  note: string;
+  status: string;
+  created_at: string | null;
+  reporter: { id: number; name: string };
+}
+
+export interface StoryItem {
+  /** Unguessable random URL token exposed to students. */
+  public_id: string;
+  /** Internal numeric id; only present in staff moderation payloads. */
+  id?: number;
+  caption: string;
+  author: StoryAuthor;
+  created_at: string | null;
+  published_at: string | null;
+  expires_at: string | null;
+  reaction_counts: Record<string, number>;
+  my_reaction: StoryReactionKey | string | null;
+  media: StoryMediaItem[];
+  status: string;
+  review_reason?: string;
+  reviewed_at?: string | null;
+  reviewed_by?: number | null;
+  deleted_at?: string | null;
+  reports?: StoryReportItem[];
+}
+
+export interface StoriesFeed {
+  enabled: boolean;
+  stories: StoryItem[];
+  mine: StoryItem[];
+  can_post: boolean;
+  has_linked_pesu: boolean;
+  limits: {
+    daily_submissions: number;
+    ttl_hours: number;
+    max_upload_bytes: number;
+  };
+  reaction_keys: string[];
+  report_reasons: string[];
+  server_time?: string;
+}
+
+export interface AdminStoryItem extends StoryItem {
+  id: number;
+}
+
+export interface AdminStoriesPayload {
+  stories: AdminStoryItem[];
+  counts: { pending: number; reported: number; live: number };
+  filter: string;
+  server_time?: string;
 }

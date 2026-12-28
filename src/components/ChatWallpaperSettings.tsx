@@ -1,7 +1,8 @@
-import { Check, CheckCheck, Palette, Plus, RotateCcw } from "lucide-react";
+import { Check, CheckCheck, Palette, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Modal, ModalButton, cx } from "./ui";
+import { ColorPicker } from "./controls";
 import {
   ChatWallpaper,
   DEFAULT_CHAT_WALLPAPER,
@@ -259,29 +260,35 @@ export function ChatWallpaperSettings({
           </div>
 
           {draft.style !== "theme" ? (
-            <div className="mt-2.5 flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 text-[10px] text-muted">
-                {draft.style === "gradient" ? "Start" : "Colour"}
-                <input
-                  type="color"
-                  value={draft.color}
-                  onChange={(event) => patch({ color: event.target.value })}
-                  aria-label="Wallpaper colour"
-                  className="size-7 cursor-pointer rounded-[8px] border border-line bg-transparent p-0.5"
-                />
-              </label>
+            <div className="mt-2.5 flex flex-wrap items-center gap-4">
               {draft.style === "gradient" ? (
-                <label className="flex items-center gap-2 text-[10px] text-muted">
-                  End
-                  <input
-                    type="color"
-                    value={draft.color2}
-                    onChange={(event) => patch({ color2: event.target.value })}
-                    aria-label="Wallpaper gradient end colour"
-                    className="size-7 cursor-pointer rounded-[8px] border border-line bg-transparent p-0.5"
+                <div className="flex items-center gap-2 text-[10px] text-muted">
+                  Start – end
+                  <ColorPicker
+                    color={draft.color}
+                    color2={draft.color2}
+                    showEnd
+                    onApply={(color, color2) =>
+                      patch({
+                        color,
+                        ...(color2 ? { color2 } : {}),
+                      })
+                    }
+                    ariaLabel="Wallpaper gradient colours"
+                    previewLabel="Wallpaper preview"
                   />
-                </label>
-              ) : null}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-[10px] text-muted">
+                  Colour
+                  <ColorPicker
+                    color={draft.color}
+                    onApply={(color) => patch({ color })}
+                    ariaLabel="Wallpaper colour"
+                    previewLabel="Wallpaper preview"
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <p className="mt-1.5 max-w-[460px] text-[10px] leading-[14px] text-dim">
@@ -349,21 +356,12 @@ export function ChatWallpaperSettings({
                 style={{ backgroundColor: color }}
               />
             ))}
-            <label
-              className="relative flex size-[22px] cursor-pointer items-center justify-center rounded-full border border-dashed border-line text-dim transition hover:text-ink"
-              title="Custom doodle colour"
-            >
-              <Plus className="size-3" aria-hidden="true" />
-              <input
-                type="color"
-                value={draft.doodle_color || "#4b5563"}
-                onChange={(event) =>
-                  patch({ doodle_color: event.target.value })
-                }
-                aria-label="Custom doodle colour"
-                className="absolute inset-0 size-full cursor-pointer opacity-0"
-              />
-            </label>
+            <ColorPicker
+              color={draft.doodle_color || "#4b5563"}
+              onApply={(color) => patch({ doodle_color: color })}
+              ariaLabel="Custom doodle colour"
+              previewLabel="Doodle preview"
+            />
           </div>
         </div>
       </div>
