@@ -282,8 +282,8 @@ describe("StoryViewer web share feedback", () => {
         </ToastProvider>,
       );
       const caption = screen.getByText("Campus fest");
-      expect(caption.className).toContain("text-center");
-      expect(caption.className).toContain("text-[24px]");
+      expect(caption.className).toContain("text-left");
+      expect(caption.className).toContain("text-[15px]");
       fireEvent.click(screen.getByRole("button", { name: /Share story/i }));
       await waitFor(() =>
         expect(writeText).toHaveBeenCalledWith(
