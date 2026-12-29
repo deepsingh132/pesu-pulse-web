@@ -438,20 +438,17 @@ export function StoryViewer({
           </button>
         </div>
 
-        {story.caption ? (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 pb-24 pt-24">
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-10">
+          {story.caption ? (
             <p
-              className="pointer-events-auto max-h-[48%] max-w-[94%] overflow-y-auto text-center text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-white [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="max-h-24 overflow-y-auto px-1 text-left text-[15px] font-medium leading-[1.35] text-white [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
-                textShadow: "0 1px 6px rgba(0,0,0,0.6), 0 0 2px rgba(0,0,0,0.65)",
+                textShadow: "0 1px 4px rgba(0,0,0,0.65), 0 0 2px rgba(0,0,0,0.5)",
               }}
             >
               {story.caption}
             </p>
-          </div>
-        ) : null}
-
-        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-10">
+          ) : null}
           <div className="flex items-end justify-between gap-2">
             <div
               className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
