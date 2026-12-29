@@ -373,24 +373,31 @@ export function StoryViewer({
           className="absolute inset-x-0 top-0 z-20 flex gap-1 px-2.5 pb-2 pt-2.5"
           aria-hidden="true"
         >
-          {stories.map((item, index) => (
-            <div
-              key={item.public_id}
-              className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-[#C9F56D]/25"
-            >
+          {stories.map((item, index) => {
+            const complete = index < safeStoryIndex;
+            return (
               <div
-                className="h-full rounded-full bg-[#C9F56D] transition-[width] duration-100 ease-linear"
-                style={{
-                  width:
-                    index < safeStoryIndex
+                key={item.public_id}
+                data-story-progress={
+                  complete ? "complete" : index === safeStoryIndex ? "active" : "upcoming"
+                }
+                className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-[#C9F56D]/25"
+              >
+                <div
+                  className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
+                    complete ? "bg-white" : "bg-[#C9F56D]"
+                  }`}
+                  style={{
+                    width: complete
                       ? "100%"
                       : index === safeStoryIndex
                         ? `${progress}%`
                         : "0%",
-                }}
-              />
-            </div>
-          ))}
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
 
         <div className="absolute inset-x-0 top-[19px] z-20 flex items-center gap-2.5 px-3 pt-2.5">
