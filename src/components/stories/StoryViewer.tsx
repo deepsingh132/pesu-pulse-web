@@ -1,4 +1,4 @@
-import { Flag, Loader2, Pause, Play, Share2, Trash2, X } from "lucide-react";
+import { Check, Flag, Loader2, Pause, Play, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -78,6 +78,8 @@ export function StoryViewer({
   const [reportNote, setReportNote] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
 
   const safeGroupIndex = Math.min(groupIndex, Math.max(0, groups.length - 1));
   const group = groups[safeGroupIndex];
@@ -97,6 +99,9 @@ export function StoryViewer({
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
     };
   }, []);
 
@@ -215,6 +220,17 @@ export function StoryViewer({
     }
   }
 
+  function flashShare(message: string) {
+    setShareFeedback(message);
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+    }
+    shareTimerRef.current = window.setTimeout(() => {
+      setShareFeedback(null);
+      shareTimerRef.current = null;
+    }, 2200);
+  }
+
   async function share() {
     if (!story) return;
     const url = storyShareUrl(story.public_id);
@@ -222,16 +238,20 @@ export function StoryViewer({
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text: story.caption || title, url });
+        flashShare("Shared");
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
       }
     }
     const copied = await copyToClipboard(url);
-    toast.push(
-      copied ? "Story link copied." : "Could not copy the link.",
-      copied ? "success" : "error",
-    );
+    if (copied) {
+      toast.push("Story link copied.", "success");
+      flashShare("Link copied");
+    } else {
+      toast.push("Could not copy the link.", "error");
+      flashShare("Could not copy link");
+    }
   }
 
   async function submitReport() {
@@ -418,12 +438,20 @@ export function StoryViewer({
           </button>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-16">
-          {story.caption ? (
-            <p className="max-h-24 overflow-y-auto px-1 text-[14px] leading-[1.4] text-white [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {story.caption ? (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 pb-24 pt-24">
+            <p
+              className="pointer-events-auto max-h-[48%] max-w-[94%] overflow-y-auto text-center text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-white [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{
+                textShadow: "0 1px 6px rgba(0,0,0,0.6), 0 0 2px rgba(0,0,0,0.65)",
+              }}
+            >
               {story.caption}
             </p>
-          ) : null}
+          </div>
+        ) : null}
+
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-10">
           <div className="flex items-end justify-between gap-2">
             <div
               className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -461,10 +489,18 @@ export function StoryViewer({
               <button
                 type="button"
                 onClick={() => void share()}
-                aria-label="Share story"
-                className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white transition hover:bg-white/15"
+                aria-label={shareFeedback === "Link copied" || shareFeedback === "Shared" ? "Story link shared" : "Share story"}
+                className={`flex size-9 items-center justify-center rounded-full border transition ${
+                  shareFeedback
+                    ? "border-white/50 bg-white/20 text-white"
+                    : "border-white/15 bg-black/30 text-white hover:bg-white/15"
+                }`}
               >
-                <Share2 className="size-[20px]" aria-hidden="true" />
+                {shareFeedback && shareFeedback !== "Could not copy link" ? (
+                  <Check className="size-[19px]" aria-hidden="true" />
+                ) : (
+                  <Share2 className="size-[20px]" aria-hidden="true" />
+                )}
               </button>
               {!ownStory ? (
                 <button
@@ -494,6 +530,17 @@ export function StoryViewer({
           </div>
         </div>
       </div>
+
+      {shareFeedback ? (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 bottom-[76px] z-30 flex justify-center"
+        >
+          <span className="rounded-full border border-white/15 bg-black/75 px-3.5 py-1.5 text-[12px] font-medium leading-4 text-white shadow-lg">
+            {shareFeedback}
+          </span>
+        </div>
+      ) : null}
 
       {reportOpen ? (
         <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-3 sm:items-center">
