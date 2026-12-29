@@ -1,12 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Flag,
-  Loader2,
-  Share2,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Flag, Loader2, Pause, Play, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -14,14 +6,15 @@ import { useToast } from "../../context/Toast";
 import { ApiError, api } from "../../lib/api";
 import type { StoryItem, StoryReactionKey } from "../../lib/types";
 import { confirmDialog } from "../controls";
+import { StoryAvatar } from "./StoryAvatar";
 import {
   REPORT_REASON_LABELS,
   STORY_DURATION_MS,
+  STORY_FONT_FAMILY,
   STORY_REACTIONS,
   storyAltText,
-  storyInitials,
   storyShareUrl,
-  storyTimeAgo,
+  storyTimeShort,
   type StoryAuthorGroup,
 } from "./helpers";
 
@@ -100,6 +93,11 @@ export function StoryViewer({
 
   useEffect(() => {
     closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, []);
 
   useEffect(() => {
@@ -285,23 +283,80 @@ export function StoryViewer({
     }
   }
 
-  const progress = story ? Math.min(100, (elapsed / STORY_DURATION_MS) * 100) : 0;
+  const progress = Math.min(100, (elapsed / STORY_DURATION_MS) * 100);
   const ownStory = Boolean(meId && story.author.id === meId);
+  const mediaUrl = story.media[0]?.display_url;
+
+  const pressPause = {
+    onPointerDown: () => setPaused(true),
+    onPointerUp: () => setPaused(false),
+    onPointerCancel: () => setPaused(false),
+    onPointerLeave: () => setPaused(false),
+  };
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Campus story viewer"
-      className="fixed inset-0 z-[95] flex flex-col bg-[#07080A] text-white"
+      className="fixed inset-0 z-[95] bg-black text-white"
+      style={{ fontFamily: STORY_FONT_FAMILY }}
       data-story-viewer
     >
-      <div className="mx-auto flex h-full w-full max-w-[540px] flex-col">
-        <div className="flex gap-1 px-3 pb-2 pt-3" aria-hidden="true">
+      <div className="relative mx-auto h-full w-full max-w-[540px] overflow-hidden bg-black">
+        <div
+          className="absolute inset-0 z-0 flex items-center justify-center bg-black"
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {mediaUrl ? (
+            <img
+              key={mediaUrl}
+              src={mediaUrl}
+              alt={storyAltText(story)}
+              className="h-full w-full select-none object-contain"
+              draggable={false}
+            />
+          ) : (
+            <p className="px-6 text-center text-[14px] leading-5 text-white/65">
+              Image is no longer available.
+            </p>
+          )}
+        </div>
+
+        <div className="absolute inset-0 z-10 flex">
+          <button
+            type="button"
+            aria-label="Previous story"
+            onClick={goPrev}
+            {...pressPause}
+            className="h-full w-1/2 focus:outline-none"
+          />
+          <button
+            type="button"
+            aria-label="Next story"
+            onClick={goNext}
+            {...pressPause}
+            className="h-full w-1/2 focus:outline-none"
+          />
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[15] h-36 bg-gradient-to-b from-black/75 via-black/35 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-80 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
+        />
+
+        <div
+          className="absolute inset-x-0 top-0 z-20 flex gap-1 px-2.5 pb-2 pt-2.5"
+          aria-hidden="true"
+        >
           {stories.map((item, index) => (
             <div
               key={item.public_id}
-              className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20"
+              className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/35"
             >
               <div
                 className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
@@ -318,155 +373,130 @@ export function StoryViewer({
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5 px-3 pb-2">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[11px] font-semibold text-white">
-            {storyInitials(story.author.name)}
-          </span>
+        <div className="absolute inset-x-0 top-[19px] z-20 flex items-center gap-2.5 px-3 pt-2.5">
+          <StoryAvatar
+            name={story.author.name}
+            photoUrl={story.author.photo_url}
+            className="h-8 w-8 border border-white/25 bg-white/15"
+            fallbackClassName="h-8 w-8 border border-white/25 bg-white/15 text-[11px] font-semibold text-white"
+          />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold leading-4">
-              {story.author.name}
-              {ownStory ? <span className="ml-1.5 text-[10px] font-normal text-white/60">You</span> : null}
-            </p>
-            <p className="truncate text-[10px] leading-3.5 text-white/65">
-              {[story.author.class_label, storyTimeAgo(story.published_at ?? story.created_at)]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-[13px] font-semibold leading-4 text-white">
+                {story.author.name}
+              </span>
+              <span className="shrink-0 text-[12px] leading-4 text-white/65">
+                {storyTimeShort(story.published_at ?? story.created_at)}
+              </span>
+            </div>
+            {story.author.class_label ? (
+              <p className="truncate text-[11.5px] leading-4 text-white/65">
+                {story.author.class_label}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
             onClick={() => setPaused((value) => !value)}
-            className="rounded-full border border-white/20 px-2.5 py-1 text-[10px] font-medium text-white/80 transition hover:bg-white/10"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition hover:bg-black/40"
             aria-label={paused ? "Resume story" : "Pause story"}
           >
-            {paused ? "Play" : "Pause"}
+            {paused ? (
+              <Play className="size-4 fill-current" aria-hidden="true" />
+            ) : (
+              <Pause className="size-4 fill-current" aria-hidden="true" />
+            )}
           </button>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close story viewer"
-            className="flex size-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-white/95 transition hover:bg-white/10"
           >
-            <X className="size-5" aria-hidden="true" />
+            <X className="size-6" aria-hidden="true" />
           </button>
         </div>
 
-        <div
-          className="relative min-h-0 flex-1 select-none overflow-hidden bg-black/40"
-          onPointerDown={() => setPaused(true)}
-          onPointerUp={() => setPaused(false)}
-          onPointerCancel={() => setPaused(false)}
-          onPointerLeave={() => setPaused(false)}
-        >
-          {story.media[0]?.display_url ? (
-            <img
-              key={story.media[0].display_url}
-              src={story.media[0].display_url}
-              alt={storyAltText(story)}
-              className="h-full w-full object-contain"
-              draggable={false}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/60">
-              Image is no longer available.
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-16">
+          {story.caption ? (
+            <p className="max-h-24 overflow-y-auto px-1 text-[14px] leading-[1.4] text-white [overflow-wrap:anywhere] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {story.caption}
+            </p>
+          ) : null}
+          <div className="flex items-end justify-between gap-2">
+            <div
+              className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              aria-label="React to this story"
+            >
+              {STORY_REACTIONS.map((item) => {
+                const count = Number(story.reaction_counts?.[item.key] ?? 0);
+                const active = story.my_reaction === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={busyReaction !== null}
+                    aria-pressed={active}
+                    aria-label={`${item.label} reaction${count ? `, ${count}` : ""}`}
+                    onClick={() => void react(item.key)}
+                    className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[15px] leading-none transition ${
+                      active
+                        ? "border-white/60 bg-white/25 text-white"
+                        : "border-white/15 bg-black/30 text-white hover:bg-white/15"
+                    }`}
+                  >
+                    <span aria-hidden="true">{item.emoji}</span>
+                    {count > 0 ? (
+                      <span className="text-[12px] font-medium tabular-nums text-white">
+                        {count}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          <button
-            type="button"
-            onClick={goPrev}
-            aria-label="Previous story"
-            className="absolute left-0 top-0 z-10 flex h-full w-[28%] items-center justify-start pl-1 text-white/0 transition hover:text-white/70 focus-visible:text-white"
-          >
-            <ChevronLeft className="size-7" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={goNext}
-            aria-label="Next story"
-            className="absolute right-0 top-0 z-10 flex h-full w-[28%] items-center justify-end pr-1 text-white/0 transition hover:text-white/70 focus-visible:text-white"
-          >
-            <ChevronRight className="size-7" aria-hidden="true" />
-          </button>
-        </div>
-
-        {story.caption ? (
-          <p className="px-4 pb-2 pt-3 text-[13px] leading-snug text-white/90">
-            {story.caption}
-          </p>
-        ) : null}
-
-        <div className="border-t border-white/10 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1" aria-label="React to this story">
-            {STORY_REACTIONS.map((item) => {
-              const count = Number(story.reaction_counts?.[item.key] ?? 0);
-              const active = story.my_reaction === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  disabled={busyReaction !== null}
-                  aria-pressed={active}
-                  aria-label={`${item.label} reaction${count ? `, ${count}` : ""}`}
-                  onClick={() => void react(item.key)}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-sm transition ${
-                    active
-                      ? "border-[#C9F56D] bg-[#C9F56D]/15 text-white"
-                      : "border-white/15 bg-white/[0.04] text-white/85 hover:bg-white/10"
-                  }`}
-                >
-                  <span aria-hidden="true">{item.emoji}</span>
-                  {count > 0 ? (
-                    <span className="text-[11px] font-medium tabular-nums">{count}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5 pb-0.5">
               <button
                 type="button"
                 onClick={() => void share()}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                aria-label="Share story"
+                className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white transition hover:bg-white/15"
               >
-                <Share2 className="size-3.5" aria-hidden="true" /> Share
+                <Share2 className="size-[20px]" aria-hidden="true" />
               </button>
               {!ownStory ? (
                 <button
                   type="button"
                   onClick={() => setReportOpen(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                  aria-label="Report story"
+                  className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white transition hover:bg-white/15"
                 >
-                  <Flag className="size-3.5" aria-hidden="true" /> Report
+                  <Flag className="size-[19px]" aria-hidden="true" />
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => void deleteStory()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#ff7d72]/40 px-3 text-[11px] font-medium text-[#ff9d94] transition hover:bg-[#ff7d72]/10 disabled:opacity-50"
+                  aria-label="Delete story"
+                  className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[#ff9d94] transition hover:bg-white/15 disabled:opacity-50"
                 >
                   {deleting ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <Trash2 className="size-[19px]" aria-hidden="true" />
                   )}
-                  Delete
                 </button>
               )}
             </div>
-            <span className="text-[10px] text-white/45">
-              {safeStoryIndex + 1} / {stories.length}
-            </span>
           </div>
         </div>
       </div>
 
       {reportOpen ? (
-        <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/70 p-3 sm:items-center">
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-3 sm:items-center">
           <div
             role="dialog"
             aria-modal="true"
@@ -528,7 +558,9 @@ export function StoryViewer({
                 onClick={() => void submitReport()}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#C9F56D] px-4 text-xs font-semibold text-[#0B1106] disabled:opacity-50"
               >
-                {reportBusy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+                {reportBusy ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : null}
                 Send report
               </button>
             </div>

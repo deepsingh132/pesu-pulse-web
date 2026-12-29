@@ -13,6 +13,7 @@ import {
   storyInitials,
   storyStatusLabel,
   storyTimeAgo,
+  storyTimeShort,
 } from "./helpers";
 
 function makeStory(overrides: Partial<StoryItem> = {}): StoryItem {
@@ -83,6 +84,8 @@ describe("campus story helpers", () => {
     expect(storyInitials("Aarav Sharma")).toBe("AS");
     expect(storyInitials("  ")).toBe("ST");
     expect(storyTimeAgo(new Date(Date.now() - 10 * 60_000).toISOString())).toBe("10m ago");
+    expect(storyTimeShort(new Date(Date.now() - 10 * 60_000).toISOString())).toBe("10m");
+    expect(storyTimeShort(new Date(Date.now() - 2 * 60 * 60_000).toISOString())).toBe("2h");
   });
 
   it("rejects unsupported files before upload", async () => {
@@ -214,5 +217,42 @@ describe("StoryViewer autoplay", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("StoryViewer profile photo privacy", () => {
+  it("shows the viewer-scoped profile photo when permitted and falls back to initials otherwise", () => {
+    const withPhoto = makeStory({
+      author: {
+        id: 10,
+        name: "Aarav Sharma",
+        class_label: "CSE · Section A",
+        photo_url: "/api/section/10/photo",
+      },
+    });
+    const first = render(
+      <ToastProvider>
+        <StoryViewer
+          groups={[{ author: withPhoto.author, stories: [withPhoto], isMine: false }]}
+          meId={5}
+          onClose={() => undefined}
+        />
+      </ToastProvider>,
+    );
+    expect(document.querySelector('img[src="/api/section/10/photo"]')).not.toBeNull();
+    first.unmount();
+
+    const withoutPhoto = makeStory();
+    render(
+      <ToastProvider>
+        <StoryViewer
+          groups={[{ author: withoutPhoto.author, stories: [withoutPhoto], isMine: false }]}
+          meId={5}
+          onClose={() => undefined}
+        />
+      </ToastProvider>,
+    );
+    expect(document.querySelector('img[src="/api/section/10/photo"]')).toBeNull();
+    expect(screen.getAllByText("AS").length).toBeGreaterThan(0);
   });
 });

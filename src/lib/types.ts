@@ -2439,6 +2439,8 @@ export interface StoryAuthor {
   id: number;
   name: string;
   class_label: string;
+  /** Viewer-scoped photo URL; empty when the author's photo privacy hides it. */
+  photo_url?: string;
   email?: string;
   srn?: string;
 }
