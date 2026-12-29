@@ -130,8 +130,11 @@ export function AiTutorChat({
   const [askError, setAskError] = useState<string | null>(null);
   const [chatsOpen, setChatsOpen] = useState(false);
   const openedLatest = useRef(false);
+  const lastContextKey = useRef<string | null>(null);
   const historyToken = useRef(0);
   const messagesRef = useRef<HTMLDivElement | null>(null);
+  const hasContext = Boolean(docId || deckId || cardId);
+  const contextKey = `${docId}|${page}|${source}|${deckId}|${cardId}`;
 
   async function openThread(id: number) {
     const token = ++historyToken.current;
@@ -155,6 +158,22 @@ export function AiTutorChat({
       if (token === historyToken.current) setHistoryLoading(false);
     }
   }
+
+  useEffect(() => {
+    // Opening AI Tutor from a page/card starts a fresh local chat. The thread
+    // is only created on the server once the student actually asks something.
+    if (!hasContext || lastContextKey.current === contextKey) return;
+    lastContextKey.current = contextKey;
+    historyToken.current += 1;
+    openedLatest.current = true;
+    setActiveId(null);
+    setMessages([]);
+    setQuestion("");
+    setAskError(null);
+    setHistoryError(null);
+    setHistoryLoading(false);
+    setChatsOpen(false);
+  }, [hasContext, contextKey]);
 
   useEffect(() => {
     if (!data || openedLatest.current || activeId !== null) return;
