@@ -3,6 +3,9 @@ import type { StoryAuthor, StoryItem, StoryReactionKey } from "../../lib/types";
 export const STORY_DURATION_MS = 6000;
 export const STORY_CAPTION_LIMIT = 160;
 export const SEEN_STORAGE_KEY = "pulse.story-seen.v1";
+/** System UI font stack used by Instagram stories (no bundled Inter here). */
+export const STORY_FONT_FAMILY =
+  'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 export const STORY_REACTIONS: {
   key: StoryReactionKey;
@@ -90,6 +93,18 @@ export function latestRejected(mine: StoryItem[]): StoryItem | null {
 export function storyShareUrl(storyId: string): string {
   if (typeof window === "undefined") return `/stories/${storyId}`;
   return `${window.location.origin}/stories/${storyId}`;
+}
+
+export function storyTimeShort(value: string | null | undefined, now = Date.now()): string {
+  if (!value) return "";
+  const ms = new Date(value).getTime();
+  if (!Number.isFinite(ms)) return "";
+  const minutes = Math.max(0, Math.round((now - ms) / 60000));
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
 }
 
 export function storyTimeAgo(value: string | null | undefined, now = Date.now()): string {

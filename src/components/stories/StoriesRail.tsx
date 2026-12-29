@@ -1,18 +1,19 @@
-import { Clock3, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "../../context/Auth";
 import type { StoriesFeed, StoryItem } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
 import { MyStoriesSheet } from "./MyStoriesSheet";
+import { StoryAvatar } from "./StoryAvatar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer } from "./StoryViewer";
 import {
+  STORY_FONT_FAMILY,
   activeMineStories,
   groupStories,
   pendingMineStory,
   readSeenStories,
-  storyInitials,
   writeSeenStories,
   type StoryAuthorGroup,
 } from "./helpers";
@@ -153,7 +154,11 @@ export function StoriesRail() {
 
   return (
     <>
-      <section aria-label="Campus stories" className="space-y-2">
+      <section
+        aria-label="Campus stories"
+        className="space-y-2"
+        style={{ fontFamily: STORY_FONT_FAMILY }}
+      >
         <div className="flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
             <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-lime">
@@ -196,21 +201,18 @@ export function StoriesRail() {
               }`}
             >
               <span className="flex size-[58px] items-center justify-center overflow-hidden rounded-full border border-line bg-elevated">
-                {ownGroup?.stories[0]?.media[0]?.thumb_url ? (
-                  <img
-                    src={ownGroup.stories[0].media[0].thumb_url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : pending ? (
-                  <Clock3 className="size-5 text-warning" aria-hidden="true" />
-                ) : user ? (
-                  <span className="text-xs font-semibold text-ink">
-                    {storyInitials(user.name ?? user.display_name ?? "You")}
-                  </span>
-                ) : (
-                  <Plus className="size-5 text-lime" aria-hidden="true" />
-                )}
+                <StoryAvatar
+                  name={user?.name ?? user?.display_name ?? "You"}
+                  photoUrl={
+                    ownGroup?.stories[0]?.author.photo_url ||
+                    pending?.author.photo_url ||
+                    mine[0]?.author.photo_url ||
+                    user?.photo ||
+                    ""
+                  }
+                  className="h-full w-full"
+                  fallbackClassName="h-full w-full bg-elevated text-xs font-semibold text-ink"
+                />
               </span>
               {!ownGroup && !pending ? (
                 <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-canvas bg-lime text-on-primary">
@@ -219,7 +221,7 @@ export function StoriesRail() {
               ) : null}
             </span>
             <span
-              className={`w-full truncate text-[10.5px] font-medium leading-3.5 ${
+              className={`w-full truncate text-[11px] font-medium leading-4 ${
                 pending ? "text-warning" : "text-ink"
               }`}
             >
@@ -229,7 +231,7 @@ export function StoriesRail() {
 
           {otherGroups.map((group) => {
             const unseen = group.stories.some((story) => !seen.has(story.public_id));
-            const thumb = group.stories[0]?.media[0]?.thumb_url;
+            const photo = group.stories[0]?.author.photo_url || group.author.photo_url || "";
             const firstName = group.author.name.trim().split(/\s+/)[0] || "Student";
             return (
               <button
@@ -245,18 +247,12 @@ export function StoriesRail() {
                   }`}
                 >
                   <span className="flex size-[58px] items-center justify-center overflow-hidden rounded-full border border-line bg-elevated">
-                    {thumb ? (
-                      <img
-                        src={thumb}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs font-semibold text-ink">
-                        {storyInitials(group.author.name)}
-                      </span>
-                    )}
+                    <StoryAvatar
+                      name={group.author.name}
+                      photoUrl={photo}
+                      className="h-full w-full"
+                      fallbackClassName="h-full w-full bg-elevated text-xs font-semibold text-ink"
+                    />
                   </span>
                 </span>
                 <span className="flex w-full items-center justify-center gap-1">
@@ -266,7 +262,7 @@ export function StoriesRail() {
                       aria-hidden="true"
                     />
                   ) : null}
-                  <span className="truncate text-[10.5px] font-medium leading-3.5 text-muted">
+                  <span className="truncate text-[11px] font-medium leading-4 text-muted">
                     {firstName}
                   </span>
                 </span>
@@ -276,7 +272,7 @@ export function StoriesRail() {
         </div>
 
         {otherGroups.length === 0 && !ownGroup && !pending ? (
-          <p className="px-1 text-[10.5px] leading-relaxed text-dim">
+          <p className="px-1 text-[11px] leading-relaxed text-dim">
             {data.can_post
               ? "Have something interesting from campus? Share it — a moderator reviews it first."
               : "Link your PESU Academy account in Settings to share a campus story."}
