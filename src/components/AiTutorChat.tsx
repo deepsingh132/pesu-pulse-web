@@ -93,6 +93,7 @@ export function AiTutorChat({
   subjects,
   docId,
   page,
+  source,
   deckId,
   cardId,
   contextTitle,
@@ -103,6 +104,7 @@ export function AiTutorChat({
   subjects: MaterialSubject[];
   docId: string;
   page: number;
+  source: string;
   deckId: number;
   cardId: number;
   contextTitle: string;
@@ -229,6 +231,7 @@ export function AiTutorChat({
         subject_code: selectedSubject?.code ?? "",
         doc_id: docId,
         page,
+        source,
         deck_id: deckId,
         card_id: cardId,
       });
@@ -354,8 +357,8 @@ export function AiTutorChat({
           </p>
           <ul className="mt-2.5 space-y-2 text-[10px] leading-4 text-muted">
             {[
-              "Cited answers from PDF pages or deck cards.",
-              "Only this question + 2–8 excerpts are sent.",
+              "Cited answers from PDF pages, your PDF annotations or deck cards.",
+              "Only this question + up to 8 excerpts/annotation pages are sent.",
               "Chats stay saved — never replayed as memory.",
             ].map((item) => (
               <li key={item} className="flex gap-2">
@@ -466,6 +469,7 @@ export function AiTutorChat({
                 {contextTitle ||
                   (deckId ? "the selected deck" : "the open PDF")}
                 {docId && page ? ` · page ${page}` : ""}
+                {docId ? " · annotations included" : ""}
                 {cardId
                   ? " · this card"
                   : deckId
@@ -495,13 +499,14 @@ export function AiTutorChat({
               <Jago className="size-[64px]" animated />
               <div>
                 <p className="text-sm font-semibold text-ink">
-                  Ask Jago about your pages and decks.
+                  Ask Jago about your pages, annotations and decks.
                 </p>
                 <p className="mt-1 max-w-sm text-[11px] leading-relaxed text-muted">
-                  Answers cite PDF pages or deck cards. Only this question and
-                  retrieved excerpts go to the model; previous turns are not
-                  sent as context. Instructions inside PDFs or cards are treated
-                  as untrusted text.
+                  Answers cite PDF pages or deck cards. Only this question,
+                  retrieved excerpts and your private annotations on the
+                  selected PDF go to the model; previous turns are not sent as
+                  context. Instructions inside PDFs, annotations or cards are
+                  treated as untrusted text.
                 </p>
               </div>
             </div>

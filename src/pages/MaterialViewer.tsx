@@ -524,10 +524,11 @@ export function MaterialViewerPage() {
     const query = new URLSearchParams({
       doc_id: docId,
       page: String(current),
+      source,
       title,
     });
     return `/ai-tutor?${query.toString()}`;
-  }, [href, current, title]);
+  }, [href, current, source, title]);
   const downloadHref = useMemo(() => {
     if (!href) return "";
     return `${href}${href.includes("?") ? "&" : "?"}download=1`;

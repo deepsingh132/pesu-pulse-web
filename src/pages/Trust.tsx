@@ -105,7 +105,7 @@ const EGRESS_ROWS: Array<[string, string, string]> = [
   ],
   [
     "AI providers (Gemini, Groq, OpenRouter)",
-    "Only when you use an AI feature: your AI Tutor question and selected PDF/deck excerpts, flashcard drafts, or your ISA long answers together with the question's model answer and key ideas. BYOK keys go only to your chosen provider.",
+    "Only when you use an AI feature: your AI Tutor question, selected PDF/deck excerpts and your private annotations on that PDF, flashcard drafts, or your ISA long answers together with the question's model answer and key ideas. BYOK keys go only to your chosen provider.",
     "AI Tutor answers, optional flashcard review and optional ISA theory grading. Never credentials, attendance, chat, profile, email or TOTP.",
   ],
   [
@@ -165,7 +165,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Does AI see my PESU data?",
-    a: "No PESU credentials, attendance, chat, profile, email or TOTP are sent to AI. Only when you use AI Tutor, optional flashcard review or optional ISA theory grading does the backend send your question, selected PDF/deck excerpts, flashcard drafts, or your answered long answers with the paper's model answer and key ideas to Gemini, Groq or OpenRouter. Empty theory answers are skipped without an AI call.",
+    a: "No PESU credentials, attendance, chat, profile, email or TOTP are sent to AI. Only when you use AI Tutor, optional flashcard review or optional ISA theory grading does the backend send your question, selected PDF/deck excerpts, your private annotations on the selected PDF, flashcard drafts, or your answered long answers with the paper's model answer and key ideas to Gemini, Groq or OpenRouter. Empty theory answers are skipped without an AI call.",
   },
   {
     q: "Do you sell my data or run ad trackers?",
@@ -1103,9 +1103,10 @@ export function TrustPage() {
           </div>
 
           <Callout icon={Bot} padding="tight">
-            AI is opt-in. AI Tutor sends your question and a few selected
-            PDF-page or deck excerpts (up to eight 1,200-character chunks) to
-            the configured provider. Flashcard AI review sends card drafts and
+            AI is opt-in. AI Tutor sends your question, a few selected
+            PDF-page/deck excerpts and your private highlights, notes and
+            drawings on the selected PDF (up to eight chunks total) to the
+            configured provider. Flashcard AI review sends card drafts and
             selected source text. ISA theory grading runs only when you tap its
             Grade button and sends only your answered long answers plus the
             paper's model answer and key ideas. Attendance, chat, profile,

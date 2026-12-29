@@ -31,6 +31,7 @@ export function AiTutorPage() {
   const [params, setParams] = useSearchParams();
   const docId = params.get("doc_id") || "";
   const page = Math.max(0, Number(params.get("page")) || 0);
+  const source = params.get("source") || "";
   const deckId = Math.max(0, Number(params.get("deck_id")) || 0);
   const cardId = Math.max(0, Number(params.get("card_id")) || 0);
   const { data: deckData } = useApi<{
@@ -149,7 +150,8 @@ export function AiTutorPage() {
             <div className="space-y-3 p-5 text-xs leading-relaxed text-muted">
               <p>
                 When you ask a question, PESU Pulse sends only the most relevant
-                course excerpts (usually 2–8 pages) to{" "}
+                course excerpts (usually 2–8 pages), plus your private notes,
+                highlights and drawings on the selected PDF, to{" "}
                 <strong className="text-ink">
                   {status.providers.length
                     ? status.providers.join(", ")
@@ -187,6 +189,7 @@ export function AiTutorPage() {
           subjects={subjects}
           docId={docId}
           page={page}
+          source={source}
           deckId={deckId}
           cardId={cardId}
           contextTitle={contextTitle}
