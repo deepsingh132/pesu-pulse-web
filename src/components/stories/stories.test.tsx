@@ -175,6 +175,53 @@ describe("StoryViewer autoplay", () => {
     }
   });
 
+  it("turns completed progress segments white and keeps the active segment lime", async () => {
+    vi.useFakeTimers();
+    try {
+      const first = makeStory({ public_id: "progress_story_1" });
+      const second = makeStory({
+        public_id: "progress_story_2",
+        caption: "Second campus moment",
+      });
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[
+              {
+                author: first.author,
+                stories: [first, second],
+                isMine: false,
+              },
+            ]}
+            meId={5}
+            onClose={() => undefined}
+            onSeen={() => undefined}
+          />
+        </ToastProvider>,
+      );
+      const tracks = () =>
+        Array.from(document.querySelectorAll("[data-story-progress]"));
+      expect(tracks().map((el) => el.getAttribute("data-story-progress"))).toEqual([
+        "active",
+        "upcoming",
+      ]);
+      expect(tracks()[0].firstElementChild?.className).toContain("bg-[#C9F56D]");
+
+      await act(async () => {
+        vi.advanceTimersByTime(6_100);
+      });
+      expect(tracks().map((el) => el.getAttribute("data-story-progress"))).toEqual([
+        "complete",
+        "active",
+      ]);
+      expect(tracks()[0].firstElementChild?.className).toContain("bg-white");
+      expect(tracks()[1].firstElementChild?.className).toContain("bg-[#C9F56D]");
+      expect(tracks()[1].firstElementChild?.className).not.toContain("bg-white");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("pauses autoplay while the viewer is held paused", async () => {
     vi.useFakeTimers();
     try {
