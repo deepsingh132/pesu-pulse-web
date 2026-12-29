@@ -22,28 +22,14 @@ import { Button, Card, EmptyState, Skeleton, cx } from "../components/ui";
 import { useToast } from "../context/Toast";
 import { confirmDialog } from "../components/controls";
 import { ApiError, api } from "../lib/api";
+import {
+  annotationHistoryShortcut,
+  cloneAnnotations,
+  hydrateAnnotationSnapshot,
+  samePoints,
+  type ViewerAnnotation,
+} from "../lib/annotationHistory";
 import type { PdfAnnotation } from "../lib/types";
-
-type ViewerAnnotation = PdfAnnotation & { clientKey: string };
-
-function cloneAnnotations(rows: ViewerAnnotation[]): ViewerAnnotation[] {
-  return rows.map((row) => ({
-    ...row,
-    rects: (row.rects ?? []).map((rect) => [...rect]),
-    points: (row.points ?? []).map((point) => [...point]),
-  }));
-}
-
-function samePoints(a: number[][], b: number[][]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i]?.length !== b[i]?.length) return false;
-    for (let j = 0; j < (a[i]?.length ?? 0); j += 1) {
-      if (a[i][j] !== b[i][j]) return false;
-    }
-  }
-  return true;
-}
 
 function safeHref(value: string | null): string {
   if (!value || !value.startsWith("/api/materials/file/")) return "";
@@ -397,11 +383,7 @@ export function MaterialViewerPage() {
     snapshot: ViewerAnnotation[],
     current: ViewerAnnotation[],
   ): ViewerAnnotation[] {
-    const currentByKey = new Map(current.map((row) => [row.clientKey, row]));
-    return cloneAnnotations(snapshot).map((row) => {
-      const existing = currentByKey.get(row.clientKey);
-      return { ...row, id: existing ? existing.id : nextTempId() };
-    });
+    return hydrateAnnotationSnapshot(snapshot, current, nextTempId);
   }
 
   async function reconcileAnnotations(
@@ -799,21 +781,21 @@ export function MaterialViewerPage() {
       if (editorOpen || listOpen || savingAnnotation) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (
-        tag === "input" ||
-        tag === "textarea" ||
-        tag === "select" ||
-        target?.isContentEditable
-      ) {
-        return;
-      }
-      const key = event.key.toLowerCase();
-      const isUndo = key === "z" && !event.shiftKey;
-      const isRedo =
-        (key === "y" && !event.shiftKey) || (key === "z" && event.shiftKey);
-      if (!isUndo && !isRedo) return;
+      const action = annotationHistoryShortcut({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        editableTarget:
+          tag === "input" ||
+          tag === "textarea" ||
+          tag === "select" ||
+          Boolean(target?.isContentEditable),
+      });
+      if (!action) return;
       event.preventDefault();
-      void historyActionRef.current(isUndo ? "undo" : "redo");
+      void historyActionRef.current(action);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
