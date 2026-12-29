@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Highlighter,
   Loader2,
   MessageCircle,
   Plus,
@@ -97,6 +98,8 @@ export function AiTutorChat({
   deckId,
   cardId,
   contextTitle,
+  inferredSubjectId,
+  annotationCount,
   onClearContext,
   onStatus,
 }: {
@@ -108,6 +111,8 @@ export function AiTutorChat({
   deckId: number;
   cardId: number;
   contextTitle: string;
+  inferredSubjectId: number;
+  annotationCount: number;
   onClearContext: () => void;
   onStatus: () => void;
 }) {
@@ -118,7 +123,8 @@ export function AiTutorChat({
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [subjectId, setSubjectId] = useState(0);
+  const [subjectId, setSubjectId] = useState(inferredSubjectId);
+  const [includeAnnotations, setIncludeAnnotations] = useState(true);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
@@ -159,6 +165,10 @@ export function AiTutorChat({
     openedLatest.current = true;
     void openThread(data.threads[0].id);
   }, [data, activeId]);
+
+  useEffect(() => {
+    setSubjectId(inferredSubjectId);
+  }, [inferredSubjectId]);
 
   useEffect(() => {
     const el = messagesRef.current;
@@ -232,6 +242,7 @@ export function AiTutorChat({
         doc_id: docId,
         page,
         source,
+        include_annotations: Boolean(docId) && includeAnnotations,
         deck_id: deckId,
         card_id: cardId,
       });
@@ -357,8 +368,8 @@ export function AiTutorChat({
           </p>
           <ul className="mt-2.5 space-y-2 text-[10px] leading-4 text-muted">
             {[
-              "Cited answers from PDF pages, your PDF annotations or deck cards.",
-              "Only this question + up to 8 excerpts/annotation pages are sent.",
+              "Cited answers from PDF pages, deck cards and optionally your PDF annotations.",
+              "Only this question + up to 8 excerpts or pages are sent.",
               "Chats stay saved — never replayed as memory.",
             ].map((item) => (
               <li key={item} className="flex gap-2">
@@ -462,27 +473,52 @@ export function AiTutorChat({
           className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4 lg:px-[18px]"
         >
           {docId || deckId ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-sky/24 bg-sky/[0.08] px-3 py-2 text-[11px] text-sky">
-              <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">
-                Using{" "}
-                {contextTitle ||
-                  (deckId ? "the selected deck" : "the open PDF")}
-                {docId && page ? ` · page ${page}` : ""}
-                {docId ? " · annotations included" : ""}
-                {cardId
-                  ? " · this card"
-                  : deckId
-                    ? " · deck cards"
+            <div className="rounded-lg border border-sky/24 bg-sky/[0.08] px-3 py-2 text-[11px] text-sky">
+              <div className="flex flex-wrap items-center gap-2">
+                <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">
+                  Using{" "}
+                  {contextTitle ||
+                    (deckId ? "the selected deck" : "the open PDF")}
+                  {docId && page ? ` · page ${page}` : ""}
+                  {docId
+                    ? includeAnnotations
+                      ? " · annotations included"
+                      : " · annotations excluded"
                     : ""}
-              </span>
-              <button
-                type="button"
-                onClick={onClearContext}
-                className="rounded border border-sky/30 px-1.5 py-0.5 text-[10px] hover:bg-sky/10"
-              >
-                Clear
-              </button>
+                  {cardId
+                    ? " · this card"
+                    : deckId
+                      ? " · deck cards"
+                      : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={onClearContext}
+                  className="rounded border border-sky/30 px-1.5 py-0.5 text-[10px] hover:bg-sky/10"
+                >
+                  Clear
+                </button>
+              </div>
+              {docId ? (
+                <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 border-t border-sky/15 pt-2 text-[10px] leading-4 text-sky/90">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <Highlighter className="size-3 shrink-0" aria-hidden="true" />
+                    <span>
+                      Include my PDF annotations
+                      {annotationCount > 0 ? ` (${annotationCount})` : ""}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={includeAnnotations}
+                    onChange={(event) =>
+                      setIncludeAnnotations(event.target.checked)
+                    }
+                    className="size-3.5 shrink-0 accent-[#C9F56D]"
+                  />
+                </label>
+              ) : null}
             </div>
           ) : null}
 
@@ -503,10 +539,10 @@ export function AiTutorChat({
                 </p>
                 <p className="mt-1 max-w-sm text-[11px] leading-relaxed text-muted">
                   Answers cite PDF pages or deck cards. Only this question,
-                  retrieved excerpts and your private annotations on the
-                  selected PDF go to the model; previous turns are not sent as
-                  context. Instructions inside PDFs, annotations or cards are
-                  treated as untrusted text.
+                  retrieved excerpts and — when enabled — your private
+                  annotations on the selected PDF go to the model; previous
+                  turns are not sent as context. Instructions inside PDFs,
+                  annotations or cards are treated as untrusted text.
                 </p>
               </div>
             </div>

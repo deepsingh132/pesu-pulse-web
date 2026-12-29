@@ -520,13 +520,18 @@ export function MaterialViewerPage() {
   const progress = pages ? Math.min(100, (current / pages) * 100) : 0;
   const aiHref = useMemo(() => {
     if (!href) return "/ai-tutor";
-    const docId = new URL(href, window.location.origin).pathname.split("/").pop() || "";
+    const hrefUrl = new URL(href, window.location.origin);
+    const docId = hrefUrl.pathname.split("/").pop() || "";
     const query = new URLSearchParams({
       doc_id: docId,
       page: String(current),
       source,
       title,
     });
+    for (const key of ["subject_id", "subject_code", "subject_title"]) {
+      const value = hrefUrl.searchParams.get(key);
+      if (value) query.set(key, value);
+    }
     return `/ai-tutor?${query.toString()}`;
   }, [href, current, source, title]);
   const downloadHref = useMemo(() => {
