@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "../../context/Toast";
@@ -123,5 +123,96 @@ describe("StoryViewer", () => {
     });
     expect(screen.getByRole("button", { name: /Report/i })).toBeInTheDocument();
     post.mockRestore();
+  });
+});
+
+describe("StoryViewer autoplay", () => {
+  it("automatically advances to the next story and closes after the last", async () => {
+    vi.useFakeTimers();
+    try {
+      const first = makeStory({ public_id: "auto_story_1" });
+      const second = makeStory({
+        public_id: "auto_story_2",
+        caption: "Second campus moment",
+      });
+      const onSeen = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[
+              {
+                author: first.author,
+                stories: [first, second],
+                isMine: false,
+              },
+            ]}
+            meId={5}
+            onClose={onClose}
+            onSeen={onSeen}
+          />
+        </ToastProvider>,
+      );
+      expect(screen.getByText("Campus fest")).toBeInTheDocument();
+      expect(onSeen).toHaveBeenCalledWith("auto_story_1");
+
+      await act(async () => {
+        vi.advanceTimersByTime(6_100);
+      });
+      expect(screen.getByText("Second campus moment")).toBeInTheDocument();
+      expect(onSeen).toHaveBeenCalledWith("auto_story_2");
+      expect(onClose).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(6_100);
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("pauses autoplay while the viewer is held paused", async () => {
+    vi.useFakeTimers();
+    try {
+      const story = makeStory({ public_id: "paused_story_1" });
+      const next = makeStory({
+        public_id: "paused_story_2",
+        caption: "Second campus moment",
+      });
+      const onSeen = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[
+              {
+                author: story.author,
+                stories: [story, next],
+                isMine: false,
+              },
+            ]}
+            meId={5}
+            onClose={onClose}
+            onSeen={onSeen}
+          />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Pause story" }));
+      await act(async () => {
+        vi.advanceTimersByTime(7_000);
+      });
+      expect(screen.getByText("Campus fest")).toBeInTheDocument();
+      expect(onSeen).toHaveBeenCalledWith("paused_story_1");
+      expect(onSeen).not.toHaveBeenCalledWith("paused_story_2");
+
+      fireEvent.click(screen.getByRole("button", { name: "Resume story" }));
+      await act(async () => {
+        vi.advanceTimersByTime(6_100);
+      });
+      expect(screen.getByText("Second campus moment")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

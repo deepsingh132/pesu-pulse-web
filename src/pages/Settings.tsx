@@ -1412,6 +1412,7 @@ export function SettingsPage() {
                       ["chat", "Chat messages"],
                       ["duels", "Pulse Duel invites"],
                       ["materials", "New materials"],
+                      ["stories", "Campus Stories"],
                     ] as const
                   ).map(([key, label]) => (
                     <SettingsToggle

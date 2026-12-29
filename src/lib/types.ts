@@ -647,6 +647,7 @@ export interface NotificationPrefs {
   notices: boolean;
   chat: boolean;
   duels: boolean;
+  stories: boolean;
   quiet_start: string;
   quiet_end: string;
   daily_cap: number;

@@ -76,6 +76,8 @@ export function StoryViewer({
   const [groupIndex, setGroupIndex] = useState(initialGroupIndex);
   const [storyIndex, setStoryIndex] = useState(initialStoryIndex);
   const [elapsed, setElapsed] = useState(0);
+  const elapsedRef = useRef(0);
+  const [restartNonce, setRestartNonce] = useState(0);
   const [paused, setPaused] = useState(false);
   const [busyReaction, setBusyReaction] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -101,6 +103,7 @@ export function StoryViewer({
   }, []);
 
   useEffect(() => {
+    elapsedRef.current = 0;
     setElapsed(0);
     setPaused(false);
   }, [activeKey]);
@@ -135,24 +138,32 @@ export function StoryViewer({
       setGroupIndex(safeGroupIndex - 1);
       setStoryIndex(Math.max(0, previous.stories.length - 1));
     } else {
+      elapsedRef.current = 0;
       setElapsed(0);
+      setRestartNonce((value) => value + 1);
     }
   }
 
+  const goNextRef = useRef(goNext);
+  goNextRef.current = goNext;
+
+  // Instagram-style autoplay: advance automatically after STORY_DURATION_MS.
+  // Holding the photo or opening the report form pauses without losing elapsed
+  // time; releasing resumes from where it stopped.
   useEffect(() => {
     if (!story || paused || reportOpen) return;
+    const startedAt = Date.now() - elapsedRef.current;
     const timer = window.setInterval(() => {
-      setElapsed((value) => Math.min(STORY_DURATION_MS, value + 100));
-    }, 100);
+      const next = Math.min(STORY_DURATION_MS, Date.now() - startedAt);
+      elapsedRef.current = next;
+      setElapsed(next);
+      if (next >= STORY_DURATION_MS) {
+        window.clearInterval(timer);
+        goNextRef.current();
+      }
+    }, 50);
     return () => window.clearInterval(timer);
-  }, [story?.public_id, paused, reportOpen]);
-
-  useEffect(() => {
-    if (story && elapsed >= STORY_DURATION_MS && !reportOpen) {
-      goNext();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elapsed, story?.public_id, reportOpen]);
+  }, [story?.public_id, paused, reportOpen, restartNonce]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
