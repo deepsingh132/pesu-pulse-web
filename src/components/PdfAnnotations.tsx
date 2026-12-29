@@ -10,8 +10,10 @@ import {
   MousePointer2,
   PenLine,
   Plus,
+  Redo2,
   StickyNote,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import {
   useRef,
@@ -70,6 +72,10 @@ export function AnnotationToolbar({
   onEraserSize,
   onToggleHidden,
   onOpenList,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }: {
   tool: AnnotationTool;
   onTool: (tool: AnnotationTool) => void;
@@ -81,6 +87,10 @@ export function AnnotationToolbar({
   onEraserSize: (size: number) => void;
   onToggleHidden: () => void;
   onOpenList: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }) {
   const tools: Array<{
     key: AnnotationTool;
@@ -180,6 +190,26 @@ export function AnnotationToolbar({
       ) : null}
 
       <div className="ml-auto flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          aria-label="Undo annotation change"
+          data-tooltip="Undo (Ctrl+Z)"
+          className="tap-target inline-flex items-center justify-center rounded-lg px-2 text-muted transition hover:bg-elevated hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+        >
+          <Undo2 className="size-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          aria-label="Redo annotation change"
+          data-tooltip="Redo (Ctrl+Y)"
+          className="tap-target inline-flex items-center justify-center rounded-lg px-2 text-muted transition hover:bg-elevated hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+        >
+          <Redo2 className="size-3.5" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={onOpenList}
