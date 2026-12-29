@@ -137,7 +137,7 @@ export function StoryComposer({
       open={open}
       onClose={onClose}
       title="Have something interesting to share?"
-      subtitle="Share a campus moment that happened today — not everything needs to be posted. A moderator reviews every photo before it goes live."
+      subtitle="Share a campus moment that happened today. A moderator reviews every photo before it goes live."
       icon={ImagePlus}
       tone="lime"
       footer={footer}

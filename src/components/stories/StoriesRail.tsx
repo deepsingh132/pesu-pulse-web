@@ -278,7 +278,7 @@ export function StoriesRail() {
         {otherGroups.length === 0 && !ownGroup && !pending ? (
           <p className="px-1 text-[10.5px] leading-relaxed text-dim">
             {data.can_post
-              ? "Have something interesting from campus? Share it — not everything needs to be posted. A moderator reviews it first."
+              ? "Have something interesting from campus? Share it — a moderator reviews it first."
               : "Link your PESU Academy account in Settings to share a campus story."}
           </p>
         ) : null}
