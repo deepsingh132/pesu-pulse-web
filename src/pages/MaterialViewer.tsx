@@ -22,6 +22,13 @@ import { Button, Card, EmptyState, Skeleton, cx } from "../components/ui";
 import { useToast } from "../context/Toast";
 import { confirmDialog } from "../components/controls";
 import { ApiError, api } from "../lib/api";
+import {
+  annotationHistoryShortcut,
+  cloneAnnotations,
+  hydrateAnnotationSnapshot,
+  samePoints,
+  type ViewerAnnotation,
+} from "../lib/annotationHistory";
 import type { PdfAnnotation } from "../lib/types";
 
 function safeHref(value: string | null): string {
@@ -57,7 +64,33 @@ export function MaterialViewerPage() {
   const [bookmarkId, setBookmarkId] = useState<number | null>(
     Number(params.get("bookmark")) || null,
   );
-  const [annotations, setAnnotations] = useState<PdfAnnotation[]>([]);
+  const [annotations, setAnnotationsState] = useState<ViewerAnnotation[]>([]);
+  const annotationsRef = useRef<ViewerAnnotation[]>([]);
+  const setAnnotations = useCallback(
+    (
+      updater:
+        | ViewerAnnotation[]
+        | ((current: ViewerAnnotation[]) => ViewerAnnotation[]),
+    ) => {
+      const next =
+        typeof updater === "function"
+          ? updater(annotationsRef.current)
+          : updater;
+      annotationsRef.current = next;
+      setAnnotationsState(next);
+    },
+    [],
+  );
+  const undoStackRef = useRef<ViewerAnnotation[][]>([]);
+  const redoStackRef = useRef<ViewerAnnotation[][]>([]);
+  const pendingMutationsRef = useRef<Set<Promise<void>>>(new Set());
+  const historyBusyRef = useRef(false);
+  const tempIdRef = useRef(-Date.now());
+  const clientKeySeqRef = useRef(0);
+  const [historyState, setHistoryState] = useState({
+    canUndo: false,
+    canRedo: false,
+  });
   const [annotationsLoading, setAnnotationsLoading] = useState(false);
   const [tool, setTool] = useState<AnnotationTool>("read");
   const [annotationColor, setAnnotationColor] = useState<string>(
@@ -71,7 +104,7 @@ export function MaterialViewerPage() {
   const [listOpen, setListOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingAnnotation, setEditingAnnotation] =
-    useState<PdfAnnotation | null>(null);
+    useState<ViewerAnnotation | null>(null);
   const [draftNote, setDraftNote] = useState<{
     page: number;
     x: number;
@@ -93,6 +126,55 @@ export function MaterialViewerPage() {
   const currentRef = useRef(current);
   const pagesRef = useRef(pages);
   const scrollQueued = useRef(false);
+  const historyActionRef = useRef<(direction: "undo" | "redo") => Promise<void>>(
+    async () => {},
+  );
+
+  function nextTempId(): number {
+    tempIdRef.current -= 1;
+    return tempIdRef.current;
+  }
+
+  function nextClientKey(): string {
+    clientKeySeqRef.current += 1;
+    return `local-${Date.now()}-${clientKeySeqRef.current}`;
+  }
+
+  function refreshHistoryState() {
+    setHistoryState({
+      canUndo: undoStackRef.current.length > 0,
+      canRedo: redoStackRef.current.length > 0,
+    });
+  }
+
+  function trackPending<T>(promise: Promise<T>): Promise<T> {
+    const settled = promise.then(
+      () => undefined,
+      () => undefined,
+    );
+    pendingMutationsRef.current.add(settled);
+    void settled.finally(() => {
+      pendingMutationsRef.current.delete(settled);
+    });
+    return promise;
+  }
+
+  function recordHistory(before: ViewerAnnotation[]): ViewerAnnotation[] {
+    const entry = cloneAnnotations(before);
+    undoStackRef.current.push(entry);
+    if (undoStackRef.current.length > 100) undoStackRef.current.shift();
+    redoStackRef.current = [];
+    refreshHistoryState();
+    return entry;
+  }
+
+  function discardHistoryEntry(entry: ViewerAnnotation[]) {
+    const stack = undoStackRef.current;
+    if (stack.length && stack[stack.length - 1] === entry) {
+      stack.pop();
+      refreshHistoryState();
+    }
+  }
 
   const registerPage = useCallback(
     (number: number, node: HTMLDivElement | null) => {
@@ -160,6 +242,9 @@ export function MaterialViewerPage() {
   useEffect(() => {
     if (!docId) return;
     let cancelled = false;
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    refreshHistoryState();
     setAnnotations([]);
     setAnnotationsLoading(true);
     void api
@@ -167,7 +252,14 @@ export function MaterialViewerPage() {
         `/materials/annotations?doc_id=${encodeURIComponent(docId)}&source=${encodeURIComponent(source)}`,
       )
       .then((result) => {
-        if (!cancelled) setAnnotations(result.annotations);
+        if (!cancelled) {
+          setAnnotations(
+            result.annotations.map((row) => ({
+              ...row,
+              clientKey: `saved-${row.id}`,
+            })),
+          );
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -283,20 +375,144 @@ export function MaterialViewerPage() {
     });
   }
 
-  function sortAnnotations(rows: PdfAnnotation[]): PdfAnnotation[] {
+  function sortAnnotations<T extends PdfAnnotation>(rows: T[]): T[] {
     return [...rows].sort((a, b) => a.page - b.page || a.id - b.id);
   }
 
-  async function createAnnotation(input: {
+  function hydrateSnapshot(
+    snapshot: ViewerAnnotation[],
+    current: ViewerAnnotation[],
+  ): ViewerAnnotation[] {
+    return hydrateAnnotationSnapshot(snapshot, current, nextTempId);
+  }
+
+  async function reconcileAnnotations(
+    current: ViewerAnnotation[],
+    target: ViewerAnnotation[],
+  ): Promise<ViewerAnnotation[]> {
+    const targetKeys = new Set(target.map((row) => row.clientKey));
+    const currentByKey = new Map(current.map((row) => [row.clientKey, row]));
+    const resultByKey = new Map(
+      target.map((row) => [row.clientKey, { ...row }]),
+    );
+
+    for (const row of current) {
+      if (targetKeys.has(row.clientKey)) continue;
+      if (row.id > 0) {
+        await api.del(`/materials/annotations/${row.id}`);
+      }
+    }
+
+    for (const row of target) {
+      const existing = currentByKey.get(row.clientKey);
+      if (!existing) {
+        const saved = await api.post<PdfAnnotation>("/materials/annotations", {
+          doc_id: row.doc_id,
+          source: row.source,
+          title: row.title,
+          page: row.page,
+          kind: row.kind,
+          color: row.color,
+          rects: row.rects,
+          points: row.points,
+          body: row.body,
+        });
+        const updated: ViewerAnnotation = { ...saved, clientKey: row.clientKey };
+        resultByKey.set(row.clientKey, updated);
+        setAnnotations((rows) =>
+          sortAnnotations(
+            rows.map((item) =>
+              item.clientKey === row.clientKey ? updated : item,
+            ),
+          ),
+        );
+        continue;
+      }
+      let next: ViewerAnnotation = { ...row, id: existing.id };
+      const patch: { color?: string; body?: string } = {};
+      if (existing.color !== row.color) patch.color = row.color;
+      if (existing.body !== row.body) patch.body = row.body;
+      if (Object.keys(patch).length) {
+        const saved = await api.patch<PdfAnnotation>(
+          `/materials/annotations/${existing.id}`,
+          patch,
+        );
+        next = { ...saved, clientKey: row.clientKey };
+        setAnnotations((rows) =>
+          sortAnnotations(
+            rows.map((item) =>
+              item.clientKey === row.clientKey ? next : item,
+            ),
+          ),
+        );
+      } else if (
+        row.kind === "draw" &&
+        !samePoints(existing.points, row.points)
+      ) {
+        await api.post<{ deleted: number; updated: number }>(
+          "/materials/annotations/erase",
+          {
+            ids: [],
+            updates: [{ id: existing.id, points: row.points }],
+          },
+        );
+        next = { ...next, updated_at: new Date().toISOString() };
+      }
+      resultByKey.set(row.clientKey, next);
+    }
+    return sortAnnotations(
+      target.map((row) => resultByKey.get(row.clientKey) ?? row),
+    );
+  }
+
+  async function applyHistory(direction: "undo" | "redo") {
+    if (historyBusyRef.current) return;
+    const pending = [...pendingMutationsRef.current];
+    if (pending.length) await Promise.all(pending);
+    if (historyBusyRef.current) return;
+    const sourceStack = direction === "undo" ? undoStackRef : redoStackRef;
+    const targetStack = direction === "undo" ? redoStackRef : undoStackRef;
+    const snapshot = sourceStack.current[sourceStack.current.length - 1];
+    if (!snapshot) return;
+    historyBusyRef.current = true;
+    const before = annotationsRef.current;
+    const hydrated = hydrateSnapshot(snapshot, before);
+    sourceStack.current.pop();
+    targetStack.current.push(cloneAnnotations(before));
+    refreshHistoryState();
+    setAnnotations(hydrated);
+    try {
+      const finalRows = await reconcileAnnotations(before, hydrated);
+      setAnnotations(finalRows);
+    } catch (err) {
+      setAnnotations(before);
+      targetStack.current.pop();
+      sourceStack.current.push(snapshot);
+      refreshHistoryState();
+      toast.push(
+        err instanceof ApiError
+          ? err.message
+          : `Could not ${direction} the annotation change.`,
+        "error",
+      );
+    } finally {
+      historyBusyRef.current = false;
+    }
+  }
+
+  function createAnnotation(input: {
     kind: "highlight" | "draw";
     rects: number[][];
     points: number[][];
     page: number;
   }) {
     if (!docId) return;
-    const tempId = -Date.now();
-    const optimistic: PdfAnnotation = {
+    const before = annotationsRef.current;
+    const clientKey = nextClientKey();
+    const tempId = nextTempId();
+    const optimistic: ViewerAnnotation = {
       id: tempId,
+      clientKey,
       doc_id: docId,
       source,
       title,
@@ -309,29 +525,42 @@ export function MaterialViewerPage() {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
+    const entry = recordHistory(before);
     setAnnotations((rows) => sortAnnotations([...rows, optimistic]));
-    try {
-      const saved = await api.post<PdfAnnotation>("/materials/annotations", {
-        doc_id: docId,
-        source,
-        title,
-        page: input.page,
-        kind: input.kind,
-        color: annotationColor,
-        rects: input.rects,
-        points: input.points,
-        body: "",
-      });
-      setAnnotations((rows) =>
-        sortAnnotations(rows.map((row) => (row.id === tempId ? saved : row))),
-      );
-    } catch (err) {
-      setAnnotations((rows) => rows.filter((row) => row.id !== tempId));
-      toast.push(
-        err instanceof ApiError ? err.message : "Could not save the annotation.",
-        "error",
-      );
-    }
+    const task = (async () => {
+      try {
+        const saved = await api.post<PdfAnnotation>("/materials/annotations", {
+          doc_id: docId,
+          source,
+          title,
+          page: input.page,
+          kind: input.kind,
+          color: annotationColor,
+          rects: input.rects,
+          points: input.points,
+          body: "",
+        });
+        setAnnotations((rows) =>
+          sortAnnotations(
+            rows.map((row) =>
+              row.clientKey === clientKey
+                ? { ...saved, clientKey }
+                : row,
+            ),
+          ),
+        );
+      } catch (err) {
+        setAnnotations((rows) =>
+          rows.filter((row) => row.clientKey !== clientKey),
+        );
+        discardHistoryEntry(entry);
+        toast.push(
+          err instanceof ApiError ? err.message : "Could not save the annotation.",
+          "error",
+        );
+      }
+    })();
+    trackPending(task);
   }
 
   function requestNote(page: number, point: { x: number; y: number }) {
@@ -343,8 +572,14 @@ export function MaterialViewerPage() {
   }
 
   function openAnnotation(annotation: PdfAnnotation) {
+    const row =
+      annotationsRef.current.find((item) => item.id === annotation.id) ??
+      annotationsRef.current.find(
+        (item) =>
+          item.clientKey === (annotation as ViewerAnnotation).clientKey,
+      ) ?? { ...annotation, clientKey: `saved-${annotation.id}` };
     setDraftNote(null);
-    setEditingAnnotation(annotation);
+    setEditingAnnotation(row);
     setEditorBody(annotation.body);
     setEditorColor(annotation.color);
     setEditorOpen(true);
@@ -354,15 +589,22 @@ export function MaterialViewerPage() {
     const body = editorBody.trim();
     if (!body && (editingAnnotation?.kind === "note" || draftNote)) return;
     if (editingAnnotation) {
+      const targetKey = editingAnnotation.clientKey;
+      const before = annotationsRef.current;
       setSavingAnnotation(true);
       try {
         const saved = await api.patch<PdfAnnotation>(
           `/materials/annotations/${editingAnnotation.id}`,
           { body, color: editorColor },
         );
+        recordHistory(before);
         setAnnotations((rows) =>
           sortAnnotations(
-            rows.map((row) => (row.id === saved.id ? saved : row)),
+            rows.map((row) =>
+              row.clientKey === targetKey
+                ? { ...saved, clientKey: targetKey }
+                : row,
+            ),
           ),
         );
         setEditorOpen(false);
@@ -378,21 +620,27 @@ export function MaterialViewerPage() {
       return;
     }
     if (!draftNote) return;
-    const tempId = -Date.now();
-    const optimistic: PdfAnnotation = {
+    const noteDraft = draftNote;
+    const noteColor = editorColor;
+    const before = annotationsRef.current;
+    const clientKey = nextClientKey();
+    const tempId = nextTempId();
+    const optimistic: ViewerAnnotation = {
       id: tempId,
+      clientKey,
       doc_id: docId,
       source,
       title,
-      page: draftNote.page,
+      page: noteDraft.page,
       kind: "note",
-      color: editorColor,
+      color: noteColor,
       rects: [],
-      points: [[draftNote.x, draftNote.y]],
+      points: [[noteDraft.x, noteDraft.y]],
       body,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
+    const entry = recordHistory(before);
     setAnnotations((rows) => sortAnnotations([...rows, optimistic]));
     setSavingAnnotation(true);
     try {
@@ -400,21 +648,26 @@ export function MaterialViewerPage() {
         doc_id: docId,
         source,
         title,
-        page: draftNote.page,
+        page: noteDraft.page,
         kind: "note",
-        color: editorColor,
+        color: noteColor,
         rects: [],
-        points: [[draftNote.x, draftNote.y]],
+        points: [[noteDraft.x, noteDraft.y]],
         body,
       });
       setAnnotations((rows) =>
-        sortAnnotations(rows.map((row) => (row.id === tempId ? saved : row))),
+        sortAnnotations(
+          rows.map((row) =>
+            row.clientKey === clientKey ? { ...saved, clientKey } : row,
+          ),
+        ),
       );
       setEditorOpen(false);
       setDraftNote(null);
       toast.push("Note saved", "success");
     } catch (err) {
-      setAnnotations((rows) => rows.filter((row) => row.id !== tempId));
+      setAnnotations((rows) => rows.filter((row) => row.clientKey !== clientKey));
+      discardHistoryEntry(entry);
       toast.push(
         err instanceof ApiError ? err.message : "Could not save the note.",
         "error",
@@ -424,7 +677,7 @@ export function MaterialViewerPage() {
     }
   }
 
-  async function applyEraseGeometry(input: {
+  function applyEraseGeometry(input: {
     deletedIds: number[];
     updates: { id: number; points: number[][] }[];
   }) {
@@ -434,7 +687,10 @@ export function MaterialViewerPage() {
     );
     if (!deletedIds.size && !updates.size) return;
     const changedIds = new Set([...deletedIds, ...updates.keys()]);
-    const before = annotations.filter((row) => changedIds.has(row.id));
+    const beforeAll = annotationsRef.current;
+    const beforeChanged = beforeAll.filter((row) => changedIds.has(row.id));
+    const changedKeys = new Set(beforeChanged.map((row) => row.clientKey));
+    const entry = recordHistory(beforeAll);
     setAnnotations((current) =>
       sortAnnotations(
         current
@@ -447,58 +703,103 @@ export function MaterialViewerPage() {
           }),
       ),
     );
-    try {
-      await api.post<{ deleted: number; updated: number }>(
-        "/materials/annotations/erase",
-        {
-          ids: [...deletedIds],
-          updates: input.updates,
-        },
-      );
-      const count = deletedIds.size + updates.size;
-      toast.push(
-        count === 1 ? "Erased" : `${count} marks erased`,
-        "success",
-      );
-    } catch (err) {
-      setAnnotations((current) =>
-        sortAnnotations([
-          ...current.filter((row) => !changedIds.has(row.id)),
-          ...before,
-        ]),
-      );
-      toast.push(
-        err instanceof ApiError ? err.message : "Could not erase those marks.",
-        "error",
-      );
-    }
+    const task = (async () => {
+      try {
+        await api.post<{ deleted: number; updated: number }>(
+          "/materials/annotations/erase",
+          {
+            ids: [...deletedIds],
+            updates: input.updates,
+          },
+        );
+        const count = deletedIds.size + updates.size;
+        toast.push(
+          count === 1 ? "Erased" : `${count} marks erased`,
+          "success",
+        );
+      } catch (err) {
+        setAnnotations((current) =>
+          sortAnnotations([
+            ...current.filter((row) => !changedKeys.has(row.clientKey)),
+            ...cloneAnnotations(beforeChanged),
+          ]),
+        );
+        discardHistoryEntry(entry);
+        toast.push(
+          err instanceof ApiError ? err.message : "Could not erase those marks.",
+          "error",
+        );
+      }
+    })();
+    trackPending(task);
   }
 
-  async function deleteAnnotation(annotation: PdfAnnotation) {
-    const confirmed = await confirmDialog({
-      title: `Delete this ${annotation.kind}?`,
-      callout: {
-        title: "This cannot be undone.",
-        body: `The ${annotation.kind} will be removed from this document.`,
+  function deleteAnnotation(annotation: PdfAnnotation) {
+    void (async () => {
+      const confirmed = await confirmDialog({
+        title: `Delete this ${annotation.kind}?`,
+        callout: {
+          title: "This removes the annotation from the document.",
+          body: "You can undo or redo annotation changes with Ctrl+Z and Ctrl+Y.",
+          tone: "danger",
+        },
         tone: "danger",
-      },
-      tone: "danger",
-      confirmVariant: "danger",
-      confirmLabel: `Delete ${annotation.kind}`,
-    });
-    if (!confirmed) return;
-    try {
-      await api.del(`/materials/annotations/${annotation.id}`);
-      setAnnotations((rows) => rows.filter((row) => row.id !== annotation.id));
-      if (editingAnnotation?.id === annotation.id) setEditorOpen(false);
-      toast.push("Annotation deleted", "success");
-    } catch (err) {
-      toast.push(
-        err instanceof ApiError ? err.message : "Could not delete the annotation.",
-        "error",
+        confirmVariant: "danger",
+        confirmLabel: `Delete ${annotation.kind}`,
+      });
+      if (!confirmed) return;
+      const row = annotationsRef.current.find(
+        (item) => item.id === annotation.id,
       );
-    }
+      if (!row) return;
+      const before = annotationsRef.current;
+      const task = (async () => {
+        try {
+          await api.del(`/materials/annotations/${row.id}`);
+          recordHistory(before);
+          setAnnotations((rows) =>
+            rows.filter((item) => item.clientKey !== row.clientKey),
+          );
+          if (editingAnnotation?.id === row.id) setEditorOpen(false);
+          toast.push("Annotation deleted", "success");
+        } catch (err) {
+          toast.push(
+            err instanceof ApiError ? err.message : "Could not delete the annotation.",
+            "error",
+          );
+        }
+      })();
+      trackPending(task);
+    })();
   }
+
+  historyActionRef.current = applyHistory;
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (editorOpen || listOpen || savingAnnotation) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const action = annotationHistoryShortcut({
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        editableTarget:
+          tag === "input" ||
+          tag === "textarea" ||
+          tag === "select" ||
+          Boolean(target?.isContentEditable),
+      });
+      if (!action) return;
+      event.preventDefault();
+      void historyActionRef.current(action);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editorOpen, listOpen, savingAnnotation]);
 
   function goToPage(page: number) {
     setCurrent(page);
@@ -770,6 +1071,10 @@ export function MaterialViewerPage() {
                   setTool("read");
                 }}
                 onOpenList={() => setListOpen(true)}
+                canUndo={historyState.canUndo}
+                canRedo={historyState.canRedo}
+                onUndo={() => void applyHistory("undo")}
+                onRedo={() => void applyHistory("redo")}
               />
               <p
                 className={cx(
@@ -887,7 +1192,8 @@ export function MaterialViewerPage() {
       </div>
 
       <p className="text-[10px] leading-[14px] text-dim">
-        PDFs stream on demand. Annotations sync privately to your account.
+        PDFs stream on demand. Annotations sync privately to your account. Use
+        Ctrl+Z to undo and Ctrl+Y to redo annotation changes.
       </p>
 
       <AnnotationEditor
