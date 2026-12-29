@@ -18,6 +18,23 @@ import {
   type StoryAuthorGroup,
 } from "./helpers";
 
+function optimisticReactionPatch(
+  story: StoryItem,
+  reaction: StoryReactionKey,
+): Pick<StoryItem, "reaction_counts" | "my_reaction"> {
+  const counts = { ...(story.reaction_counts ?? {}) };
+  const previous = story.my_reaction ?? null;
+  if (previous === reaction) {
+    counts[reaction] = Math.max(0, Number(counts[reaction] ?? 0) - 1);
+    return { reaction_counts: counts, my_reaction: null };
+  }
+  if (previous) {
+    counts[previous] = Math.max(0, Number(counts[previous] ?? 0) - 1);
+  }
+  counts[reaction] = Math.max(0, Number(counts[reaction] ?? 0)) + 1;
+  return { reaction_counts: counts, my_reaction: reaction };
+}
+
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -200,17 +217,26 @@ export function StoryViewer({
 
   async function react(reaction: StoryReactionKey) {
     if (!story || busyReaction) return;
+    const storyId = story.public_id;
+    const previousPatch: Pick<StoryItem, "reaction_counts" | "my_reaction"> = {
+      reaction_counts: { ...(story.reaction_counts ?? {}) },
+      my_reaction: story.my_reaction ?? null,
+    };
+    const optimisticPatch = optimisticReactionPatch(story, reaction);
     setBusyReaction(reaction);
+    // Update the UI immediately; replace or roll back when the server answers.
+    onUpdateStory?.(storyId, optimisticPatch);
     try {
       const result = await api.post<{
         reaction_counts: Record<string, number>;
         my_reaction: string | null;
-      }>(`/stories/${encodeURIComponent(story.public_id)}/reaction`, { reaction });
-      onUpdateStory?.(story.public_id, {
+      }>(`/stories/${encodeURIComponent(storyId)}/reaction`, { reaction });
+      onUpdateStory?.(storyId, {
         reaction_counts: result.reaction_counts,
         my_reaction: result.my_reaction,
       });
     } catch (err) {
+      onUpdateStory?.(storyId, previousPatch);
       toast.push(
         err instanceof ApiError ? err.message : "Could not save your reaction.",
         "error",
@@ -448,7 +474,7 @@ export function StoryViewer({
         <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-10">
           {story.caption ? (
             <p
-              className="max-h-24 overflow-y-auto px-1 text-left text-[15px] font-medium leading-[1.35] text-white [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="max-h-24 w-full overflow-y-auto px-1 text-center text-[15px] font-medium leading-[1.35] text-white [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
                 textShadow: "0 1px 4px rgba(0,0,0,0.65), 0 0 2px rgba(0,0,0,0.5)",
               }}

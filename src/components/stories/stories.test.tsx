@@ -129,6 +129,84 @@ describe("StoryViewer", () => {
   });
 });
 
+describe("StoryViewer optimistic reactions", () => {
+  it("shows a switched reaction immediately and rolls back on failure", async () => {
+    let rejectPost: ((reason?: unknown) => void) | undefined;
+    const post = vi.spyOn(api, "post").mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectPost = reject;
+        }),
+    );
+    const onUpdate = vi.fn();
+    const story = makeStory({
+      public_id: "optimistic_story_1",
+      reaction_counts: { heart: 1, laugh: 0, fire: 0, clap: 0, wow: 0, party: 0 },
+      my_reaction: "heart",
+    });
+    try {
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[{ author: story.author, stories: [story], isMine: false }]}
+            meId={5}
+            onClose={() => undefined}
+            onUpdateStory={onUpdate}
+          />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByLabelText(/Fire reaction/i));
+      expect(onUpdate).toHaveBeenNthCalledWith(1, "optimistic_story_1", {
+        reaction_counts: { heart: 0, laugh: 0, fire: 1, clap: 0, wow: 0, party: 0 },
+        my_reaction: "fire",
+      });
+
+      await act(async () => {
+        rejectPost?.(new Error("network down"));
+      });
+      await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2));
+      expect(onUpdate).toHaveBeenLastCalledWith("optimistic_story_1", {
+        reaction_counts: { heart: 1, laugh: 0, fire: 0, clap: 0, wow: 0, party: 0 },
+        my_reaction: "heart",
+      });
+      expect(await screen.findByText("Could not save your reaction.")).toBeInTheDocument();
+    } finally {
+      post.mockRestore();
+    }
+  });
+
+  it("removes an existing reaction immediately when tapped again", async () => {
+    const post = vi.spyOn(api, "post").mockImplementation(
+      () => new Promise(() => undefined),
+    );
+    const onUpdate = vi.fn();
+    const story = makeStory({
+      public_id: "optimistic_story_2",
+      reaction_counts: { heart: 2, laugh: 1, fire: 0, clap: 0, wow: 0, party: 0 },
+      my_reaction: "heart",
+    });
+    try {
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[{ author: story.author, stories: [story], isMine: false }]}
+            meId={5}
+            onClose={() => undefined}
+            onUpdateStory={onUpdate}
+          />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByLabelText(/Love reaction, 2/i));
+      expect(onUpdate).toHaveBeenNthCalledWith(1, "optimistic_story_2", {
+        reaction_counts: { heart: 1, laugh: 1, fire: 0, clap: 0, wow: 0, party: 0 },
+        my_reaction: null,
+      });
+    } finally {
+      post.mockRestore();
+    }
+  });
+});
+
 describe("StoryViewer autoplay", () => {
   it("automatically advances to the next story and closes after the last", async () => {
     vi.useFakeTimers();
@@ -329,7 +407,7 @@ describe("StoryViewer web share feedback", () => {
         </ToastProvider>,
       );
       const caption = screen.getByText("Campus fest");
-      expect(caption.className).toContain("text-left");
+      expect(caption.className).toContain("text-center");
       expect(caption.className).toContain("text-[15px]");
       fireEvent.click(screen.getByRole("button", { name: /Share story/i }));
       await waitFor(() =>
