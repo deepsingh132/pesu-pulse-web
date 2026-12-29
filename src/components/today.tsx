@@ -57,6 +57,7 @@ const TONE_TEXT: Record<TodayTone, string> = {
 };
 
 function iconFor(kind: string, tone?: string) {
+  if (kind === "story") return Sparkles;
   if (kind === "class") return Clock3;
   if (kind === "assignment") return ClipboardList;
   if (kind === "exam") return CalendarCheck2;

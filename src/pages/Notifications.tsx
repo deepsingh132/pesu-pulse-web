@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Settings2,
   Smartphone,
+  Sparkles,
   Swords,
   Trash2,
   XCircle,
@@ -51,6 +52,7 @@ const TONE_CHIP: Record<UpdateItem["tone"], string> = {
 };
 
 function iconFor(kind: string, tone?: string) {
+  if (kind === "story") return Sparkles;
   if (kind === "chat") return MessageCircle;
   if (kind === "notice") return Bell;
   if (kind === "attendance") return tone === "danger" ? XCircle : CheckCircle2;
@@ -70,6 +72,7 @@ const FILTERS = [
   { key: "attendance", label: "Attendance" },
   { key: "assignments", label: "Deadlines" },
   { key: "chat", label: "Chat" },
+  { key: "stories", label: "Stories" },
   { key: "other", label: "Other" },
 ] as const;
 
@@ -93,6 +96,7 @@ function filterOf(item: UpdateItem): Exclude<FilterKey, "all"> {
     return "assignments";
   }
   if (item.kind === "chat") return "chat";
+  if (item.kind === "story") return "stories";
   return "other";
 }
 
@@ -515,6 +519,7 @@ export function NotificationsPage() {
       attendance: 0,
       assignments: 0,
       chat: 0,
+      stories: 0,
       other: 0,
     };
     for (const item of activeItems) next[filterOf(item)] += 1;
