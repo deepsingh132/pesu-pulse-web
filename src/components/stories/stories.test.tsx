@@ -256,3 +256,52 @@ describe("StoryViewer profile photo privacy", () => {
     expect(screen.getAllByText("AS").length).toBeGreaterThan(0);
   });
 });
+
+describe("StoryViewer web share feedback", () => {
+  it("copies the story link and shows visible confirmation", async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const originalShare = Object.getOwnPropertyDescriptor(navigator, "share");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: undefined,
+    });
+    try {
+      const story = makeStory({ public_id: "share_story_1" });
+      render(
+        <ToastProvider>
+          <StoryViewer
+            groups={[{ author: story.author, stories: [story], isMine: false }]}
+            meId={5}
+            onClose={() => undefined}
+          />
+        </ToastProvider>,
+      );
+      const caption = screen.getByText("Campus fest");
+      expect(caption.className).toContain("text-center");
+      expect(caption.className).toContain("text-[24px]");
+      fireEvent.click(screen.getByRole("button", { name: /Share story/i }));
+      await waitFor(() =>
+        expect(writeText).toHaveBeenCalledWith(
+          `${window.location.origin}/stories/share_story_1`,
+        ),
+      );
+      expect(await screen.findByText("Link copied")).toBeInTheDocument();
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, "clipboard", originalClipboard);
+      } else {
+        delete (navigator as unknown as { clipboard?: unknown }).clipboard;
+      }
+      if (originalShare) {
+        Object.defineProperty(navigator, "share", originalShare);
+      } else {
+        delete (navigator as unknown as { share?: unknown }).share;
+      }
+    }
+  });
+});
