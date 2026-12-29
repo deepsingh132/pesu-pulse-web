@@ -17,6 +17,7 @@ import type {
   AiTutorStatus,
   Flashcard,
   FlashcardDeck,
+  MaterialDocumentContext,
   MaterialSubject,
 } from "../lib/types";
 import { useApi } from "../lib/useApi";
@@ -34,17 +35,54 @@ export function AiTutorPage() {
   const source = params.get("source") || "";
   const deckId = Math.max(0, Number(params.get("deck_id")) || 0);
   const cardId = Math.max(0, Number(params.get("card_id")) || 0);
+  const documentContextQuery = docId
+    ? `/materials/document-context?doc_id=${encodeURIComponent(docId)}${
+        source ? `&source=${encodeURIComponent(source)}` : ""
+      }`
+    : null;
+  const { data: documentContext } = useApi<MaterialDocumentContext>(
+    documentContextQuery,
+  );
   const { data: deckData } = useApi<{
     deck: FlashcardDeck;
     cards: Flashcard[];
   }>(deckId ? `/flashcards/decks/${deckId}` : null);
   const contextTitle =
-    params.get("title") || deckData?.deck.title || (cardId ? "Selected card" : "");
+    params.get("title") ||
+    documentContext?.title ||
+    deckData?.deck.title ||
+    (cardId ? "Selected card" : "");
   const [enabling, setEnabling] = useState(false);
   const [enableError, setEnableError] = useState<string | null>(null);
   const [byokOpen, setByokOpen] = useState(false);
 
-  const subjects = materialData?.subjects ?? [];
+  const paramSubjectId = Math.max(0, Number(params.get("subject_id")) || 0);
+  const inferredSubjectId =
+    documentContext?.subject_id ||
+    paramSubjectId ||
+    deckData?.deck.subject_id ||
+    0;
+  const baseSubjects = materialData?.subjects ?? [];
+  const inferredSubject: MaterialSubject | null =
+    inferredSubjectId > 0 &&
+    !baseSubjects.some((subject) => subject.subject_id === inferredSubjectId)
+      ? {
+          subject_id: inferredSubjectId,
+          code:
+            documentContext?.subject_code ||
+            params.get("subject_code") ||
+            deckData?.deck.subject_code ||
+            "",
+          title:
+            documentContext?.subject_title ||
+            params.get("subject_title") ||
+            deckData?.deck.subject_title ||
+            `Subject ${inferredSubjectId}`,
+          type: "",
+          status: "",
+        }
+      : null;
+  const subjects = inferredSubject ? [...baseSubjects, inferredSubject] : baseSubjects;
 
   async function enable() {
     setEnabling(true);
@@ -151,7 +189,8 @@ export function AiTutorPage() {
               <p>
                 When you ask a question, PESU Pulse sends only the most relevant
                 course excerpts (usually 2–8 pages), plus your private notes,
-                highlights and drawings on the selected PDF, to{" "}
+                highlights and drawings on the selected PDF when you choose to
+                include them, to{" "}
                 <strong className="text-ink">
                   {status.providers.length
                     ? status.providers.join(", ")
@@ -193,6 +232,8 @@ export function AiTutorPage() {
           deckId={deckId}
           cardId={cardId}
           contextTitle={contextTitle}
+          inferredSubjectId={inferredSubjectId}
+          annotationCount={documentContext?.annotation_count ?? 0}
           onClearContext={() => setParams({}, { replace: true })}
           onStatus={() => void refetch(true)}
         />

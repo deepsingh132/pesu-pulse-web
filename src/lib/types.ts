@@ -1241,6 +1241,16 @@ export interface MaterialBookmark {
   updated_at: string | null;
 }
 
+export interface MaterialDocumentContext {
+  doc_id: string;
+  source: string;
+  title: string;
+  subject_id: number;
+  subject_code: string;
+  subject_title: string;
+  annotation_count: number;
+}
+
 export interface PdfAnnotation {
   id: number;
   doc_id: string;
