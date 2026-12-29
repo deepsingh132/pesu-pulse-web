@@ -376,10 +376,10 @@ export function StoryViewer({
           {stories.map((item, index) => (
             <div
               key={item.public_id}
-              className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/35"
+              className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-[#C9F56D]/25"
             >
               <div
-                className="h-full rounded-full bg-white transition-[width] duration-100 ease-linear"
+                className="h-full rounded-full bg-[#C9F56D] transition-[width] duration-100 ease-linear"
                 style={{
                   width:
                     index < safeStoryIndex
