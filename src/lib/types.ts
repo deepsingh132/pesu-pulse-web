@@ -77,6 +77,21 @@ export interface AuthSessionsPayload {
   sessions: AuthSession[];
 }
 
+export interface PasskeyInfo {
+  id: number;
+  label: string;
+  created_at: string | null;
+  last_used_at: string | null;
+  backup_eligible: boolean;
+  backup_state: boolean;
+  synced: boolean;
+  transports: string[];
+}
+
+export interface PasskeysPayload {
+  passkeys: PasskeyInfo[];
+}
+
 export interface AdminUser {
   id: number;
   email: string;

@@ -6,6 +6,7 @@ import {
   CircleAlert,
   Eye,
   EyeOff,
+  Fingerprint,
   KeyRound,
   Lock,
   Mail,
@@ -411,6 +412,9 @@ export interface MobileLoginViewProps {
   busy: boolean;
   error: string | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  passkeyAvailable: boolean;
+  passkeyBusy: boolean;
+  onPasskey: () => void;
 }
 
 export function MobileLoginView({
@@ -427,6 +431,9 @@ export function MobileLoginView({
   busy,
   error,
   onSubmit,
+  passkeyAvailable,
+  passkeyBusy,
+  onPasskey,
 }: MobileLoginViewProps) {
   const register = mode === "register";
   const loginError = !register && Boolean(error);
@@ -606,6 +613,7 @@ export function MobileLoginView({
           <Button
             type="submit"
             loading={busy}
+            disabled={passkeyBusy}
             className={cx(
               "auth-mobile-cta h-12 w-full rounded-[12px] px-4 text-[14px]",
               error
@@ -618,6 +626,30 @@ export function MobileLoginView({
             {register ? "Create account" : "Sign in"}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
+
+          {!register && passkeyAvailable ? (
+            <>
+              <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-dim">
+                <span className="h-px flex-1 bg-line" />
+                or
+                <span className="h-px flex-1 bg-line" />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={passkeyBusy}
+                disabled={busy}
+                onClick={onPasskey}
+                className="auth-mobile-cta mt-3 h-12 w-full rounded-[12px] px-4 text-[13px]"
+              >
+                <Fingerprint className="size-4" aria-hidden="true" />
+                Sign in with passkey
+              </Button>
+              <p className="mt-2 text-center text-[10px] leading-[14px] text-dim">
+                Use fingerprint, face or device unlock
+              </p>
+            </>
+          ) : null}
         </form>
 
         <div className="mt-4 h-px w-full bg-line" />
