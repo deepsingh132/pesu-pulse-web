@@ -35,7 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   Button,
@@ -69,6 +69,7 @@ import { useAuth } from "../context/Auth";
 import { useToast } from "../context/Toast";
 import { ApiError, api } from "../lib/api";
 import { pct, shortDate } from "../lib/format";
+import { parseReviewLaunch } from "../lib/studyReview";
 import type {
   ChatThread,
   DeckInspection,
@@ -3348,6 +3349,8 @@ function cardSourceHref(card: Flashcard | null): string | null {
 
 export function ReviewPage() {
   const { deckId } = useParams();
+  const [searchParams] = useSearchParams();
+  const { limit, hard, cardId } = parseReviewLaunch(searchParams);
   const toast = useToast();
   const [mainQueue, setMainQueue] = useState<Flashcard[]>([]);
   const [learningQueue, setLearningQueue] = useState<LearningEntry[]>([]);
@@ -3363,11 +3366,19 @@ export function ReviewPage() {
     async function load() {
       setLoading(true);
       try {
-        const suffix = deckId ? `&deck_id=${deckId}` : "";
+        const query = new URLSearchParams({
+          limit: String(limit),
+          // Hard-card and single-card nudge sessions stay focused on the
+          // chosen cards instead of mixing in unrelated learning cards.
+          include_ahead: hard || cardId ? "0" : "1",
+        });
+        if (deckId) query.set("deck_id", deckId);
+        if (hard) query.set("hard", "1");
+        if (cardId) query.set("card_id", String(cardId));
         const result = await api.get<{
           cards: Flashcard[];
           learning?: { card: Flashcard; due_at: string | null }[];
-        }>(`/flashcards/due?limit=50&include_ahead=1${suffix}`);
+        }>(`/flashcards/due?${query.toString()}`);
         if (cancelled) return;
         const [first, ...rest] = result.cards;
         const ahead: LearningEntry[] = [];
@@ -3405,7 +3416,7 @@ export function ReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [deckId]);
+  }, [deckId, limit, hard, cardId]);
 
   async function rate(rating: FlashcardRating) {
     if (!current || busy) return;

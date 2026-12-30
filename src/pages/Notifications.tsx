@@ -10,7 +10,9 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  Flame,
   Globe,
+  GraduationCap,
   Layers,
   MapPin,
   MessageCircle,
@@ -20,7 +22,9 @@ import {
   Smartphone,
   Sparkles,
   Swords,
+  Target,
   Trash2,
+  Trophy,
   XCircle,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -60,7 +64,14 @@ function iconFor(kind: string, tone?: string) {
   if (kind === "marks" || kind === "assignment" || kind === "assignment_due")
     return ClipboardList;
   if (kind === "timetable" || kind === "class_reminder") return Clock3;
-  if (kind === "flashcards") return Layers;
+  if (kind === "study_streak") return Flame;
+  if (kind === "study_goal") return Target;
+  if (kind === "study_gap") return Clock3;
+  if (kind === "study_exam") return GraduationCap;
+  if (kind === "study_social") return Trophy;
+  if (kind === "weekly_recap") return Sparkles;
+  if (kind === "flashcards" || kind === "study_hard" || kind === "study_preview")
+    return Layers;
   if (kind === "seating") return MapPin;
   if (kind === "material") return Layers;
   if (kind === "duel") return Swords;

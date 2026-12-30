@@ -8,12 +8,16 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock3,
+  Flame,
+  GraduationCap,
   Layers,
   MapPin,
   MessageCircle,
   Sparkles,
   Swords,
+  Target,
   Trash2,
+  Trophy,
   X,
   XCircle,
 } from "lucide-react";
@@ -61,7 +65,14 @@ function iconFor(kind: string, tone?: string) {
   if (kind === "class") return Clock3;
   if (kind === "assignment") return ClipboardList;
   if (kind === "exam") return CalendarCheck2;
-  if (kind === "flashcards") return Layers;
+  if (kind === "study_streak") return Flame;
+  if (kind === "study_goal") return Target;
+  if (kind === "study_gap") return Clock3;
+  if (kind === "study_exam") return GraduationCap;
+  if (kind === "study_social") return Trophy;
+  if (kind === "weekly_recap") return Sparkles;
+  if (kind === "flashcards" || kind === "study_hard" || kind === "study_preview")
+    return Layers;
   if (kind === "drafts") return BookOpen;
   if (kind === "notice") return Bell;
   if (kind === "chat") return MessageCircle;
