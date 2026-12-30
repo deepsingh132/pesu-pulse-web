@@ -1409,7 +1409,7 @@ export function SettingsPage() {
                       ["results", "Results released"],
                       ["seating", "Exam seating"],
                       ["class_reminders", "Class reminders"],
-                      ["flashcards", "Flashcards due"],
+                      ["flashcards", "Study nudges"],
                       ["notices", "Section notices"],
                       ["chat", "Chat messages"],
                       ["duels", "Pulse Duel invites"],
@@ -1427,6 +1427,54 @@ export function SettingsPage() {
                       }
                     />
                   ))}
+                </div>
+
+                <div className="rounded-[10px] border border-line bg-elevated/40 p-2.5">
+                  <p className="text-[11px] font-semibold leading-4 text-ink">
+                    Study nudges
+                  </p>
+                  <p className="mt-0.5 text-[10px] leading-[14px] text-dim">
+                    At most one study nudge a day, sent only when there&apos;s a
+                    real reason: a streak about to break, a nearly finished
+                    goal, a free timetable gap, an exam coming up, cards worth
+                    another look or a close leaderboard gap. Quiet hours and
+                    your daily cap still apply.
+                  </p>
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>label]:rounded-[10px] [&>label]:border [&>label]:border-line/60 [&>label]:bg-elevated/20 [&>label]:px-2.5 [&>label]:py-2">
+                    {(
+                      [
+                        ["study_streak", "Streak at risk"],
+                        ["study_goal", "Today's goal"],
+                        ["study_hard_cards", "Hard cards"],
+                        ["study_timetable_gaps", "Timetable gaps"],
+                        ["study_exam", "Exam pacing"],
+                        ["study_social", "Leaderboard gap"],
+                        ["weekly_recap", "Weekly recap (Sunday)"],
+                        [
+                          "card_preview",
+                          "One-card preview (opt-in)",
+                        ],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <SettingsToggle
+                        key={key}
+                        label={label}
+                        description={
+                          key === "card_preview"
+                            ? "Shows a flashcard question on your lock screen. Off by default."
+                            : undefined
+                        }
+                        checked={data.notification_prefs[key]}
+                        disabled={
+                          !data.notification_prefs.push_enabled ||
+                          !data.notification_prefs.flashcards
+                        }
+                        onChange={(value) =>
+                          patchNotifications({ [key]: value })
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 border-t border-line/60 pt-3">
@@ -1469,7 +1517,7 @@ export function SettingsPage() {
                 </div>
                 <SettingsToggle
                   label="Exam week mode"
-                  description="Keep attendance, marks, results, seating, class reminders and deadlines; mute chat, notices, flashcards and materials."
+                  description="Keep attendance, marks, results, seating, class reminders and deadlines; mute chat, notices, study nudges and materials."
                   checked={data.notification_prefs.exam_week}
                   onChange={(value) => patchNotifications({ exam_week: value })}
                 />

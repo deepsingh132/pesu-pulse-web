@@ -659,6 +659,14 @@ export interface NotificationPrefs {
   materials: boolean;
   class_reminders: boolean;
   flashcards: boolean;
+  study_streak: boolean;
+  study_goal: boolean;
+  study_hard_cards: boolean;
+  study_timetable_gaps: boolean;
+  study_exam: boolean;
+  study_social: boolean;
+  weekly_recap: boolean;
+  card_preview: boolean;
   notices: boolean;
   chat: boolean;
   duels: boolean;
