@@ -12,6 +12,7 @@ import {
 import { ApiError, api } from "../lib/api";
 import { disableChatPushSubscription } from "../lib/chatNotifications";
 import { clearOfflineData, flushQueue } from "../lib/offline";
+import { signInWithPasskey } from "../lib/passkeys";
 import type { User } from "../lib/types";
 
 export interface MfaChallenge {
@@ -25,6 +26,7 @@ interface AuthValue {
   loading: boolean;
   refresh: () => Promise<User | null>;
   login: (email: string, password: string) => Promise<User | MfaChallenge>;
+  loginWithPasskey: () => Promise<User>;
   verifyMfa: (challenge: string, code: string) => Promise<User>;
   register: (input: {
     email: string;
@@ -94,6 +96,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
+  const loginWithPasskey = useCallback(async () => {
+    const me = await signInWithPasskey();
+    refreshSeq.current += 1;
+    setUser(me);
+    void flushQueue();
+    return me;
+  }, []);
+
   const verifyMfa = useCallback(async (challenge: string, code: string) => {
     const me = await api.post<User>("/auth/mfa/verify", { challenge, code });
     refreshSeq.current += 1;
@@ -149,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refresh,
       login,
+      loginWithPasskey,
       verifyMfa,
       register,
       logout,
@@ -159,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refresh,
       login,
+      loginWithPasskey,
       verifyMfa,
       register,
       logout,

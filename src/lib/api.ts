@@ -126,7 +126,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     await cacheResponse(path, data);
   } else if (
     authPayload?.id &&
-    (path === "/auth/login" || path === "/auth/register")
+    (path === "/auth/login" ||
+      path === "/auth/register" ||
+      path === "/auth/passkeys/login/verify")
   ) {
     await scopeOffline(authPayload.id);
     await cacheResponse("/auth/me", data);
@@ -148,5 +150,9 @@ export const api = {
     request<T>(path, { method: "PATCH", body: JSON.stringify(body ?? {}) }),
   put: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PUT", body: JSON.stringify(body ?? {}) }),
-  del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  del: <T>(path: string, body?: unknown) =>
+    request<T>(path, {
+      method: "DELETE",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
 };

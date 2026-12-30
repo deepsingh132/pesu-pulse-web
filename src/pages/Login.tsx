@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowRight,
+  Fingerprint,
   KeyRound,
   ShieldCheck,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { Button, Field, Input } from "../components/ui";
 import { useAuth } from "../context/Auth";
 import { ApiError } from "../lib/api";
 import { LOGIN_FEATURES } from "../lib/loginFeatures";
+import { isPasskeySupported, passkeyErrorMessage } from "../lib/passkeys";
 import {
   DISPLAY_NAME_MAX_LENGTH,
   normalizeDisplayName,
@@ -62,7 +64,7 @@ function PulseMark() {
 }
 
 export function LoginPage() {
-  const { user, login, register, verifyMfa } = useAuth();
+  const { user, login, loginWithPasskey, register, verifyMfa } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isMobile = useIsMobile(1024);
@@ -77,12 +79,27 @@ export function LoginPage() {
   const [displayName, setDisplayName] = useState("");
   const [invite, setInvite] = useState(invitedCode);
   const [busy, setBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [mfaBusy, setMfaBusy] = useState(false);
+  const passkeyAvailable = mode === "login" && isPasskeySupported();
 
   if (user) return <Navigate to={next} replace />;
+
+  async function passkeySignIn() {
+    setPasskeyBusy(true);
+    setError(null);
+    try {
+      await loginWithPasskey();
+      navigate(next, { replace: true });
+    } catch (err) {
+      setError(passkeyErrorMessage(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -243,6 +260,9 @@ export function LoginPage() {
         busy={busy}
         error={error}
         onSubmit={submit}
+        passkeyAvailable={passkeyAvailable}
+        passkeyBusy={passkeyBusy}
+        onPasskey={() => void passkeySignIn()}
       />
     );
   }
@@ -442,10 +462,39 @@ export function LoginPage() {
               </p>
             ) : null}
 
-            <Button type="submit" loading={busy} className="w-full">
+            <Button
+              type="submit"
+              loading={busy}
+              disabled={passkeyBusy}
+              className="w-full"
+            >
               {mode === "login" ? "Sign in" : "Create account"}
               <ArrowRight className="size-4" />
             </Button>
+
+            {passkeyAvailable ? (
+              <>
+                <div className="flex items-center gap-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-dim">
+                  <span className="h-px flex-1 bg-line" />
+                  or
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={passkeyBusy}
+                  disabled={busy}
+                  onClick={() => void passkeySignIn()}
+                  className="w-full"
+                >
+                  <Fingerprint className="size-4" aria-hidden="true" />
+                  Sign in with passkey
+                </Button>
+                <p className="-mt-2 text-center text-[10px] leading-4 text-dim">
+                  Use fingerprint, face or device unlock
+                </p>
+              </>
+            ) : null}
           </form>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line/70 pt-4 text-[11px] leading-relaxed text-dim">

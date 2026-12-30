@@ -30,6 +30,7 @@ import { Link } from "react-router-dom";
 import { InviteCard } from "../components/InviteCard";
 import { ActiveSessions } from "../components/ActiveSessions";
 import { MfaSettings } from "../components/MfaSettings";
+import { PasskeySettings } from "../components/PasskeySettings";
 import { ByokManager } from "../components/ByokManager";
 import { ProgressPanel } from "../components/ProgressPanel";
 
@@ -887,7 +888,7 @@ export function SettingsPage() {
                   </div>
                   <p className="text-[10px] leading-[14px] text-dim">
                     {user?.mfa_enabled ? "2FA on" : "2FA off"} · Password, MFA,
-                    sessions &amp; invites in account controls below
+                    passkeys, sessions &amp; invites in account controls below
                   </p>
                 </>
               ) : (
@@ -1005,6 +1006,7 @@ export function SettingsPage() {
 
                 <div className="space-y-3 border-t border-line/60 pt-3">
                   <MfaSettings />
+                  <PasskeySettings />
                   <ActiveSessions />
                   <InviteCard />
                 </div>

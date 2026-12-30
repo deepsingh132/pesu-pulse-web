@@ -8,6 +8,7 @@ import { LoginPage } from "./Login";
 const auth = vi.hoisted(() => ({
   register: vi.fn(),
   login: vi.fn(),
+  loginWithPasskey: vi.fn(),
   verifyMfa: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock("../context/Auth", () => ({
   useAuth: () => ({
     user: null,
     login: auth.login,
+    loginWithPasskey: auth.loginWithPasskey,
     register: auth.register,
     verifyMfa: auth.verifyMfa,
   }),
@@ -42,6 +44,7 @@ function mockMobileViewport() {
 beforeEach(() => {
   auth.register.mockReset();
   auth.login.mockReset();
+  auth.loginWithPasskey.mockReset();
   auth.verifyMfa.mockReset();
 });
 
