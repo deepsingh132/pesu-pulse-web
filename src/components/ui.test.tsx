@@ -129,6 +129,28 @@ describe("Modal shell", () => {
     const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
     expect(css).toMatch(/dialog\.pulse-dialog:not\(\[open\]\)\s*\{\s*display:\s*none;/);
   });
+
+  it("uses an auto-basis scroller so iOS Safari does not collapse bottom-sheet content", () => {
+    render(
+      <Modal
+        open
+        onClose={() => undefined}
+        title="Your Campus Stories"
+        footer={<ModalButton variant="secondary">Close</ModalButton>}
+      >
+        <p>Story rows</p>
+      </Modal>,
+    );
+    const body = document.querySelector("[data-modal-body]");
+    expect(body).toBeTruthy();
+    expect(body).toHaveClass("flex-auto", "min-h-0", "overflow-y-auto", "overscroll-contain");
+    expect(body).not.toHaveClass("flex-1");
+
+    const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(
+      /@media \(max-width: 639px\)\s*\{[\s\S]*?dialog\.pulse-dialog\s*\{[\s\S]*?height:\s*auto;[\s\S]*?max-height:\s*calc\(100dvh - 4\.875rem\);/,
+    );
+  });
 });
 
 describe("ModalButton", () => {
