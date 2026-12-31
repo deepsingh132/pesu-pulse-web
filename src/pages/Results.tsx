@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { IsaClassGraph } from "../components/IsaClassGraph";
+import { ScholarshipPrediction } from "../components/ScholarshipPrediction";
 import { EmptyState, ProgressBar, Skeleton, cx } from "../components/ui";
 import { RangeSlider, Select } from "../components/controls";
 import {
@@ -27,12 +28,14 @@ import {
   extractPlannerSubjects,
   projectSubject,
 } from "../lib/gradePlanner";
+import { useAuth } from "../context/Auth";
 import type { ResultsPayload } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 type Tab = "isa" | "esa" | "grades" | "planner";
 
 export function ResultsPage() {
+  const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("isa");
   const { data, loading } = useApi<ResultsPayload>("/results");
 
@@ -206,7 +209,7 @@ export function ResultsPage() {
       ) : tab === "grades" ? (
         <GradesView data={data} />
       ) : (
-        <PlannerView data={data} />
+        <PlannerView data={data} program={user?.program ?? user?.branch} />
       )}
     </div>
   );
@@ -537,7 +540,13 @@ function GradesView({ data }: { data: ResultsPayload | null }) {
   );
 }
 
-function PlannerView({ data }: { data: ResultsPayload | null }) {
+function PlannerView({
+  data,
+  program,
+}: {
+  data: ResultsPayload | null;
+  program?: string | null;
+}) {
   const [targetGrade, setTargetGrade] = useState("A");
   const [esaBySubject, setEsaBySubject] = useState<Record<string, number>>({});
   const [internalsBySubject, setInternalsBySubject] = useState<
@@ -605,7 +614,9 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_268px]">
+    <div className="space-y-4">
+      <ScholarshipPrediction program={program} sgpa={predictedSgpa} />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_268px]">
       <div className="space-y-4">
         <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -881,6 +892,7 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
             )}
           </div>
         </section>
+      </div>
       </div>
     </div>
   );
