@@ -21,17 +21,29 @@ describe("ScholarshipPrediction", () => {
     expect(screen.getByText(/0.28 more SGPA reaches the 9.00 MRD benchmark/)).toBeInTheDocument();
   });
 
-  it("shows the benchmark gap when no scholarship is projected", () => {
-    render(<ScholarshipPrediction program="MCA" sgpa={7.03} />);
+  it("projects the Distinction Award between 7.75 and 8.50 SGPA", () => {
+    render(<ScholarshipPrediction program="MCA" sgpa={8.0} />);
     expect(
-      screen.getByRole("heading", { name: "No scholarship projected" }),
+      screen.getByRole("heading", { name: "Distinction Award" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/needs \+1.47 to reach the 8.50 CNR Rao benchmark/)).toBeInTheDocument();
+    expect(screen.getAllByText(/₹3,000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Gain \+0.50 SGPA to reach the 8.50 CNR Rao benchmark/)).toBeInTheDocument();
   });
 
-  it("does not apply the MCA 477 batch seats to other courses", () => {
-    render(<ScholarshipPrediction program="B.Tech CSE" sgpa={9.2} />);
-    expect(screen.getByText(/configured for the/)).toBeInTheDocument();
+  it("shows the benchmark gap when no award is projected", () => {
+    render(<ScholarshipPrediction program="MCA" sgpa={7.03} />);
+    expect(
+      screen.getByRole("heading", { name: "No award projected" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/needs \+0.72 to reach the 7.75 Distinction Award benchmark/)).toBeInTheDocument();
+  });
+
+  it("still projects Distinction for other courses without applying MCA batch seats", () => {
+    render(<ScholarshipPrediction program="B.Tech CSE" sgpa={8.0} />);
+    expect(
+      screen.getByRole("heading", { name: "Distinction Award" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/configured for the MCA batch/)).toBeInTheDocument();
     expect(screen.queryByText("24 seats")).not.toBeInTheDocument();
   });
 });

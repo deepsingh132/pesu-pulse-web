@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   CNR_MIN_SGPA,
+  DISTINCTION_AWARD_RS,
+  DISTINCTION_MIN_SGPA,
   MCA_BATCH_SIZE,
   MRD_MIN_SGPA,
   isMcaProgram,
@@ -27,6 +29,8 @@ describe("PES scholarship prediction", () => {
   it("predicts MRD, CNR Rao and no-scholarship ranges from projected SGPA", () => {
     expect(MRD_MIN_SGPA).toBe(9.0);
     expect(CNR_MIN_SGPA).toBe(8.5);
+    expect(DISTINCTION_MIN_SGPA).toBe(7.75);
+    expect(DISTINCTION_AWARD_RS).toBe(3000);
 
     const mrd = predictScholarship(9.12, "MCA");
     expect(mrd.band).toBe("mrd");
@@ -43,11 +47,18 @@ describe("PES scholarship prediction", () => {
 
     expect(predictScholarship(8.5, "MCA").band).toBe("cnr");
 
+    const distinction = predictScholarship(8.0, "MCA");
+    expect(distinction.band).toBe("distinction");
+    expect(distinction.nextThreshold).toBe(8.5);
+    expect(distinction.gap).toBe(0.5);
+    expect(predictScholarship(7.75, "MCA").band).toBe("distinction");
+
     const none = predictScholarship(7.03, "MCA");
     expect(none.band).toBe("none");
-    expect(none.nextThreshold).toBe(8.5);
-    expect(none.gap).toBe(1.47);
+    expect(none.nextThreshold).toBe(7.75);
+    expect(none.gap).toBe(0.72);
     expect(none.seats?.top25Seats).toBe(119);
+    expect(predictScholarship(7.74, "MCA").band).toBe("none");
   });
 
   it("detects MCA and does not apply the 477 batch seats to other courses", () => {

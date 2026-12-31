@@ -1,8 +1,9 @@
-import { Award, GraduationCap } from "lucide-react";
+import { Award, GraduationCap, Sparkles } from "lucide-react";
 
 import { cx } from "./ui";
 import {
   CNR_MIN_SGPA,
+  DISTINCTION_MIN_SGPA,
   MRD_MIN_SGPA,
   predictScholarship,
 } from "../lib/scholarship";
@@ -20,46 +21,119 @@ export function ScholarshipPrediction({
 }) {
   if (!Number.isFinite(sgpa) || sgpa <= 0) return null;
   const prediction = predictScholarship(sgpa, program);
+  const seats = prediction.seats;
 
-  if (!prediction.isMca || !prediction.seats) {
+  // Distinction (7.75+ SGPA) is not rank-limited; show it for every course.
+  if (!prediction.isMca || !seats) {
+    const hasDistinction =
+      prediction.band === "mrd" ||
+      prediction.band === "cnr" ||
+      prediction.band === "distinction";
     return (
       <section
         aria-label="Scholarship prediction"
-        className="rounded-[16px] border border-line bg-surface px-4 py-3"
+        className={cx(
+          "overflow-hidden rounded-[16px] border p-4 sm:p-5",
+          hasDistinction
+            ? "border-amber/40 bg-amber/[0.07]"
+            : "border-line bg-surface",
+        )}
       >
-        <div className="flex items-start gap-2.5">
-          <Award className="mt-0.5 size-4 shrink-0 text-lime" aria-hidden="true" />
-          <p className="text-[11px] leading-relaxed text-muted">
-            Scholarship prediction is configured for the{" "}
-            <span className="font-semibold text-ink">
-              MCA batch of 477 students
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              className={cx(
+                "mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-[12px] border",
+                hasDistinction
+                  ? "border-amber/30 bg-amber/15 text-amber"
+                  : "border-line bg-elevated text-muted",
+              )}
+            >
+              <Sparkles className="size-5" aria-hidden="true" />
             </span>
-            . Your course&apos;s batch size is not configured yet, so course
-            rank bands are not predicted here.
-          </p>
+            <div className="min-w-0">
+              <p
+                className={cx(
+                  "text-[9px] font-semibold uppercase leading-3 tracking-[0.14em]",
+                  hasDistinction ? "text-amber" : "text-dim",
+                )}
+              >
+                Distinction Award · 7.75+ SGPA
+              </p>
+              <h2
+                className={cx(
+                  "mt-1 text-[24px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[30px]",
+                  hasDistinction ? "text-amber" : "text-ink",
+                )}
+              >
+                {hasDistinction
+                  ? "Distinction Award"
+                  : "Distinction Award not projected"}
+              </h2>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                {hasDistinction
+                  ? "₹3,000 award + merit certificate"
+                  : `Projected SGPA is ${formatGap(prediction.gap)} below the 7.75 Distinction Award benchmark`}
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-dim">
+              Projected SGPA
+            </p>
+            <p className="font-mono text-[22px] font-bold leading-7 text-ink">
+              {sgpa.toFixed(2)}
+            </p>
+          </div>
         </div>
+        <p className="mt-3 text-[10px] leading-[15px] text-muted">
+          {hasDistinction
+            ? `Projected SGPA ${sgpa.toFixed(2)} clears the 7.75 Distinction Award benchmark (₹3,000 + merit certificate).`
+            : `Gain +${formatGap(prediction.gap)} SGPA in the planner to reach the 7.75 Distinction Award benchmark.`}{" "}
+          MRD and CNR Rao batch-seat prediction is configured for the MCA batch
+          of 477 students; other courses use their own batch sizes.
+        </p>
+        <p className="mt-1 text-[9px] leading-[13px] text-dim">
+          Projection from your planner SGPA; official awards depend on final
+          results and Scholarship Committee rules. One award per semester/year.
+        </p>
       </section>
     );
   }
 
-  const { band, seats } = prediction;
+  const { band } = prediction;
   const isMrd = band === "mrd";
   const isCnr = band === "cnr";
+  const isDistinction = band === "distinction";
   const title = isMrd
     ? "Prof. MRD Scholarship"
     : isCnr
       ? "Prof. CNR Rao Scholarship"
-      : "No scholarship projected";
+      : isDistinction
+        ? "Distinction Award"
+        : "No award projected";
   const subtitle = isMrd
     ? "Top 5% range · 50% tuition fee refund + merit certificate"
     : isCnr
       ? "Next 20% range · 40% tuition fee refund + merit certificate"
-      : `Projected SGPA is ${formatGap(prediction.gap)} below the CNR Rao benchmark`;
+      : isDistinction
+        ? "7.75+ SGPA · ₹3,000 award + merit certificate"
+        : `Projected SGPA is ${formatGap(prediction.gap)} below the 7.75 Distinction Award benchmark`;
   const detail = isMrd
-    ? `Projected SGPA ${sgpa.toFixed(2)} clears the ${MRD_MIN_SGPA.toFixed(2)} MRD benchmark. In the MCA batch of ${seats.batchSize}, top 5% = ${seats.mrdSeats} seats (ranks ${seats.mrdRankStart}–${seats.mrdRankEnd}).`
+    ? `Projected SGPA ${sgpa.toFixed(2)} clears the ${MRD_MIN_SGPA.toFixed(2)} MRD benchmark. In the MCA batch of ${seats.batchSize}, top 5% = ${seats.mrdSeats} seats (ranks ${seats.mrdRankStart}–${seats.mrdRankEnd}). It is also above the 7.75 Distinction Award benchmark.`
     : isCnr
       ? `Projected SGPA ${sgpa.toFixed(2)} clears the ${CNR_MIN_SGPA.toFixed(2)} CNR Rao benchmark. Next 20% = ${seats.cnrSeats} seats (ranks ${seats.cnrRankStart}–${seats.cnrRankEnd}); ${formatGap(prediction.gap)} more SGPA reaches the ${MRD_MIN_SGPA.toFixed(2)} MRD benchmark.`
-      : `Projected SGPA ${sgpa.toFixed(2)} needs +${formatGap(prediction.gap)} to reach the ${CNR_MIN_SGPA.toFixed(2)} CNR Rao benchmark. Top 25% of ${seats.batchSize} = ${seats.top25Seats} seats in total.`;
+      : isDistinction
+        ? `Projected SGPA ${sgpa.toFixed(2)} clears the ${DISTINCTION_MIN_SGPA.toFixed(2)} Distinction Award benchmark (₹3,000 + merit certificate). Gain +${formatGap(prediction.gap)} SGPA to reach the ${CNR_MIN_SGPA.toFixed(2)} CNR Rao benchmark (${seats.cnrSeats} seats).`
+        : `Projected SGPA ${sgpa.toFixed(2)} needs +${formatGap(prediction.gap)} to reach the ${DISTINCTION_MIN_SGPA.toFixed(2)} Distinction Award benchmark. Top 25% of ${seats.batchSize} = ${seats.top25Seats} seats in total.`;
+
+  const icon = isMrd ? (
+    <Award className="size-5" aria-hidden="true" />
+  ) : isCnr ? (
+    <GraduationCap className="size-5" aria-hidden="true" />
+  ) : (
+    <Sparkles className="size-5" aria-hidden="true" />
+  );
 
   return (
     <section
@@ -70,7 +144,9 @@ export function ScholarshipPrediction({
           ? "border-lime/40 bg-lime/[0.07]"
           : isCnr
             ? "border-sky/40 bg-sky/[0.07]"
-            : "border-line bg-surface",
+            : isDistinction
+              ? "border-amber/40 bg-amber/[0.07]"
+              : "border-line bg-surface",
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -82,20 +158,24 @@ export function ScholarshipPrediction({
                 ? "border-lime/30 bg-lime/15 text-lime"
                 : isCnr
                   ? "border-sky/30 bg-sky/15 text-sky"
-                  : "border-line bg-elevated text-muted",
+                  : isDistinction
+                    ? "border-amber/30 bg-amber/15 text-amber"
+                    : "border-line bg-elevated text-muted",
             )}
           >
-            {isMrd ? (
-              <Award className="size-5" aria-hidden="true" />
-            ) : (
-              <GraduationCap className="size-5" aria-hidden="true" />
-            )}
+            {icon}
           </span>
           <div className="min-w-0">
             <p
               className={cx(
                 "text-[9px] font-semibold uppercase leading-3 tracking-[0.14em]",
-                isMrd ? "text-lime" : isCnr ? "text-sky" : "text-dim",
+                isMrd
+                  ? "text-lime"
+                  : isCnr
+                    ? "text-sky"
+                    : isDistinction
+                      ? "text-amber"
+                      : "text-dim",
               )}
             >
               Scholarship prediction · MCA batch {seats.batchSize}
@@ -103,7 +183,13 @@ export function ScholarshipPrediction({
             <h2
               className={cx(
                 "mt-1 text-[24px] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[30px]",
-                isMrd ? "text-lime" : isCnr ? "text-sky" : "text-ink",
+                isMrd
+                  ? "text-lime"
+                  : isCnr
+                    ? "text-sky"
+                    : isDistinction
+                      ? "text-amber"
+                      : "text-ink",
               )}
             >
               {title}
@@ -125,12 +211,14 @@ export function ScholarshipPrediction({
               ? `+${formatGap(Math.max(0, sgpa - MRD_MIN_SGPA))} over MRD benchmark`
               : isCnr
                 ? `${formatGap(prediction.gap)} from MRD benchmark`
-                : `${formatGap(prediction.gap)} from CNR benchmark`}
+                : isDistinction
+                  ? `${formatGap(prediction.gap)} from CNR benchmark`
+                  : `${formatGap(prediction.gap)} from Distinction benchmark`}
           </p>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <ScholarshipBand
           label="Prof. MRD · Top 5%"
           seats={`${seats.mrdSeats} seats`}
@@ -146,6 +234,13 @@ export function ScholarshipPrediction({
           tone="sky"
         />
         <ScholarshipBand
+          label="Distinction Award · 7.75+"
+          seats="₹3,000"
+          detail="7.75+ SGPA · merit certificate · all courses"
+          active={isDistinction}
+          tone="amber"
+        />
+        <ScholarshipBand
           label="Top 25% cutoff"
           seats={`${seats.top25Seats} students`}
           detail={`MCA batch of ${seats.batchSize} only · other courses excluded`}
@@ -157,8 +252,8 @@ export function ScholarshipPrediction({
       <p className="mt-1 text-[9px] leading-[13px] text-dim">
         Projection from your planner SGPA (published ISA marks + slider
         estimates). MRD uses final CGPA and CNR Rao uses SGPA with batch rank;
-        official awards also depend on the Scholarship Committee&apos;s yearly
-        cutoffs.
+        Distinction is 7.75+ SGPA. One award per semester/year; official awards
+        also depend on the Scholarship Committee&apos;s yearly cutoffs.
       </p>
     </section>
   );
@@ -175,7 +270,7 @@ function ScholarshipBand({
   seats: string;
   detail: string;
   active?: boolean;
-  tone: "lime" | "sky" | "neutral";
+  tone: "lime" | "sky" | "amber" | "neutral";
 }) {
   return (
     <div
@@ -184,14 +279,22 @@ function ScholarshipBand({
         active
           ? tone === "lime"
             ? "border-lime/40 bg-lime/10"
-            : "border-sky/40 bg-sky/10"
+            : tone === "sky"
+              ? "border-sky/40 bg-sky/10"
+              : "border-amber/40 bg-amber/10"
           : "border-line/70 bg-elevated/35",
       )}
     >
       <p
         className={cx(
           "text-[9px] font-semibold uppercase tracking-[0.08em]",
-          tone === "lime" ? "text-lime" : tone === "sky" ? "text-sky" : "text-dim",
+          tone === "lime"
+            ? "text-lime"
+            : tone === "sky"
+              ? "text-sky"
+              : tone === "amber"
+                ? "text-amber"
+                : "text-dim",
         )}
       >
         {label}

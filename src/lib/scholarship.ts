@@ -5,6 +5,9 @@ export const CNR_SHARE = 0.2;
 export const MRD_MIN_SGPA = 9.0;
 /** Commonly cited PES CNR Rao minimum SGPA benchmark. */
 export const CNR_MIN_SGPA = 8.5;
+/** Distinction Award: 7.75+ SGPA, Rs. 3,000 award + merit certificate. */
+export const DISTINCTION_MIN_SGPA = 7.75;
+export const DISTINCTION_AWARD_RS = 3000;
 
 export interface ScholarshipSeatCounts {
   batchSize: number;
@@ -17,7 +20,7 @@ export interface ScholarshipSeatCounts {
   cnrRankEnd: number;
 }
 
-export type ScholarshipBand = "mrd" | "cnr" | "none";
+export type ScholarshipBand = "mrd" | "cnr" | "distinction" | "none";
 
 export function isMcaProgram(program?: string | null): boolean {
   const normalized = (program || "").trim().toLowerCase();
@@ -61,9 +64,17 @@ export function predictScholarship(
       ? "mrd"
       : sgpa >= CNR_MIN_SGPA
         ? "cnr"
-        : "none";
+        : sgpa >= DISTINCTION_MIN_SGPA
+          ? "distinction"
+          : "none";
   const nextThreshold =
-    band === "mrd" ? null : band === "cnr" ? MRD_MIN_SGPA : CNR_MIN_SGPA;
+    band === "mrd"
+      ? null
+      : band === "cnr"
+        ? MRD_MIN_SGPA
+        : band === "distinction"
+          ? CNR_MIN_SGPA
+          : DISTINCTION_MIN_SGPA;
   const gap =
     nextThreshold != null && finite
       ? Math.max(0, Math.round((nextThreshold - sgpa) * 100) / 100)
