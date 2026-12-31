@@ -1,8 +1,11 @@
 import {
   ArrowRight,
+  BarChart3,
   BookOpen,
   Calculator,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   GraduationCap,
   Info,
   Layers,
@@ -10,6 +13,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { IsaClassGraph } from "../components/IsaClassGraph";
 import { EmptyState, ProgressBar, Skeleton, cx } from "../components/ui";
 import { RangeSlider, Select } from "../components/controls";
 import {
@@ -295,44 +299,13 @@ function IsaView({
                 </span>
               </div>
               <div className="divide-y divide-line/60 border-t border-line">
-                {group.subjects.map((subject) => {
-                  const marks = Number(subject.marks);
-                  const localMax = subject.max_marks ?? 0;
-                  const ratio =
-                    localMax && Number.isFinite(marks)
-                      ? (marks / localMax) * 100
-                      : 0;
-                  const barColor =
-                    ratio >= 70
-                      ? "var(--color-lime)"
-                      : ratio >= 40
-                        ? "var(--color-amber)"
-                        : "var(--color-danger)";
-                  return (
-                    <div key={subject.subject_code} className="px-4 py-2.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="min-w-0 truncate text-[12px] font-medium leading-4 text-ink">
-                          {subject.subject_name}
-                        </p>
-                        <span className="shrink-0 font-mono text-[11px] leading-4">
-                          <span style={{ color: barColor }}>
-                            {subject.marks ?? "—"}/{localMax || "—"}
-                          </span>
-                          <span className="text-dim">
-                            {" "}
-                            · {Math.round(ratio)}%
-                          </span>
-                        </span>
-                      </div>
-                      <ProgressBar
-                        label={`${subject.subject_name} ISA score`}
-                        className="mt-2 h-1.5"
-                        value={Number.isFinite(ratio) ? ratio : 0}
-                        color={barColor}
-                      />
-                    </div>
-                  );
-                })}
+                {group.subjects.map((subject) => (
+                  <IsaSubjectRow
+                    key={subject.subject_code}
+                    subject={subject}
+                    assessment={group.assessment}
+                  />
+                ))}
               </div>
             </section>
           );
@@ -369,6 +342,72 @@ function IsaView({
           aria-hidden="true"
         />
       </button>
+    </div>
+  );
+}
+
+function IsaSubjectRow({
+  subject,
+  assessment,
+}: {
+  subject: ResultsPayload["isa"][number]["subjects"][number];
+  assessment: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const marks = Number(subject.marks);
+  const localMax = subject.max_marks ?? 0;
+  const ratio =
+    localMax && Number.isFinite(marks) ? (marks / localMax) * 100 : 0;
+  const barColor =
+    ratio >= 70
+      ? "var(--color-lime)"
+      : ratio >= 40
+        ? "var(--color-amber)"
+        : "var(--color-danger)";
+  return (
+    <div className="px-4 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[12px] font-medium leading-4 text-ink">
+          {subject.subject_name}
+        </p>
+        <span className="shrink-0 font-mono text-[11px] leading-4">
+          <span style={{ color: barColor }}>
+            {subject.marks ?? "—"}/{localMax || "—"}
+          </span>
+          <span className="text-dim"> · {Math.round(ratio)}%</span>
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <ProgressBar
+          label={`${subject.subject_name} ISA score`}
+          className="h-1.5 flex-1"
+          value={Number.isFinite(ratio) ? ratio : 0}
+          color={barColor}
+        />
+        {subject.graph_available ? (
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-elevated px-2 py-1 text-[10px] font-semibold leading-4 text-muted transition hover:bg-hover hover:text-ink"
+          >
+            <BarChart3 className="size-3.5 text-sky" aria-hidden="true" />
+            Class graph
+            {open ? (
+              <ChevronUp className="size-3" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="size-3" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <IsaClassGraph
+          subjectCode={subject.subject_code}
+          assessment={assessment}
+          subjectName={subject.subject_name}
+        />
+      ) : null}
     </div>
   );
 }

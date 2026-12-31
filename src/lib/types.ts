@@ -803,7 +803,35 @@ export interface IsaGroup {
     max_marks: number | null;
     cutoff_marks: number | null;
     batch_class_id: number;
+    graph_available?: boolean;
   }[];
+}
+
+export interface IsaGraphBucket {
+  label: string;
+  count: number;
+}
+
+export interface IsaGraphPayload {
+  available: boolean;
+  reason?: string;
+  subject_code?: string;
+  subject_name?: string;
+  assessment?: string;
+  max_marks?: number | null;
+  your_score?: number | null;
+  class_size?: number;
+  average?: number;
+  median?: number;
+  highest?: number;
+  difference?: number | null;
+  percentile?: number;
+  rank?: number | null;
+  same_score?: number;
+  buckets?: IsaGraphBucket[];
+  your_bucket?: number | null;
+  stale?: boolean;
+  fetched_at?: string | null;
 }
 
 export interface ResultsPayload {
