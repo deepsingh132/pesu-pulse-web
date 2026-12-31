@@ -30,6 +30,7 @@ export const COMPONENT_WEIGHTS = {
 
 export const DEFAULT_ESA_MARK = 60;
 export const DEFAULT_INTERNALS_MARK = 8;
+export const ISA_RAW_MAX = 40;
 
 export interface IsaComponent {
   marks: number;
@@ -48,6 +49,7 @@ export interface PlannerSubject {
 export interface PlannerProjection {
   isa1Scaled: number;
   isa2Scaled: number;
+  isa2Estimated: boolean;
   isaTotal: number;
   esaMark: number;
   esaScaled: number;
@@ -100,6 +102,16 @@ export function scaleEsa(esaMark: number): number {
   );
 }
 
+/** Default pending ISA 2 estimate: mirror the student's ISA 1 percentage. */
+export function defaultIsa2RawEstimate(subject: PlannerSubject): number {
+  if (!subject.isa1 || subject.isa1.max <= 0) return 0;
+  return clamp(
+    (subject.isa1.marks / subject.isa1.max) * ISA_RAW_MAX,
+    0,
+    ISA_RAW_MAX,
+  );
+}
+
 export function extractPlannerSubjects(
   groups: ResultsPayload["isa"],
 ): PlannerSubject[] {
@@ -140,10 +152,23 @@ export function extractPlannerSubjects(
 
 export function projectSubject(
   subject: PlannerSubject,
-  options: { esaMark: number; internals: number; targetCutoff: number },
+  options: {
+    esaMark: number;
+    internals: number;
+    targetCutoff: number;
+    /** Raw ISA 2 estimate out of 40, used only when ISA 2 is not published. */
+    isa2RawEstimate?: number;
+  },
 ): PlannerProjection {
   const isa1Scaled = subject.isa1?.scaled ?? 0;
-  const isa2Scaled = subject.isa2?.scaled ?? 0;
+  const isa2Estimated = subject.isa2 === null;
+  const isa2Raw = clamp(
+    options.isa2RawEstimate ?? defaultIsa2RawEstimate(subject),
+    0,
+    ISA_RAW_MAX,
+  );
+  const isa2Scaled =
+    subject.isa2?.scaled ?? (isa2Estimated ? scaleIsa(isa2Raw, ISA_RAW_MAX) : 0);
   const isaTotal = isa1Scaled + isa2Scaled;
   const esaMark = clamp(options.esaMark, 0, 100);
   const internals = clamp(
@@ -162,6 +187,7 @@ export function projectSubject(
   return {
     isa1Scaled,
     isa2Scaled,
+    isa2Estimated,
     isaTotal,
     esaMark,
     esaScaled,

@@ -5,6 +5,7 @@ import {
   DEFAULT_ESA_MARK,
   DEFAULT_INTERNALS_MARK,
   cutoffFor,
+  defaultIsa2RawEstimate,
   extractPlannerSubjects,
   gradeFor,
   projectSubject,
@@ -202,10 +203,20 @@ describe("PESU grade planner scheme", () => {
       targetCutoff: 80,
     });
     expect(projection.isa1Scaled).toBeCloseTo(10);
-    expect(projection.isa2Scaled).toBe(0);
-    expect(projection.esaMark).toBe(100);
+    // Default pending ISA 2 estimate mirrors ISA 1 (20/40 -> 10/20).
+    expect(projection.isa2Scaled).toBeCloseTo(10);
+    expect(projection.isa2Estimated).toBe(true);
+    expect(defaultIsa2RawEstimate(subject)).toBe(20);
+    const zeroIsa2 = projectSubject(subject, {
+      esaMark: 100,
+      internals: 10,
+      targetCutoff: 80,
+      isa2RawEstimate: 0,
+    });
+    expect(zeroIsa2.isa2Scaled).toBe(0);
+    expect(zeroIsa2.esaMark).toBe(100);
     expect(projection.internals).toBe(10);
-    expect(projection.total).toBeCloseTo(70);
+    expect(projection.total).toBeCloseTo(80);
     expect(projection.needed).toBe(100);
 
     expect(DEFAULT_ESA_MARK).toBe(60);
@@ -213,5 +224,81 @@ describe("PESU grade planner scheme", () => {
     expect(gradeFor(90)).toBe("S");
     expect(gradeFor(79.9)).toBe("B");
     expect(gradeFor(0)).toBe("F");
+  });
+
+  it("projects pending ISA 2 with a default and adjustable estimate, then uses the actual mark once published", () => {
+    const published = extractPlannerSubjects([
+      {
+        assessment: "ISA 1",
+        subjects: [
+          {
+            subject_code: "CS3",
+            subject_name: "Subject 3",
+            marks: "30",
+            max_marks: 40,
+            cutoff_marks: null,
+            batch_class_id: 1,
+          },
+        ],
+      },
+    ])[0];
+    expect(defaultIsa2RawEstimate(published)).toBe(30);
+    const estimated = projectSubject(published, {
+      esaMark: 60,
+      internals: 8,
+      targetCutoff: cutoffFor("A"),
+    });
+    // ISA1 15 + ISA2 estimate 15 + ESA 30 + internals 8 = 68.
+    expect(estimated.isa2Estimated).toBe(true);
+    expect(estimated.isa2Scaled).toBeCloseTo(15);
+    expect(estimated.total).toBeCloseTo(68);
+    expect(estimated.needed).toBe(84);
+
+    const raised = projectSubject(published, {
+      esaMark: 60,
+      internals: 8,
+      targetCutoff: cutoffFor("A"),
+      isa2RawEstimate: 40,
+    });
+    expect(raised.isa2Scaled).toBeCloseTo(20);
+    expect(raised.total).toBeCloseTo(73);
+
+    const withActual = extractPlannerSubjects([
+      {
+        assessment: "ISA 1",
+        subjects: [
+          {
+            subject_code: "CS3",
+            subject_name: "Subject 3",
+            marks: "30",
+            max_marks: 40,
+            cutoff_marks: null,
+            batch_class_id: 1,
+          },
+        ],
+      },
+      {
+        assessment: "ISA 2",
+        subjects: [
+          {
+            subject_code: "CS3",
+            subject_name: "Subject 3",
+            marks: "24",
+            max_marks: 40,
+            cutoff_marks: null,
+            batch_class_id: 1,
+          },
+        ],
+      },
+    ])[0];
+    const actual = projectSubject(withActual, {
+      esaMark: 60,
+      internals: 8,
+      targetCutoff: cutoffFor("A"),
+      isa2RawEstimate: 40,
+    });
+    expect(actual.isa2Estimated).toBe(false);
+    expect(actual.isa2Scaled).toBeCloseTo(12);
+    expect(actual.total).toBeCloseTo(65);
   });
 });
