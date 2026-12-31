@@ -209,7 +209,11 @@ export function ResultsPage() {
       ) : tab === "grades" ? (
         <GradesView data={data} />
       ) : (
-        <PlannerView data={data} program={user?.program ?? user?.branch} />
+        <PlannerView
+          data={data}
+          program={user?.program}
+          branch={user?.branch}
+        />
       )}
     </div>
   );
@@ -543,9 +547,11 @@ function GradesView({ data }: { data: ResultsPayload | null }) {
 function PlannerView({
   data,
   program,
+  branch,
 }: {
   data: ResultsPayload | null;
   program?: string | null;
+  branch?: string | null;
 }) {
   const [targetGrade, setTargetGrade] = useState("A");
   const [esaBySubject, setEsaBySubject] = useState<Record<string, number>>({});
@@ -615,7 +621,11 @@ function PlannerView({
 
   return (
     <div className="space-y-4">
-      <ScholarshipPrediction program={program} sgpa={predictedSgpa} />
+      <ScholarshipPrediction
+        program={program}
+        branch={branch}
+        sgpa={predictedSgpa}
+      />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_268px]">
       <div className="space-y-4">
         <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
