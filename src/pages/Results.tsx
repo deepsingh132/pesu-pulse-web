@@ -19,6 +19,7 @@ import {
   GRADE_CUTOFFS,
   GRADE_POINTS,
   cutoffFor,
+  defaultIsa2RawEstimate,
   extractPlannerSubjects,
   projectSubject,
 } from "../lib/gradePlanner";
@@ -503,6 +504,9 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
   const [internalsBySubject, setInternalsBySubject] = useState<
     Record<string, number>
   >({});
+  const [isa2EstimateBySubject, setIsa2EstimateBySubject] = useState<
+    Record<string, number>
+  >({});
 
   const subjects = useMemo(
     () => extractPlannerSubjects(data?.isa ?? []),
@@ -523,14 +527,18 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
     const esaMark = esaBySubject[subject.code] ?? DEFAULT_ESA_MARK;
     const internals =
       internalsBySubject[subject.code] ?? DEFAULT_INTERNALS_MARK;
+    const isa2RawEstimate =
+      isa2EstimateBySubject[subject.code] ?? defaultIsa2RawEstimate(subject);
     const projection = projectSubject(subject, {
       esaMark,
       internals,
       targetCutoff,
+      isa2RawEstimate,
     });
     return {
       ...subject,
       ...projection,
+      isa2RawEstimate,
       credits: latestCredits.get(subject.code) ?? 3,
     };
   });
@@ -631,7 +639,9 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                       {row.code} · ISA 1{" "}
                       {row.isa1 ? `${row.isa1.scaled.toFixed(1)}/20` : "pending"}{" "}
                       · ISA 2{" "}
-                      {row.isa2 ? `${row.isa2.scaled.toFixed(1)}/20` : "pending"}
+                      {row.isa2
+                        ? `${row.isa2.scaled.toFixed(1)}/20`
+                        : `est ${row.isa2Scaled.toFixed(1)}/20`}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -682,6 +692,35 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                         className="mt-1"
                       />
                     </div>
+                    {!row.isa2 ? (
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-[10px] leading-[14px] text-dim">
+                          <span>ISA 2 estimate (not published yet)</span>
+                          <span className="font-mono font-medium text-ink">
+                            {Number.isInteger(row.isa2RawEstimate)
+                              ? row.isa2RawEstimate
+                              : row.isa2RawEstimate.toFixed(1)}
+                            /40 → {row.isa2Scaled.toFixed(1)}/20
+                          </span>
+                        </div>
+                        <RangeSlider
+                          ariaLabel={`ISA 2 estimate for ${row.code}`}
+                          hideHeader
+                          min={0}
+                          max={40}
+                          step={0.5}
+                          value={row.isa2RawEstimate}
+                          onChange={(value) =>
+                            setIsa2EstimateBySubject((prev) => ({
+                              ...prev,
+                              [row.code]: value,
+                            }))
+                          }
+                          tone="amber"
+                          className="mt-1"
+                        />
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <div className="text-left sm:text-right">
@@ -701,7 +740,9 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                         {onTrackRow
                           ? `On track for ${targetGrade}`
                           : row.impossible
-                            ? `${targetGrade} out of reach`
+                            ? row.isa2Estimated
+                              ? `${targetGrade} out of reach at this ISA 2 est.`
+                              : `${targetGrade} out of reach`
                             : row.secured
                               ? `Secured for ${targetGrade}`
                               : `Need ${row.needed}/100 in ESA for ${targetGrade}`}
@@ -749,8 +790,10 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
             portal&apos;s Results tab, so set your own estimate with the 0–10
             slider. Total = {COMPONENT_WEIGHTS.isa1} + {COMPONENT_WEIGHTS.isa2}{" "}
             + {COMPONENT_WEIGHTS.esa} + {COMPONENT_WEIGHTS.internals} = 100.
-            SGPA uses each subject&apos;s credit value where available,
-            otherwise 3 credits.
+            Until ISA 2 is published, its estimate slider starts at your ISA 1
+            percentage so it counts toward the projection; the real ISA 2 mark
+            replaces it automatically once published. SGPA uses each
+            subject&apos;s credit value where available, otherwise 3 credits.
           </p>
         </section>
 
