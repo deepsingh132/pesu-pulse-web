@@ -12,6 +12,16 @@ import { Link } from "react-router-dom";
 
 import { EmptyState, ProgressBar, Skeleton, cx } from "../components/ui";
 import { RangeSlider, Select } from "../components/controls";
+import {
+  COMPONENT_WEIGHTS,
+  DEFAULT_ESA_MARK,
+  DEFAULT_INTERNALS_MARK,
+  GRADE_CUTOFFS,
+  GRADE_POINTS,
+  cutoffFor,
+  extractPlannerSubjects,
+  projectSubject,
+} from "../lib/gradePlanner";
 import type { ResultsPayload } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
@@ -487,74 +497,17 @@ function GradesView({ data }: { data: ResultsPayload | null }) {
   );
 }
 
-const GRADE_POINTS: Record<string, number> = {
-  S: 10,
-  A: 9,
-  B: 8,
-  C: 7,
-  D: 6,
-  E: 5,
-  F: 0,
-};
-
-const GRADE_CUTOFFS = [
-  ["S", 90],
-  ["A", 80],
-  ["B", 70],
-  ["C", 60],
-  ["D", 50],
-  ["E", 40],
-  ["F", 0],
-] as const;
-
-function gradeFor(total: number): string {
-  for (const [grade, cutoff] of GRADE_CUTOFFS) {
-    if (total >= cutoff) return grade;
-  }
-  return "F";
-}
-
-function cutoffFor(grade: string): number {
-  return GRADE_CUTOFFS.find(([key]) => key === grade)?.[1] ?? 0;
-}
-
 function PlannerView({ data }: { data: ResultsPayload | null }) {
-  const [isaWeight, setIsaWeight] = useState(50);
   const [targetGrade, setTargetGrade] = useState("A");
   const [esaBySubject, setEsaBySubject] = useState<Record<string, number>>({});
+  const [internalsBySubject, setInternalsBySubject] = useState<
+    Record<string, number>
+  >({});
 
-  const subjects = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        code: string;
-        name: string;
-        marks: number;
-        max: number;
-        cutoff: number | null;
-      }
-    >();
-    for (const group of data?.isa ?? []) {
-      for (const row of group.subjects) {
-        const marks = Number(row.marks);
-        const max = row.max_marks ?? 0;
-        if (!Number.isFinite(marks) || max <= 0) continue;
-        const current = map.get(row.subject_code) ?? {
-          code: row.subject_code,
-          name: row.subject_name || row.subject_code,
-          marks: 0,
-          max: 0,
-          cutoff: row.cutoff_marks ?? null,
-        };
-        current.marks += marks;
-        current.max += max;
-        current.name = row.subject_name || current.name;
-        if (row.cutoff_marks != null) current.cutoff = row.cutoff_marks;
-        map.set(row.subject_code, current);
-      }
-    }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [data]);
+  const subjects = useMemo(
+    () => extractPlannerSubjects(data?.isa ?? []),
+    [data],
+  );
 
   const latestCredits = useMemo(() => {
     const semester = data?.grades?.[0];
@@ -565,34 +518,23 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
     return map;
   }, [data]);
 
-  const esaWeight = 100 - isaWeight;
   const targetCutoff = cutoffFor(targetGrade);
   const rows = subjects.map((subject) => {
-    const isaScaled = subject.max
-      ? (subject.marks / subject.max) * isaWeight
-      : 0;
-    const esa = esaBySubject[subject.code] ?? 60;
-    const total = isaScaled + (esa / 100) * esaWeight;
-    const neededRaw =
-      esaWeight > 0
-        ? ((targetCutoff - isaScaled) / esaWeight) * 100
-        : targetCutoff <= isaScaled
-          ? 0
-          : 101;
-    const needed = Math.max(0, Math.min(101, neededRaw));
-    const credits = latestCredits.get(subject.code) ?? 3;
+    const esaMark = esaBySubject[subject.code] ?? DEFAULT_ESA_MARK;
+    const internals =
+      internalsBySubject[subject.code] ?? DEFAULT_INTERNALS_MARK;
+    const projection = projectSubject(subject, {
+      esaMark,
+      internals,
+      targetCutoff,
+    });
     return {
       ...subject,
-      isaScaled,
-      esa,
-      total,
-      grade: gradeFor(total),
-      needed,
-      credits,
-      secured: neededRaw <= 0,
-      impossible: neededRaw > 100,
+      ...projection,
+      credits: latestCredits.get(subject.code) ?? 3,
     };
   });
+
   const totalCredits = rows.reduce((sum, row) => sum + row.credits, 0);
   const predictedSgpa =
     totalCredits > 0
@@ -622,30 +564,19 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
               <h2 className="text-[15px] font-semibold leading-5 text-ink">
-                ISA / ESA planner
+                ISA / ESA / Internals planner
               </h2>
               <p className="mt-0.5 text-[10px] leading-[14px] text-dim">
-                Projected total, grade and the ESA mark you need.
+                Projected total out of 100, grade and the ESA mark you need.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-[10px] border border-line bg-elevated p-0.5">
-                {[50, 40].map((weight) => (
-                  <button
-                    key={weight}
-                    type="button"
-                    onClick={() => setIsaWeight(weight)}
-                    className={cx(
-                      "rounded-lg px-2 py-1 text-[10px] font-medium leading-[14px] transition",
-                      isaWeight === weight
-                        ? "bg-surface text-ink"
-                        : "text-dim hover:text-ink",
-                    )}
-                  >
-                    {weight}/{100 - weight}
-                  </button>
-                ))}
-              </div>
+              <span
+                data-tooltip="ISA 1 20 + ISA 2 20 + ESA 50 + Internals 10"
+                className="rounded-[8px] border border-line bg-elevated px-2 py-1 font-mono text-[9px] leading-3 text-dim"
+              >
+                20+20+50+10
+              </span>
               <Select
                 ariaLabel="Target grade"
                 hideLabel
@@ -681,7 +612,7 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
               label="Target grade"
               value={`${targetGrade} · ${targetCutoff}%`}
             />
-            <PlannerStat label="ISA weight" value={`${isaWeight}%`} />
+            <PlannerStat label="Marks split" value="20+20+50+10" />
           </div>
 
           <div className="divide-y divide-line/60">
@@ -690,44 +621,76 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
               return (
                 <div
                   key={row.code}
-                  className="grid grid-cols-1 items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_150px]"
+                  className="grid grid-cols-1 items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1.35fr)_160px]"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-[12px] font-semibold leading-4 text-ink">
                       {row.name}
                     </p>
                     <p className="mt-0.5 truncate text-[10px] leading-[14px] text-dim">
-                      {row.code} · ISA {row.marks.toFixed(0)}/{row.max.toFixed(0)}{" "}
-                      · scaled {row.isaScaled.toFixed(1)}/{isaWeight}
+                      {row.code} · ISA 1{" "}
+                      {row.isa1 ? `${row.isa1.scaled.toFixed(1)}/20` : "pending"}{" "}
+                      · ISA 2{" "}
+                      {row.isa2 ? `${row.isa2.scaled.toFixed(1)}/20` : "pending"}
                     </p>
                   </div>
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-[10px] leading-[14px] text-dim">
-                      <span>ESA mark</span>
-                      <span className="font-mono font-medium text-ink">
-                        {row.esa} / 100
-                      </span>
+                  <div className="space-y-2">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-[10px] leading-[14px] text-dim">
+                        <span>ESA mark</span>
+                        <span className="font-mono font-medium text-ink">
+                          {row.esaMark} / 100 → {row.esaScaled.toFixed(1)}/
+                          {COMPONENT_WEIGHTS.esa}
+                        </span>
+                      </div>
+                      <RangeSlider
+                        ariaLabel={`ESA marks for ${row.code}`}
+                        hideHeader
+                        min={0}
+                        max={100}
+                        value={row.esaMark}
+                        onChange={(value) =>
+                          setEsaBySubject((prev) => ({
+                            ...prev,
+                            [row.code]: value,
+                          }))
+                        }
+                        tone="lime"
+                        className="mt-1"
+                      />
                     </div>
-                    <RangeSlider
-                      ariaLabel={`ESA marks for ${row.code}`}
-                      hideHeader
-                      min={0}
-                      max={100}
-                      value={row.esa}
-                      onChange={(value) =>
-                        setEsaBySubject((prev) => ({
-                          ...prev,
-                          [row.code]: value,
-                        }))
-                      }
-                      tone="lime"
-                      className="mt-1.5"
-                    />
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-[10px] leading-[14px] text-dim">
+                        <span>Internals (adjust to your estimate)</span>
+                        <span className="font-mono font-medium text-ink">
+                          {row.internals} / {COMPONENT_WEIGHTS.internals}
+                        </span>
+                      </div>
+                      <RangeSlider
+                        ariaLabel={`Internals marks for ${row.code}`}
+                        hideHeader
+                        min={0}
+                        max={COMPONENT_WEIGHTS.internals}
+                        value={row.internals}
+                        onChange={(value) =>
+                          setInternalsBySubject((prev) => ({
+                            ...prev,
+                            [row.code]: value,
+                          }))
+                        }
+                        tone="sky"
+                        className="mt-1"
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
                     <div className="text-left sm:text-right">
                       <p className="font-mono text-[14px] font-semibold leading-5 text-ink">
                         {row.total.toFixed(1)}
+                        <span className="text-[10px] font-normal text-dim">
+                          {" "}
+                          / 100
+                        </span>
                       </p>
                       <p
                         className={cx(
@@ -741,7 +704,7 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
                             ? `${targetGrade} out of reach`
                             : row.secured
                               ? `Secured for ${targetGrade}`
-                              : `Need ${row.needed.toFixed(0)}/100 in ESA for ${targetGrade}`}
+                              : `Need ${row.needed}/100 in ESA for ${targetGrade}`}
                       </p>
                     </div>
                     <span
@@ -764,7 +727,7 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
         </section>
 
         <p className="text-[10px] leading-4 text-dim">
-          Planner estimates update as you move the ESA sliders.
+          Planner estimates update as you move the ESA and internals sliders.
         </p>
       </div>
 
@@ -779,9 +742,15 @@ function PlannerView({ data }: { data: ResultsPayload | null }) {
             </h2>
           </div>
           <p className="mt-2 text-[10px] leading-[16px] text-muted">
-            ISA is scaled to {isaWeight}% from your published assessments; ESA
-            fills the remaining {esaWeight}%. SGPA uses each subject&apos;s
-            credit value where available, otherwise 3 credits.
+            ISA 1 (40) and ISA 2 (40) each scale to {COMPONENT_WEIGHTS.isa1}{" "}
+            marks, so the two ISAs are worth {COMPONENT_WEIGHTS.isa1 + COMPONENT_WEIGHTS.isa2}.
+            ESA (100) scales to {COMPONENT_WEIGHTS.esa}. Internals are worth{" "}
+            {COMPONENT_WEIGHTS.internals} marks and are not returned by the
+            portal&apos;s Results tab, so set your own estimate with the 0–10
+            slider. Total = {COMPONENT_WEIGHTS.isa1} + {COMPONENT_WEIGHTS.isa2}{" "}
+            + {COMPONENT_WEIGHTS.esa} + {COMPONENT_WEIGHTS.internals} = 100.
+            SGPA uses each subject&apos;s credit value where available,
+            otherwise 3 credits.
           </p>
         </section>
 
