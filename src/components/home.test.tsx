@@ -172,6 +172,63 @@ describe("exam-day home cards", () => {
       screen.getByRole("link", { name: /Timetable/i }),
     ).toBeInTheDocument();
   });
+
+  it("ignores past non-attended classes when no upcoming class remains", () => {
+    const past: TodayClass = {
+      subject_code: "UQ26CA655A",
+      subject_name: "Data Science and Advanced Visualization",
+      room: "GJB C M505",
+      start_time: "08:00",
+      end_time: "09:00",
+      slot_order: 1,
+      status: "not_marked",
+    };
+    renderHome(makeDashboard({ classes: [past] }));
+
+    expect(screen.queryByText(/NEXT CLASS/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("No classes left today").length).toBeGreaterThan(0);
+  });
+
+  it("selects only upcoming classes for the fallback next-class banner", () => {
+    const missed: TodayClass = {
+      subject_code: "UQ26CA655A",
+      subject_name: "Data Science and Advanced Visualization",
+      room: "GJB C M505",
+      start_time: "08:00",
+      end_time: "09:00",
+      slot_order: 1,
+      status: "bunked",
+    };
+    const next: TodayClass = {
+      subject_code: "UQ26CA656A",
+      subject_name: "Software Architecture and Engineering",
+      room: "GJB C M505",
+      start_time: "10:30",
+      end_time: "11:30",
+      slot_order: 2,
+      status: "upcoming",
+    };
+    renderHome(makeDashboard({ classes: [missed, next] }));
+
+    expect(screen.getByText(/NEXT CLASS · 10:30–11:30 AM/)).toBeInTheDocument();
+    expect(screen.queryByText(/NEXT CLASS · 8:00/)).not.toBeInTheDocument();
+  });
+
+  it("shows an ongoing class as in class now when brief data is unavailable", () => {
+    const current: TodayClass = {
+      subject_code: "UQ26CA657A",
+      subject_name: "Programming with Python",
+      room: "GJB C M505",
+      start_time: "13:15",
+      end_time: "14:15",
+      slot_order: 3,
+      status: "ongoing",
+    };
+    renderHome(makeDashboard({ classes: [current] }));
+
+    expect(screen.getByText(/IN CLASS NOW · 1:15–2:15 PM/)).toBeInTheDocument();
+    expect(screen.queryByText(/NEXT CLASS/i)).not.toBeInTheDocument();
+  });
 });
 
 describe("HomeExamsCard", () => {

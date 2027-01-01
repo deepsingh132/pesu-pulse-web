@@ -210,7 +210,28 @@ function heroLead(
       icon: "class",
     };
   }
-  const upcoming = data.today.classes.find((entry) => entry.status !== "attended");
+  if (data.today.is_holiday) {
+    return {
+      eyebrow: "TODAY",
+      title: data.today.holiday?.name ?? "No classes today",
+      detail: "Enjoy the day off",
+      href: "/timetable",
+      tone: "lime",
+      icon: "day",
+    };
+  }
+  const current = data.today.classes.find((entry) => entry.status === "ongoing");
+  if (current) {
+    return {
+      eyebrow: `IN CLASS NOW · ${timeRange(current.start_time, current.end_time)}`,
+      title: current.subject_name,
+      detail: [current.room || "Room TBA", "ends " + formatTime12(current.end_time)].join(" · "),
+      href: "/timetable",
+      tone: "lime",
+      icon: "class",
+    };
+  }
+  const upcoming = data.today.classes.find((entry) => entry.status === "upcoming");
   if (upcoming) {
     return {
       eyebrow: `NEXT CLASS · ${timeRange(upcoming.start_time, upcoming.end_time)}`,
@@ -222,13 +243,9 @@ function heroLead(
     };
   }
   return {
-    eyebrow: data.today.is_holiday ? "TODAY" : "NEXT CLASS",
-    title: data.today.is_holiday
-      ? data.today.holiday?.name ?? "No classes today"
-      : "No classes left today",
-    detail: data.today.is_holiday
-      ? "Enjoy the day off"
-      : "Check your timetable for the rest of the week",
+    eyebrow: "TODAY",
+    title: "No classes left today",
+    detail: "Check your timetable for the rest of the week",
     href: "/timetable",
     tone: "lime",
     icon: "day",
