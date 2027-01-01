@@ -17,7 +17,9 @@ describe("ScholarshipPrediction", () => {
     expect(screen.getByText("95 seats")).toBeInTheDocument();
     expect(screen.getByText("119 students")).toBeInTheDocument();
     expect(screen.getByText(/clears the 9.00 MRD benchmark/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Course batch size")).toHaveValue("477");
+    const batchInput = screen.getByLabelText("Course batch size");
+    expect(batchInput).toHaveValue("477");
+    expect(batchInput).toHaveAccessibleDescription(/MCA preset · 477 students/);
     expect(screen.getByText(/MCA preset · 477 students/)).toBeInTheDocument();
   });
 

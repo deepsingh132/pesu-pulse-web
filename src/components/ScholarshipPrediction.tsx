@@ -40,6 +40,7 @@ export function ScholarshipPrediction({
   sgpa: number;
 }) {
   const batchInputId = useId();
+  const batchHelpId = useId();
   const course = courseIdentity(program, branch);
   const storageKey = scholarshipBatchStorageKey(course.key);
   const [batchInput, setBatchInput] = useState(() =>
@@ -226,7 +227,10 @@ export function ScholarshipPrediction({
             >
               Course batch size
             </label>
-            <p className="mt-0.5 text-[10px] leading-[14px] text-dim">
+            <p
+              id={batchHelpId}
+              className="mt-0.5 text-[10px] leading-[14px] text-dim"
+            >
               {batchHelp}
             </p>
           </div>
@@ -235,6 +239,7 @@ export function ScholarshipPrediction({
           <input
             id={batchInputId}
             aria-label="Course batch size"
+            aria-describedby={batchHelpId}
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
