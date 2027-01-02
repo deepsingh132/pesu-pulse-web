@@ -38,6 +38,7 @@ import { OpenAppPage } from "./pages/OpenApp";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordReset";
 import { DashboardPage } from "./pages/Dashboard";
 import { ExamModePage } from "./pages/ExamMode";
+import { LandingPage } from "./pages/Landing";
 import { LoginPage } from "./pages/Login";
 import { VerifyEmailPage } from "./pages/VerifyEmail";
 import { ResultsPage } from "./pages/Results";
@@ -65,8 +66,12 @@ function Splash() {
 function ProtectedShell() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <Splash />;
+  const isRoot = location.pathname === "/";
+  // Keep the prerendered public landing readable for logged-out visitors and
+  // crawlers while loading; signed-in users still land on their dashboard.
+  if (loading) return isRoot ? <LandingPage /> : <Splash />;
   if (!user) {
+    if (isRoot) return <LandingPage />;
     const next = `${location.pathname}${location.search}`;
     return (
       <Navigate
@@ -89,6 +94,8 @@ function ProtectedShell() {
 export default function App() {
   useTheme();
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const isPublicLanding = location.pathname === "/" && (loading || !user);
 
   useEffect(() => {
     if (!user) return;
@@ -100,7 +107,7 @@ export default function App() {
   return (
     <>
       <ApprovalWelcomeToast />
-      <InstallNudge />
+      {isPublicLanding ? null : <InstallNudge />}
       <ControlsHost />
       <ControlTooltipLayer />
       <Routes>
