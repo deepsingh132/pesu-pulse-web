@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { renderLanding } from "../entry-server";
-import { LANDING_TITLE } from "../lib/landingContent";
+import { renderLanding, renderTrust } from "../entry-server";
+import { LANDING_DESCRIPTION, LANDING_TITLE, TRUST_TITLE } from "../lib/landingContent";
 import { LandingPage } from "./Landing";
 
 describe("public landing page", () => {
@@ -62,5 +62,15 @@ describe("public landing page", () => {
     expect(html).toContain("What is PESU Pulse?");
     expect(JSON.stringify(jsonLd)).toContain("FAQPage");
     expect(JSON.stringify(jsonLd)).toContain("VideoObject");
+    expect(JSON.stringify(jsonLd)).toContain('"duration":"PT57S"');
+    expect(JSON.stringify(jsonLd)).toContain('"creator"');
+    expect(LANDING_DESCRIPTION.length).toBeLessThanOrEqual(160);
+  });
+
+  it("server-renders the Trust page with its own title and content", () => {
+    const trust = renderTrust();
+    expect(trust.title).toBe(TRUST_TITLE);
+    expect(trust.url).toBe("https://pesupulse.mandeep.app/trust");
+    expect(trust.html).toContain("Know where your PESU data goes.");
   });
 });

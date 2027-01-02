@@ -23,6 +23,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cx } from "../components/ui";
+import { TRUST_DESCRIPTION, TRUST_TITLE, TRUST_URL } from "../lib/landingContent";
 import { Disclosure } from "../components/controls";
 import { useTheme } from "../lib/theme";
 
@@ -333,21 +334,18 @@ export function TrustPage() {
   const [activeSection, setActiveSection] = useState<string>("summary");
 
   useEffect(() => {
-    const title = "Trust & Privacy — PESU Pulse";
-    const description =
-      "How PESU Pulse handles your PESU Academy credentials, data, retention and third-party services.";
-    document.title = title;
+    document.title = TRUST_TITLE;
     const setAttr = (selector: string, attr: string, value: string) => {
       const node = document.head.querySelector(selector);
       if (node) node.setAttribute(attr, value);
     };
-    setAttr('meta[name="description"]', "content", description);
-    setAttr('link[rel="canonical"]', "href", "https://pesupulse.mandeep.app/trust");
-    setAttr('meta[property="og:title"]', "content", title);
-    setAttr('meta[property="og:description"]', "content", description);
-    setAttr('meta[property="og:url"]', "content", "https://pesupulse.mandeep.app/trust");
-    setAttr('meta[name="twitter:title"]', "content", title);
-    setAttr('meta[name="twitter:description"]', "content", description);
+    setAttr('meta[name="description"]', "content", TRUST_DESCRIPTION);
+    setAttr('link[rel="canonical"]', "href", TRUST_URL);
+    setAttr('meta[property="og:title"]', "content", TRUST_TITLE);
+    setAttr('meta[property="og:description"]', "content", TRUST_DESCRIPTION);
+    setAttr('meta[property="og:url"]', "content", TRUST_URL);
+    setAttr('meta[name="twitter:title"]', "content", TRUST_TITLE);
+    setAttr('meta[name="twitter:description"]', "content", TRUST_DESCRIPTION);
   }, [location.pathname]);
 
   useEffect(() => {
