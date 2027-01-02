@@ -430,7 +430,7 @@ export function LandingPage() {
                 className="aspect-video w-full rounded-[14px] bg-black object-contain lg:rounded-[18px]"
                 controls
                 playsInline
-                preload="metadata"
+                preload="none"
                 poster="/demo-poster.jpg"
                 aria-label="PESU Pulse 57-second product demo"
               >
