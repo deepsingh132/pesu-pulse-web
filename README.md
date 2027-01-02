@@ -1,6 +1,6 @@
 # PESU Pulse Web
 
-Source-available frontend for **PESU Pulse**: a calmer student dashboard for attendance, timetables, results, exam mode, section chat, flashcards, AI Tutor, ISA theory AI grading, E-Clubs and study incentives.
+Source-available frontend for **PESU Pulse**: a calmer student dashboard for your timetable, results and scholarship planner, attendance, study tools, course materials, exam mode, section chat, flashcards, AI Tutor, E-Clubs and study incentives.
 
 This repository is the **public frontend source of truth** for the private PESU Pulse platform. It contains the web/PWA frontend code, frontend tests and UI components only. It does **not** contain the backend, database, credential vault, secret keys, production environment variables, deployment credentials, infrastructure config, real student data or private platform history.
 
@@ -8,15 +8,27 @@ This repository is the **public frontend source of truth** for the private PESU 
 >
 > **License:** Source-available, not OSI open-source. Reading, local evaluation and frontend contributions are allowed; commercial reuse, hosted clones and public deployments are not. See [`LICENSE.md`](LICENSE.md).
 
+## Demo
+
+[![PESU Pulse — 57-second product demo](public/demo-poster.jpg)](https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.mp4)
+
+Watch the **57-second product demo**: materials and indexed PDF search, flashcards, mock ISA, AI Tutor, Pulse Duels, notifications and assignments. Captions are included in the video; the SRT sidecar and release are in [media-v1](https://github.com/deepsingh132/pesu-pulse-web/releases/tag/media-v1).
+
+The demo uses a fictional demo account and synthetic course fixtures. Production is a separate private platform repository.
+
 ## Screenshots
 
-UI of the PESU Pulse web frontend in this repository (fictional demo account):
+UI of the PESU Pulse web frontend in this repository (fictional demo account, dark theme):
 
-| Today dashboard | Attendance |
+| Today dashboard | Results & scholarship planner |
 | --- | --- |
-| <img src="docs/screenshots/today-dashboard.png" alt="Today dashboard with attendance summary, exam countdown, study streak and updates" width="100%"> | <img src="docs/screenshots/attendance.png" alt="Attendance page with overall percentage and subject-wise breakdown" width="100%"> |
-| **Study (dark theme)** | **Exam mode** |
-| <img src="docs/screenshots/study-dark.png" alt="Study page in dark theme with deck import, Study Buddy, exam paper vault and Pulse Duel" width="100%"> | <img src="docs/screenshots/exam-mode.png" alt="Exam mode with countdown, schedule, seating and syllabus checklist" width="100%"> |
+| <img src="docs/screenshots/today-dashboard.png" alt="Today dashboard with next class, schedule, attendance summary, study streak and upcoming exams" width="100%"> | <img src="docs/screenshots/results-planner.png" alt="Results page with grade planner, SGPA projection and scholarship prediction" width="100%"> |
+| **Attendance** | **Study** |
+| <img src="docs/screenshots/attendance.png" alt="Attendance page with overall percentage, subject-wise breakdown and bunk simulator" width="100%"> | <img src="docs/screenshots/study-dark.png" alt="Study page with decks, review due cards, Study Buddy, AI Tutor and PDF annotations" width="100%"> |
+| **Materials** | **Section** |
+| <img src="docs/screenshots/materials.png" alt="Course materials page with subjects, PDF search and syllabus access" width="100%"> | <img src="docs/screenshots/section.png" alt="Section page with polls, notices, leaderboards and classmates" width="100%"> |
+| **Pulse Duel** | **Exam mode** |
+| <img src="docs/screenshots/pulse-duel.png" alt="Pulse Duel page with flashcard duels, challenges and solo-dolo mode" width="100%"> | <img src="docs/screenshots/exam-mode.png" alt="Exam mode with countdown, schedule, seating and syllabus checklist" width="100%"> |
 
 ## How contributions reach production
 

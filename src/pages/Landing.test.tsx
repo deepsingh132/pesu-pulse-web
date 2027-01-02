@@ -32,6 +32,9 @@ describe("public landing page", () => {
       "/trust",
     );
     expect(screen.getByText("Today at a glance")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("PESU Pulse 57-second product demo"),
+    ).toHaveAttribute("poster", "/demo-poster.jpg");
     expect(screen.getAllByText(/Projected SGPA/i).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/Prof\. CNR Rao Scholarship/),
@@ -52,9 +55,12 @@ describe("public landing page", () => {
   it("server-renders the landing copy and FAQ for crawlers", () => {
     const { html, jsonLd } = renderLanding();
     expect(html).toContain("Your whole semester, on one pulse.");
+    expect(html).toContain("See it in motion.");
+    expect(html).toContain('poster="/demo-poster.jpg"');
     expect(html).not.toContain("Know exactly how many classes you can skip.");
     expect(html).toContain("Prof. CNR Rao Scholarship");
     expect(html).toContain("What is PESU Pulse?");
     expect(JSON.stringify(jsonLd)).toContain("FAQPage");
+    expect(JSON.stringify(jsonLd)).toContain("VideoObject");
   });
 });

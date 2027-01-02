@@ -3,6 +3,12 @@ export const LANDING_TITLE =
   "PESU Pulse — Timetable, results, planner and study for PESU";
 export const LANDING_DESCRIPTION =
   "PESU Pulse is an unofficial student companion for PESU Academy: one calm daily brief for your timetable, results and scholarship planner, attendance, study tools and section chat.";
+export const LANDING_DEMO_VIDEO_URL =
+  "https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.mp4";
+export const LANDING_DEMO_RELEASE_URL =
+  "https://github.com/deepsingh132/pesu-pulse-web/releases/tag/media-v1";
+export const LANDING_DEMO_CAPTIONS_URL =
+  "https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.srt";
 
 export const LANDING_FAQ = [
   {
@@ -42,6 +48,15 @@ export const LANDING_JSON_LD = {
       name: "PESU Pulse",
       description: LANDING_DESCRIPTION,
       inLanguage: "en-IN",
+    },
+    {
+      "@type": "VideoObject",
+      name: "PESU Pulse — 57-second product demo",
+      description:
+        "A quick tour of PESU Pulse: materials and indexed PDF search, flashcards, mock ISA, AI Tutor, Pulse Duels, notifications and assignments.",
+      thumbnailUrl: ["https://pesupulse.mandeep.app/demo-poster.jpg"],
+      uploadDate: "2026-12-19T18:26:00+05:30",
+      contentUrl: LANDING_DEMO_VIDEO_URL,
     },
     {
       "@type": "SoftwareApplication",
