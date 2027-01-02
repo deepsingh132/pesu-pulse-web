@@ -3,6 +3,8 @@ import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import {
+  LANDING_DEMO_CAPTIONS_URL,
+  LANDING_DEMO_VIDEO_URL,
   LANDING_DESCRIPTION,
   LANDING_FAQ,
   LANDING_TITLE,
@@ -143,6 +145,7 @@ export function LandingPage() {
           <nav aria-label="Landing page sections" className="hidden items-center gap-6 lg:flex">
             {[
               ["Features", "#features"],
+              ["Demo", "#demo"],
               ["Planner", "#planner"],
               ["Study", "#study"],
               ["Privacy", "#privacy"],
@@ -405,6 +408,49 @@ export function LandingPage() {
                 />
               </div>
             </div>
+          </section>
+
+          <section
+            id="demo"
+            aria-labelledby="demo-heading"
+            className="scroll-mt-6 pb-9 lg:pb-[76px]"
+          >
+            <div className="max-w-[680px]">
+              <h2 id="demo-heading" className={sectionHeading}>
+                See it in motion.
+              </h2>
+              <p className={`mt-2.5 ${sectionBody}`}>
+                A 57-second tour of PESU Pulse: materials and indexed PDF
+                search, flashcards, mock ISA, AI Tutor, Pulse Duels,
+                notifications and assignments.
+              </p>
+            </div>
+            <div className="mt-5 rounded-[20px] border border-line bg-surface p-1.5 lg:mt-6 lg:rounded-[24px] lg:p-2">
+              <video
+                className="aspect-video w-full rounded-[14px] bg-black object-contain lg:rounded-[18px]"
+                controls
+                playsInline
+                preload="metadata"
+                poster="/demo-poster.jpg"
+                aria-label="PESU Pulse 57-second product demo"
+              >
+                <source src={LANDING_DEMO_VIDEO_URL} type="video/mp4" />
+                Your browser cannot play this video.{" "}
+                <a href={LANDING_DEMO_VIDEO_URL}>Download the MP4</a>.
+              </video>
+            </div>
+            <p className="mt-3 text-[10px] leading-[15px] text-dim lg:text-[11px] lg:leading-4">
+              57-second product demo · Fictional demo account and synthetic
+              course data ·{" "}
+              <a
+                href={LANDING_DEMO_CAPTIONS_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted underline decoration-line underline-offset-2 transition hover:text-ink"
+              >
+                Download captions (.srt)
+              </a>
+            </p>
           </section>
 
           <section aria-labelledby="attendance-heading" className="flex flex-col gap-6 pb-9 lg:flex-row lg:items-center lg:gap-20 lg:pb-[76px]">
