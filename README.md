@@ -10,9 +10,9 @@ This repository is the **public frontend source of truth** for the private PESU 
 
 ## Demo
 
-[![PESU Pulse — 57-second product demo](public/demo-poster.jpg)](https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.mp4)
+https://github.com/user-attachments/assets/11c0d018-bed3-40c9-b671-2f778bf3b512
 
-Watch the **57-second product demo**: materials and indexed PDF search, flashcards, mock ISA, AI Tutor, Pulse Duels, notifications and assignments. Captions are included in the video; the SRT sidecar and release are in [media-v1](https://github.com/deepsingh132/pesu-pulse-web/releases/tag/media-v1).
+Watch the **57-second product demo**: materials and indexed PDF search, flashcards, mock ISA, AI Tutor, Pulse Duels, notifications and assignments. Captions are included in the video; the poster, SRT sidecar and master video are also available in the [media-v1 release](https://github.com/deepsingh132/pesu-pulse-web/releases/tag/media-v1).
 
 The demo uses a fictional demo account and synthetic course fixtures. Production is a separate private platform repository.
 
