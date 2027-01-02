@@ -2,13 +2,17 @@ export const LANDING_URL = "https://pesupulse.mandeep.app/";
 export const LANDING_TITLE =
   "PESU Pulse — Timetable, results, planner and study for PESU";
 export const LANDING_DESCRIPTION =
-  "PESU Pulse is an unofficial student companion for PESU Academy: one calm daily brief for your timetable, results and scholarship planner, attendance, study tools and section chat.";
+  "PESU Pulse brings your timetable, results and scholarship planner, attendance, study tools and section into one calm brief for PESU students.";
 export const LANDING_DEMO_VIDEO_URL =
   "https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.mp4";
 export const LANDING_DEMO_RELEASE_URL =
   "https://github.com/deepsingh132/pesu-pulse-web/releases/tag/media-v1";
 export const LANDING_DEMO_CAPTIONS_URL =
   "https://github.com/deepsingh132/pesu-pulse-web/releases/download/media-v1/pesu-pulse-demo.srt";
+export const TRUST_URL = "https://pesupulse.mandeep.app/trust";
+export const TRUST_TITLE = "Trust & Privacy — PESU Pulse";
+export const TRUST_DESCRIPTION =
+  "How PESU Pulse handles your PESU Academy credentials, data, retention and third-party services.";
 
 export const LANDING_FAQ = [
   {
@@ -56,6 +60,12 @@ export const LANDING_JSON_LD = {
         "A quick tour of PESU Pulse: materials and indexed PDF search, flashcards, mock ISA, AI Tutor, Pulse Duels, notifications and assignments.",
       thumbnailUrl: ["https://pesupulse.mandeep.app/demo-poster.jpg"],
       uploadDate: "2026-12-19T18:26:00+05:30",
+      duration: "PT57S",
+      creator: {
+        "@type": "Organization",
+        name: "PESU Pulse",
+        url: LANDING_URL,
+      },
       contentUrl: LANDING_DEMO_VIDEO_URL,
     },
     {

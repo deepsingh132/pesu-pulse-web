@@ -6,7 +6,183 @@
   "installCommand": "npm ci",
   "rewrites": [
     {
-      "source": "/:path*",
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/trust",
+      "destination": "/trust.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/trust.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verify-email",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/open",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/attendance",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/assignments",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials/view",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/invite",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/timetable",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/results",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/exam",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/section",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/clubs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/review",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/anki-prompt",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/annotations",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/esa-papers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/:deckId/review",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study/:deckId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study-buddy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/duels",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/duels/join/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/duels/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ai-tutor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/share",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/explore",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/placements",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/achievements",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/rewards",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/leaderboards",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pulse/:userId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/shared/deck/:token",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chat",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/ops",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/stories/:storyId",
       "destination": "/index.html"
     }
   ],
