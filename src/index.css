@@ -492,6 +492,119 @@ body {
   }
 }
 
+/* Initial boot splash: mirrors the React Splash so prerendered landing
+   content never flashes before the session check resolves. */
+#boot-splash {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+html[data-boot="splash"] #boot-splash {
+  display: flex;
+}
+
+#boot-splash[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.boot-splash-mark {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--color-lime);
+  color: var(--color-on-primary);
+}
+
+.boot-splash-name {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+.splash-pulse {
+  width: 96px;
+  height: 24px;
+  color: var(--color-lime);
+}
+
+.splash-pulse-base,
+.splash-pulse-trace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.splash-pulse-base {
+  opacity: 0.18;
+}
+
+.splash-pulse-trace {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: splash-pulse-trace 1.35s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+@keyframes splash-pulse-trace {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #boot-splash {
+    transition: none;
+  }
+  .splash-pulse-trace {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+html[data-reduce-motion="true"] .splash-pulse-trace {
+  animation: none !important;
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
 /* Auth page pulse mark: a monitor-like sweep that redraws the waveform. */
 .auth-pulse-base {
   opacity: 0.18;

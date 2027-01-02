@@ -1,4 +1,3 @@
-import { Activity } from "lucide-react";
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -6,6 +5,7 @@ import { ApprovalWelcomeToast } from "./components/ApprovalWelcomeToast";
 import { ControlsHost, ControlTooltipLayer } from "./components/controls";
 import { Layout } from "./components/Layout";
 import { InstallNudge } from "./components/InstallNudge";
+import { Splash } from "./components/Splash";
 import { useAuth } from "./context/Auth";
 import { DiscoveryProvider } from "./context/Discovery";
 import { PlatformTourProvider } from "./context/PlatformTour";
@@ -52,24 +52,11 @@ import { SharedDeckPage } from "./pages/SharedDeck";
 import { TimetablePage } from "./pages/Timetable";
 import { TrustPage } from "./pages/Trust";
 
-function Splash() {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
-      <span className="flex size-12 animate-pulse items-center justify-center rounded-2xl bg-lime text-on-primary">
-        <Activity className="size-6" strokeWidth={2.5} />
-      </span>
-      <p className="text-xs uppercase tracking-[0.2em] text-dim">PESU Pulse</p>
-    </div>
-  );
-}
-
 function ProtectedShell() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const isRoot = location.pathname === "/";
-  // Keep the prerendered public landing readable for logged-out visitors and
-  // crawlers while loading; signed-in users still land on their dashboard.
-  if (loading) return isRoot ? <LandingPage /> : <Splash />;
+  if (loading) return <Splash />;
   if (!user) {
     if (isRoot) return <LandingPage />;
     const next = `${location.pathname}${location.search}`;
@@ -96,6 +83,18 @@ export default function App() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const isPublicLanding = location.pathname === "/" && (loading || !user);
+
+  useEffect(() => {
+    if (loading) return;
+    const splash = document.getElementById("boot-splash");
+    if (!splash) return;
+    splash.dataset.hidden = "true";
+    const timer = window.setTimeout(() => splash.remove(), 180);
+    return () => {
+      window.clearTimeout(timer);
+      splash.remove();
+    };
+  }, [loading]);
 
   useEffect(() => {
     if (!user) return;
