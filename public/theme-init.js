@@ -16,5 +16,14 @@
     document
       .querySelector('meta[name="theme-color"]')
       .setAttribute("content", dark ? "#08090b" : "#f5f7f1");
+    var path = location.pathname;
+    var staticPublicRoute =
+      path === "/trust" ||
+      path === "/privacy" ||
+      path === "/trust.html" ||
+      path === "/privacy.html";
+    if (!embedded && !staticPublicRoute) {
+      document.documentElement.dataset.boot = "splash";
+    }
   } catch (error) {}
 })();
