@@ -1,8 +1,8 @@
 export const LANDING_URL = "https://pesupulse.mandeep.app/";
 export const LANDING_TITLE =
-  "PESU Pulse — Attendance, results, planner and study for PESU";
+  "PESU Pulse — Timetable, results, planner and study for PESU";
 export const LANDING_DESCRIPTION =
-  "PESU Pulse is an unofficial student companion for PESU Academy: attendance and bunk math, timetable, results and scholarship planner, flashcards, PDF study tools and section chat.";
+  "PESU Pulse is an unofficial student companion for PESU Academy: one calm daily brief for your timetable, results and scholarship planner, attendance, study tools and section chat.";
 
 export const LANDING_FAQ = [
   {

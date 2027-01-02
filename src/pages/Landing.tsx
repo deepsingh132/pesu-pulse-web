@@ -189,9 +189,9 @@ export function LandingPage() {
                 Your whole semester, on one pulse.
               </h1>
               <p className="mt-4 max-w-[550px] text-sm leading-[23px] text-muted lg:mt-[22px] lg:text-[17px] lg:leading-[27px]">
-                PESU Pulse brings attendance, timetable, results, semester
-                planning, study tools and your section into one calm daily
-                brief.
+                PESU Pulse brings your timetable, results and scholarship
+                planner, attendance, study tools and section into one calm
+                daily brief.
               </p>
               <div className="mt-5 flex flex-col gap-2.5 lg:mt-6 lg:flex-row lg:items-center lg:gap-3">
                 <Link to="/login" className={primaryButton}>
@@ -207,51 +207,50 @@ export function LandingPage() {
             </div>
 
             <div
-              aria-label="Attendance preview"
+              aria-label="Today at a glance preview"
               className="w-full rounded-[20px] border border-line bg-surface p-5 lg:w-[520px] lg:shrink-0 lg:p-[26px]"
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[11px] font-medium leading-4 text-muted lg:text-xs lg:leading-[17px]">
-                  Overall attendance
+                  Today at a glance
                 </p>
-                <Pill tone="lime">Target 85%</Pill>
+                <Pill tone="lime">Synced just now</Pill>
               </div>
-              <p className="mt-3 text-[46px] font-semibold leading-[50px] tracking-[-0.025em] text-lime lg:mt-4 lg:text-[56px] lg:leading-[60px]">
-                89.5%
+              <p className="mt-3 text-[40px] font-semibold leading-[44px] tracking-[-0.025em] text-lime lg:mt-4 lg:text-[52px] lg:leading-[56px]">
+                12:00 PM
               </p>
               <p className="mt-1.5 text-xs font-medium leading-[18px] text-ink lg:mt-2 lg:text-[13px] lg:leading-[19px]">
-                You can miss 44 classes overall.
+                Next: Programming with Python · Room PR-210
               </p>
-              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-line lg:mt-[18px]">
-                <div className="h-full w-[89.5%] rounded-full bg-lime" />
-              </div>
-              <div className="mt-4 divide-y divide-line/60 border-t border-line/80 lg:mt-[18px]">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 lg:mt-[18px]">
                 {[
-                  ["Data Science and Advanced Visualization", "83.3%", "Below your 85% target", "amber"],
-                  ["Programming with Python", "86.7%", "Can miss 4 more classes", "lime"],
-                  ["Software Architecture and Engineering", "93.6%", "Can miss 17 more classes", "lime"],
-                ].map(([subject, value, detail, tone]) => (
-                  <div key={subject} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium leading-[15px] text-ink lg:text-xs lg:leading-[17px]">
-                        {subject}
-                      </p>
-                      <p className="mt-0.5 text-[9px] leading-3 text-dim lg:text-[10px] lg:leading-[14px]">
-                        {detail}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 text-[11px] font-semibold leading-[15px] lg:text-xs lg:leading-[17px] ${
-                        tone === "amber" ? "text-amber" : "text-lime"
+                  ["Attendance", "89.5%", "Can miss 44 classes", "lime"],
+                  ["Projected SGPA", "8.72", "CNR Rao range", "sky"],
+                  ["Flashcards due", "380", "3-day study streak", "lime"],
+                  ["Section", "3 notices", "1 room change today", "lime"],
+                ].map(([label, value, note, tone]) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-line bg-elevated px-3 py-2.5 lg:px-3.5 lg:py-3"
+                  >
+                    <p className="text-[9px] font-semibold uppercase leading-3 tracking-[0.05em] text-dim lg:text-[10px]">
+                      {label}
+                    </p>
+                    <p
+                      className={`mt-1 text-lg font-semibold leading-6 lg:text-[22px] lg:leading-7 ${
+                        tone === "sky" ? "text-sky" : "text-lime"
                       }`}
                     >
                       {value}
-                    </span>
+                    </p>
+                    <p className="mt-0.5 text-[9px] leading-[13px] text-muted lg:text-[10px] lg:leading-[14px]">
+                      {note}
+                    </p>
                   </div>
                 ))}
               </div>
-              <p className="mt-1 text-[9px] leading-[13px] text-dim lg:text-[10px] lg:leading-[14px]">
-                Attendance math from your synced PESU Academy data.
+              <p className="mt-3 text-[9px] leading-[13px] text-dim lg:mt-3.5 lg:text-[10px] lg:leading-[14px]">
+                One brief for classes, marks, cards and your section.
               </p>
             </div>
           </section>

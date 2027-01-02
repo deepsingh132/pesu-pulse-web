@@ -31,6 +31,8 @@ describe("public landing page", () => {
       "href",
       "/trust",
     );
+    expect(screen.getByText("Today at a glance")).toBeInTheDocument();
+    expect(screen.getAllByText(/Projected SGPA/i).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/Prof\. CNR Rao Scholarship/),
     ).toBeInTheDocument();
