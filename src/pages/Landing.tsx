@@ -186,7 +186,7 @@ export function LandingPage() {
                 id="hero-heading"
                 className="mt-4 text-[38px] font-semibold leading-[42px] tracking-[-0.032em] text-ink lg:mt-[18px] lg:text-[60px] lg:leading-[64px] lg:tracking-[-0.037em]"
               >
-                Know exactly how many classes you can skip.
+                Your whole semester, on one pulse.
               </h1>
               <p className="mt-4 max-w-[550px] text-sm leading-[23px] text-muted lg:mt-[22px] lg:text-[17px] lg:leading-[27px]">
                 PESU Pulse brings attendance, timetable, results, semester
@@ -763,7 +763,7 @@ export function LandingPage() {
                 id="cta-heading"
                 className="mx-auto max-w-[306px] text-[30px] font-semibold leading-9 tracking-[-0.025em] text-ink lg:max-w-[900px] lg:text-[44px] lg:leading-[50px] lg:tracking-[-0.032em]"
               >
-                Your whole semester, on one pulse.
+                Your class, in sync.
               </h2>
               <p className="mx-auto mt-3 max-w-[306px] text-xs leading-5 text-muted lg:max-w-[560px] lg:text-sm lg:leading-[23px]">
                 One calm brief for attendance, results, study and your section.

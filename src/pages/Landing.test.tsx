@@ -17,7 +17,7 @@ describe("public landing page", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Know exactly how many classes you can skip.",
+        name: "Your whole semester, on one pulse.",
       }),
     ).toBeInTheDocument();
     expect(
@@ -49,7 +49,8 @@ describe("public landing page", () => {
 
   it("server-renders the landing copy and FAQ for crawlers", () => {
     const { html, jsonLd } = renderLanding();
-    expect(html).toContain("Know exactly how many classes you can skip.");
+    expect(html).toContain("Your whole semester, on one pulse.");
+    expect(html).not.toContain("Know exactly how many classes you can skip.");
     expect(html).toContain("Prof. CNR Rao Scholarship");
     expect(html).toContain("What is PESU Pulse?");
     expect(JSON.stringify(jsonLd)).toContain("FAQPage");
